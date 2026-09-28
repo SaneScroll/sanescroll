@@ -2,9 +2,12 @@ import { adapterFor } from '../adapters/index.js'
 import type { Adapter } from '../adapters/index.js'
 import type { ClassifyResult, Settings, CategoryVerdict, Category, Stats } from '../shared/types.js'
 import type { ToBackground, FromBackground } from '../shared/messages.js'
-import { present, clear } from './present.js'
+import { presenterFor } from './presenters/index.js'
+import type { Presenter } from './presenters/index.js'
 
 const PENDING_ATTR = 'data-sift-pending'
+/** Set on every post Sift is hiding, whatever the site's presenter draws. */
+const HIDDEN_ATTR = 'data-sift-hidden'
 const KEY_ATTR = 'data-sift-key'
 
 /** Verdicts are cached by post identity, not by element: virtualised feeds
@@ -37,6 +40,7 @@ function bump(categoryId: string, field: 'hidden' | 'shown'): void {
 
 let settings: Settings | null = null
 let adapter: Adapter | null = null
+let presenter: Presenter | null = null
 
 function send(msg: ToBackground): Promise<FromBackground | undefined> {
   return chrome.runtime.sendMessage(msg).catch(() => undefined)
@@ -48,16 +52,8 @@ function categoryById(id: string) {
 
 function apply(node: Element, key: string, list: CategoryVerdict[]): void {
   node.removeAttribute(PENDING_ATTR)
-  if (revealed.has(key)) {
-    unhide(node)
-    return
-  }
   const hit = list.find((v) => v.matched)
-  if (!hit) {
-    unhide(node)
-    return
-  }
-  const cat = categoryById(hit.categoryId)
+  const cat = hit ? categoryById(hit.categoryId) : null
   if (!cat || !cat.enabled) {
     unhide(node)
     return
@@ -66,27 +62,26 @@ function apply(node: Element, key: string, list: CategoryVerdict[]): void {
     counted.add(key)
     bump(cat.id, 'hidden')
   }
-  collapse(node, key, cat, cat.action)
-}
-
-/** The element the feed measures is not always the post element. On X the
- *  post sits inside a virtualised cell, and collapsing the post alone leaves
- *  the cell at its old height with the strip floating inside it. */
-function targetOf(node: Element): Element {
-  return adapter?.target?.(node) ?? node
+  hide(node, key, cat)
 }
 
 function unhide(node: Element): void {
-  clear(targetOf(node))
-  for (const el of adapter?.companions?.(node) ?? []) el.classList.remove('sift-gone')
+  node.removeAttribute(HIDDEN_ATTR)
+  presenter?.clear(node)
 }
 
-function collapse(node: Element, key: string, cat: Category, action: 'collapse' | 'blur'): void {
-  for (const el of adapter?.companions?.(node) ?? []) el.classList.add('sift-gone')
-  present(targetOf(node), cat.text, action, () => {
-    revealed.add(key)
-    bump(cat.id, 'shown')
-    unhide(node)
+function hide(node: Element, key: string, cat: Category): void {
+  node.toggleAttribute(HIDDEN_ATTR, !revealed.has(key))
+  presenter?.render(node, { label: cat.text, action: cat.action, revealed: revealed.has(key) }, {
+    toggle: () => {
+      if (revealed.delete(key)) {
+        hide(node, key, cat)
+        return
+      }
+      revealed.add(key)
+      bump(cat.id, 'shown')
+      hide(node, key, cat)
+    }
   })
 }
 
@@ -163,6 +158,7 @@ function activeCategories(): boolean {
 async function start(): Promise<void> {
   adapter = adapterFor(new URL(location.href))
   if (!adapter) return
+  presenter = presenterFor(adapter)
 
   const reply = await send({ kind: 'getSettings' })
   if (reply?.kind === 'settings') settings = reply.settings

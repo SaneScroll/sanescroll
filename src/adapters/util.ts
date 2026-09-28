@@ -30,7 +30,8 @@ function isHidden(el: Element): boolean {
   return s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0'
 }
 
-const OURS = '[data-sift-pending], .sift-collapsed, .sift-veiled, .sift-gone'
+const OURS =
+  '[data-sift-pending], .sift-collapsed, .sift-veiled, .sift-gone, .sift-bsky-hid, .sift-bsky-blur, .sift-masto-hid, .sift-masto-blur, .sift-x-hid, .sift-x-blur, .sift-rd-hid, .sift-rd-blur, .sift-yt-hid, .sift-yt-blur'
 
 /** Collapse whitespace and cap length: feeds contain long posts and the
  *  models we run truncate anyway, so pay tokenisation cost only for what counts. */

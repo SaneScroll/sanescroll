@@ -1,0 +1,12 @@
+/* Hacker News: its own subtext and comhead styles, so no theming of ours. */
+.sift-hn-story > td:nth-child(n+3):not(.sift-hn-cell) { display: none !important; }
+/* The vote column keeps its width, so the line starts where titles do. */
+.sift-hn-story > td:nth-child(2):not(.sift-hn-cell) { visibility: hidden; }
+tr:not(.sift-hn-story) > .sift-hn-cell { display: none !important; }
+.sift-hn-cell { padding: 2px 0; }
+.sift-hn-line, .sift-hn-line a, .sift-hn-again a { color: #828282; font-size: 7pt; }
+.sift-hn-line a:hover, .sift-hn-again a:hover { text-decoration: underline; }
+@media only screen and (min-width: 300px) and (max-width: 750px) {
+  .sift-hn-line, .sift-hn-line a { font-size: 9pt; }
+}
+tr[data-sift-kid] { display: none !important; }

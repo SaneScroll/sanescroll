@@ -19,7 +19,7 @@ export const reddit: Adapter = {
   },
   extractText: (node) => {
     const title = node.getAttribute('post-title')
-    const body = visibleText(node, ['[slot="text-body"]', '[data-post-click-location="text-body"]', '.usertext-body'])
+    const body = visibleText(node, ['[slot="text-body"]', '[data-post-click-location="text-body"]', ':scope > .entry .usertext-body'])
     const text = [title, body].filter(Boolean).join(' ').trim()
     return text || visibleText(node, ['h3', 'a.title'])
   },

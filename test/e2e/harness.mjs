@@ -83,3 +83,16 @@ export async function classifyViaBackground(browser, id, posts) {
   await page.close()
   return reply
 }
+
+/** The visible Show control for a hidden post. Each site draws it somewhere
+ *  different: inside the post, in its article, or just before it. */
+export async function showControl(post) {
+  const handle = await post.evaluateHandle((el) => {
+    const scopes = [el, el.closest('article'), el.previousElementSibling].filter(Boolean)
+    for (const s of scopes) {
+      for (const c of s.querySelectorAll('[data-sift-toggle]')) if (c.getClientRects().length) return c
+    }
+    return null
+  })
+  return handle.asElement()
+}

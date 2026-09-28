@@ -5,11 +5,12 @@ import { CHROME } from '../chrome.mjs'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const CSS = readFileSync('src/content/hide.css', 'utf8')
+const CSS = readFileSync('dist/hide.css', 'utf8')
 const JS = readFileSync('test/visual/entry.js', 'utf8')
 
 const FEEDS = [
-  { id: 'twitter',    host: 'x.com',                w: 700, h: 1000,
+  // X themes through body's inline style, which the Sift CSS keys on.
+  { id: 'twitter',    host: 'x.com',                w: 700, h: 1000, altBody: 'background-color: rgb(255, 255, 255);',
     alt: `body{background:#fff!important;color:#0f1419!important}
           [data-testid="cellInnerDiv"]>div{border-color:#eff3f4!important}
           #feed{border-color:#eff3f4!important}.av{background:#cfd9de!important}
@@ -52,7 +53,7 @@ function cases(f) {
     { name: 'long', action: 'collapse', label: LONG },
     { name: 'narrow', action: 'collapse', label: SHORT, w: 380 }
   ]
-  if (f.alt) out.push({ name: 'alt', action: 'collapse', label: SHORT, css: f.alt })
+  if (f.alt) out.push({ name: 'alt', action: 'collapse', label: SHORT, css: f.alt, body: f.altBody })
   return out
 }
 
@@ -69,13 +70,14 @@ for (const f of FEEDS) {
     await page.setViewport({ width: c.w ?? f.w, height: f.h, deviceScaleFactor: 2 })
     await page.goto('file://' + resolve(`test/visual/feeds/${f.id}.html`), { waitUntil: 'load' })
     if (c.css) await page.addStyleTag({ content: c.css })
+    if (c.body) await page.evaluate((b) => document.body.setAttribute('style', b), c.body)
     await page.addStyleTag({ content: CSS })
     await page.addScriptTag({ content: JS })
     await page.evaluate((h, l, a) => window.siftDemo(h, l, a), f.host, c.label, c.action)
     await new Promise(r => setTimeout(r, 400))
     await page.screenshot({ path: `test/visual/shots/${f.id}.${action}.png` })
     const box = await page.evaluate(() => {
-      const r = document.querySelector('.sift-strip').getBoundingClientRect()
+      const r = document.querySelector('[data-sift-demo]').getBoundingClientRect()
       return { x: 0, y: Math.max(0, r.top - 130), w: document.documentElement.clientWidth,
                h: Math.min(r.height + 260, document.documentElement.clientHeight) }
     })
@@ -83,8 +85,14 @@ for (const f of FEEDS) {
                             clip: { x: box.x, y: box.y, width: box.w, height: box.h } })
     shots.push({ id: f.id, case: action, file: `crop/${f.id}.${action}.png` })
     const probe = await page.evaluate(() => {
-      const s = document.querySelector('.sift-strip')
-      if (!s) return { strip: false }
+      const post = document.querySelector('[data-sift-demo]')
+      const scopes = [post, post.closest('article'), post.previousElementSibling].filter(Boolean)
+      const btn = scopes.flatMap((x) => [...x.querySelectorAll('[data-sift-toggle]')])
+        .find((c) => c.getClientRects().length)
+      if (!btn) return { strip: false }
+      btn.setAttribute('data-shot-btn', '')
+      // The row the control lives in is what the reader sees in place of the post.
+      const s = btn.closest('.sift-rd, .sift-yt-row, .sift-hn-line, [class*="sift-"]:not(button):not(a)') ?? btn.parentElement
       const r = s.getBoundingClientRect()
       const cs = getComputedStyle(s)
       // A feed must stay contiguous: a hidden post that leaves a hole or
@@ -94,7 +102,7 @@ for (const f of FEEDS) {
         .sort((a, b) => a.top - b.top)
       let seam = 0
       for (let i = 1; i < cells.length; i++) seam = Math.max(seam, Math.abs(cells[i].top - cells[i - 1].bottom))
-      const b = s.querySelector('.sift-strip__btn')?.getBoundingClientRect()
+      const b = btn.getBoundingClientRect()
       const fits = !!b && b.right <= r.right + 1 && b.left >= r.left - 1 && b.width > 20
       return {
         strip: true, fits, w: Math.round(r.width), h: Math.round(r.height),
@@ -103,18 +111,18 @@ for (const f of FEEDS) {
       }
     })
 
-    await page.click('.sift-strip__btn')
+    if (probe.strip) await page.click('[data-shot-btn]')
     await new Promise(r => setTimeout(r, 200))
     const back = await page.evaluate(() => {
       const post = document.querySelector('[data-sift-demo]')
-      return { strip: !!document.querySelector('.sift-strip'), text: (post?.textContent ?? '').trim().length }
+      return { strip: post?.hasAttribute('data-sift-hidden'), text: (post?.textContent ?? '').trim().length }
     })
 
     const bad = []
-    if (!probe.vis) bad.push('strip not visible')
+    if (!probe.strip || !probe.vis) bad.push('no visible Show control')
     if (!probe.fits) bad.push('Show control overflows the row')
     if (probe.seam > 1) bad.push(`feed left a ${probe.seam}px seam`)
-    if (back.strip) bad.push('Show did not remove the strip')
+    if (back.strip) bad.push('Show left the post hidden')
     if (back.text < 40) bad.push('Show did not restore the post')
     if (bad.length) fails.push(`${f.id}/${action}: ${bad.join('; ')}`)
     console.log(bad.length ? 'FAIL' : 'ok  ', f.id, action, JSON.stringify(probe))

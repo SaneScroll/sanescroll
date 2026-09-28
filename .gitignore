@@ -3,3 +3,4 @@ dist/
 *.log
 models/
 test/bench/corpus/
+.scratch/

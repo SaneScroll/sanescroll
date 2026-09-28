@@ -1,0 +1,20 @@
+/* Mastodon: the banner uses the instance's own .content-warning rules. These
+   only restate its box, for forks whose stylesheet lacks the class. */
+.sift-masto {
+  box-sizing: border-box;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  padding: 8px 13px;
+  font-size: 15px;
+  line-height: 22px;
+  cursor: pointer;
+}
+.sift-masto p { margin: 0 0 8px; }
+.sift-masto .link-button { display: block; padding: 0; border: 0; background: transparent; cursor: pointer; }
+
+.sift-masto-hid > :not(.status__info, .sift-masto, .status__action-bar, .status__prepend) { display: none !important; }
+.sift-masto-blur > :not(.status__info, .sift-masto, .status__action-bar, .status__prepend) {
+  filter: blur(14px) !important;
+  pointer-events: none !important;
+  user-select: none !important;
+}

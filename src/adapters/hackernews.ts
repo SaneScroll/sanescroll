@@ -9,7 +9,7 @@ export const hackernews: Adapter = {
   hosts: ['https://news.ycombinator.com/*'],
   matches: (url) => url.hostname === 'news.ycombinator.com',
   postNodes: (root) => [...root.querySelectorAll('tr.athing')],
-  extractText: (node) => visibleText(node, ['.titleline']),
+  extractText: (node) => visibleText(node, ['.titleline', '.commtext']),
   key: (node) => node.getAttribute('id'),
   /** A story occupies three rows: the title row, the subtext row under it and
    *  a spacer. Leaving the spacer behind leaves a gap where the story was. */

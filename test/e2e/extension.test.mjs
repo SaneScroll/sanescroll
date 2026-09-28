@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { launch, setSettings, openFeed, waitForVerdicts, classifyViaBackground } from './harness.mjs'
+import { launch, setSettings, openFeed, waitForVerdicts, classifyViaBackground, showControl } from './harness.mjs'
 import { POSTS } from './feed.mjs'
 
 let browser, id
@@ -79,7 +79,7 @@ for (const [url, sel, label] of [
     const state = await page.$$eval(sel, (ns) =>
       ns.map((n) => ({
         text: n.textContent ?? '',
-        hidden: n.classList.contains('sift-collapsed') || n.classList.contains('sift-veiled')
+        hidden: n.hasAttribute('data-sift-hidden')
       }))
     )
     assert.equal(state.length, POSTS.length, 'adapter did not see every post')
@@ -108,15 +108,12 @@ for (const [url, sel, label] of [
   test(`${label}: a hidden post offers a way back`, async () => {
     const page = await openFeed(browser, url)
     await waitForVerdicts(page, sel)
-    const hidden = await page.$(`${sel}.sift-collapsed, ${sel}.sift-veiled`)
+    const hidden = await page.$(`${sel}[data-sift-hidden]`)
     if (!hidden) return // nothing matched at this threshold; covered above
-    const bar = await hidden.$('.sift-strip__btn')
+    const bar = await showControl(hidden)
     assert.ok(bar, 'a hidden post must always expose "Show"')
     await bar.click()
-    const stillHidden = await page.evaluate(
-      (el) => el.classList.contains('sift-collapsed') || el.classList.contains('sift-veiled'),
-      hidden
-    )
+    const stillHidden = await page.evaluate((el) => el.hasAttribute('data-sift-hidden'), hidden)
     assert.equal(stillHidden, false, '"Show" did not reveal the post')
     await page.close()
   })
@@ -127,7 +124,7 @@ test('no categories configured means nothing is touched', async () => {
   const page = await openFeed(browser, 'https://bsky.app/')
   await new Promise((r) => setTimeout(r, 2500))
   const touched = await page.$$eval('[data-testid^="feedItem-"]', (ns) =>
-    ns.filter((n) => n.hasAttribute('data-sift-pending') || n.classList.contains('sift-collapsed')).length
+    ns.filter((n) => n.hasAttribute('data-sift-pending') || n.hasAttribute('data-sift-hidden')).length
   )
   assert.equal(touched, 0, 'an empty filter list must be a no-op')
   await page.close()
@@ -139,7 +136,7 @@ test('a disabled platform is left alone', async () => {
   const page = await openFeed(browser, 'https://bsky.app/')
   await new Promise((r) => setTimeout(r, 2500))
   const touched = await page.$$eval('[data-testid^="feedItem-"]', (ns) =>
-    ns.filter((n) => n.hasAttribute('data-sift-pending') || n.classList.contains('sift-collapsed')).length
+    ns.filter((n) => n.hasAttribute('data-sift-pending') || n.hasAttribute('data-sift-hidden')).length
   )
   assert.equal(touched, 0, 'per-platform kill switch did not hold')
   await page.close()
@@ -166,7 +163,7 @@ test('the options page is how a category actually gets created', async () => {
   const page = await openFeed(browser, 'https://bsky.app/')
   await waitForVerdicts(page, '[data-testid^="feedItem-"]')
   const hidden = await page.$$eval('[data-testid^="feedItem-"]', (ns) =>
-    ns.filter((n) => n.classList.contains('sift-collapsed')).length
+    ns.filter((n) => n.hasAttribute('data-sift-hidden')).length
   )
   assert.ok(hidden > 0, 'a category created through the UI had no effect on the feed')
   await page.close()
@@ -177,7 +174,7 @@ test('editing settings updates an open feed without a reload', async () => {
   const page = await openFeed(browser, 'https://bsky.app/')
   await waitForVerdicts(page, '[data-testid^="feedItem-"]')
   const before = await page.$$eval('[data-testid^="feedItem-"]', (ns) =>
-    ns.filter((n) => n.classList.contains('sift-collapsed')).length
+    ns.filter((n) => n.hasAttribute('data-sift-hidden')).length
   )
   assert.ok(before > 0, 'nothing was hidden to begin with')
 
@@ -192,7 +189,7 @@ test('editing settings updates an open feed without a reload', async () => {
 
   await page.waitForFunction(
     () => [...document.querySelectorAll('[data-testid^="feedItem-"]')]
-      .every((n) => !n.classList.contains('sift-collapsed')),
+      .every((n) => !n.hasAttribute('data-sift-hidden')),
     { timeout: 20000, polling: 300 }
   )
   await setSettings(browser, id, SETTINGS)
@@ -206,9 +203,9 @@ test('the counts record what was hidden and what the reader overrode', async () 
 
   const page = await openFeed(browser, 'https://bsky.app/')
   await waitForVerdicts(page, '[data-testid^="feedItem-"]')
-  const hidden = await page.$('[data-testid^="feedItem-"].sift-collapsed')
+  const hidden = await page.$('[data-testid^="feedItem-"][data-sift-hidden]')
   assert.ok(hidden, 'nothing was hidden, so there is nothing to count')
-  await (await hidden.$('.sift-strip__btn')).click()
+  await (await showControl(hidden)).click()
 
   // The content script buffers counts for two seconds before sending them.
   const stats = await opts.evaluate(

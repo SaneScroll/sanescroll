@@ -1,5 +1,5 @@
 import * as esbuild from 'esbuild'
-import { cp, mkdir, rm } from 'node:fs/promises'
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { argv } from 'node:process'
 import { pathToFileURL } from 'node:url'
 
@@ -70,7 +70,12 @@ async function copyStatic() {
   await cp('src/offscreen/offscreen.html', 'dist/offscreen.html')
   await cp('src/options/options.html', 'dist/options.html')
   await cp('src/popup/popup.html', 'dist/popup.html')
-  await cp('src/content/hide.css', 'dist/hide.css')
+  const cssDir = 'src/content/css'
+  const sheets = (await readdir(cssDir)).filter((f) => f.endsWith('.css')).sort()
+  // base.css first: per-site sheets override its generic strip.
+  sheets.sort((a, b) => (a === 'base.css' ? -1 : b === 'base.css' ? 1 : 0))
+  const css = await Promise.all(sheets.map((f) => readFile(`${cssDir}/${f}`, 'utf8')))
+  await writeFile('dist/hide.css', css.join('\n'))
   if (bench) await cp('test/bench/bench.html', 'dist/bench.html')
   await cp('src/icons', 'dist/icons', { recursive: true }).catch(() => {})
 }
