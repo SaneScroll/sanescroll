@@ -64,19 +64,3 @@ export function thresholdFor(
 ): number {
   return interpolate(sensitivity, knots) + (platform ? (PLATFORM_OFFSETS[platform] ?? 0) : 0)
 }
-
-/** The precision measured at each knot: the share of hidden posts that really
- *  were about the category. The options page quotes this, because a share the
- *  reader can check against their own feed is worth more than a number. */
-export const PRECISION_KNOTS: readonly Knot[] = [
-  [0, 0.92],
-  [25, 0.75],
-  [50, 0.6],
-  [75, 0.46],
-  [100, 0.31]
-]
-
-export function precisionFor(sensitivity: number): number {
-  return interpolate(sensitivity, PRECISION_KNOTS)
-}
-

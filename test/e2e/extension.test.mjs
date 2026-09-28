@@ -150,8 +150,8 @@ test('the options page is how a category actually gets created', async () => {
   await opts.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'domcontentloaded' })
   await opts.click('#add')
   await opts.type('#cats .cat:last-of-type input[type="text"]', 'cryptocurrency hype')
-  await opts.click('#save')
-  await opts.waitForFunction(() => document.getElementById('saved')?.textContent?.trim())
+  // No Save button: the page writes itself once typing stops.
+  await opts.waitForFunction(() => document.getElementById('saved')?.textContent?.trim() === 'Saved')
 
   const stored = await opts.evaluate(() => chrome.storage.local.get('settings'))
   const cats = stored.settings.categories.filter((c) => c.text.trim())

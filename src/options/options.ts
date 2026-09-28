@@ -1,30 +1,31 @@
 import { DEFAULT_SETTINGS, type Category, type Settings, type Stats } from '../shared/types.js'
 import { ADAPTERS } from '../adapters/index.js'
-import { precisionFor } from '../engine/calibrate.js'
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 
 let settings: Settings = structuredClone(DEFAULT_SETTINGS)
 let stats: Stats = {}
 
-/** Nothing here applies until Save, and a typed category is easy to lose by
- *  closing the tab. The status line says so rather than silently dropping it. */
+let timer: ReturnType<typeof setTimeout> | undefined
+
+/** Every edit saves itself shortly after the last keystroke or drag, so a
+ *  slider being dragged sends one write, not one per step. */
 function dirty(): void {
   const el = $('saved')
-  el.textContent = 'Unsaved changes'
+  el.textContent = 'Saving…'
   el.dataset['dirty'] = '1'
+  clearTimeout(timer)
+  timer = setTimeout(() => { void save() }, 400)
 }
 
-/** The number alone says nothing about what will be hidden, so the label pairs
- *  a word with the hit rate the benchmark measured at that setting. */
+/** Words, not a hit rate: the same position measures 0.41 precision on
+ *  YouTube and 0.76 on X, so any single number would mislead. */
 function strictness(v: number): string {
-  const word =
-    v <= 20 ? 'exact matches only'
-    : v <= 45 ? 'close matches'
-    : v <= 70 ? 'balanced'
-    : v <= 90 ? 'broad'
-    : 'anything related'
-  return `${word}, about ${Math.round(precisionFor(v) * 10)} in 10 hidden posts match`
+  return v <= 20 ? 'Strict: only clear matches'
+    : v <= 45 ? 'Careful: few false alarms'
+    : v <= 70 ? 'Balanced'
+    : v <= 90 ? 'Broad: catches more, some misfires'
+    : 'Aggressive: anything related'
 }
 
 /** Overrides are the only evidence the reader has that a slider is wrong:
@@ -99,10 +100,13 @@ function renderCategories(): void {
       dirty()
     })
 
+    const top = document.createElement('div')
+    top.className = 'top'
+    top.append(text, del)
     const controls = document.createElement('div')
     controls.className = 'controls'
-    controls.append(wrap, action, count, del)
-    row.append(text, controls)
+    controls.append(wrap, action)
+    row.append(top, controls, count)
     host.append(row)
   }
 }
@@ -115,21 +119,23 @@ function renderPlatforms(): void {
     const box = document.createElement('input')
     box.type = 'checkbox'
     box.checked = settings.platforms[a.id] !== false
-    box.addEventListener('change', () => { settings.platforms[a.id] = box.checked })
+    box.addEventListener('change', () => { settings.platforms[a.id] = box.checked; dirty() })
     label.append(box, document.createTextNode(a.label))
     host.append(label)
   }
 }
 
+/** Blank rows stay on screen, since one may be mid-typing, but never reach
+ *  the filter. */
 async function save(): Promise<void> {
-  settings.categories = settings.categories.filter((c) => c.text.trim())
+  clearTimeout(timer)
   settings.hideFirst = ($('hideFirst') as HTMLInputElement).checked
-  await chrome.runtime.sendMessage({ kind: 'setSettings', settings })
+  const out = { ...settings, categories: settings.categories.filter((c) => c.text.trim()) }
+  await chrome.runtime.sendMessage({ kind: 'setSettings', settings: out })
   const el = $('saved')
   delete el.dataset['dirty']
   el.textContent = 'Saved'
   setTimeout(() => { if (!el.dataset['dirty']) el.textContent = '' }, 1600)
-  renderCategories()
 }
 
 async function init(): Promise<void> {
@@ -146,10 +152,9 @@ async function init(): Promise<void> {
     renderCategories()
     $('cats').querySelector<HTMLInputElement>('.cat:last-of-type input[type="text"]')?.focus()
   })
-  addEventListener('beforeunload', (e) => {
-    if ($('saved').dataset['dirty']) e.preventDefault()
-  })
-  $('save').addEventListener('click', () => { void save() })
+  $('hideFirst').addEventListener('change', dirty)
+  // A close inside the debounce window would drop the last edit.
+  addEventListener('pagehide', () => { if ($('saved').dataset['dirty']) void save() })
   $('reset').addEventListener('click', () => {
     void chrome.runtime.sendMessage({ kind: 'resetStats' }).then(() => {
       stats = {}
