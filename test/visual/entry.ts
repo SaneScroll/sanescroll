@@ -16,7 +16,7 @@ window.siftDemo = (host, label, action, revealed = false) => {
     let open = revealed
     const draw = (): void => {
       node.toggleAttribute('data-sift-hidden', !open)
-      p.render(node, { label, action, revealed: open }, { toggle: () => { open = !open; draw() } })
+      p.render(node, { label, action, revealed: open }, { toggle: () => { open = !open; draw() }, wrong: () => { node.removeAttribute('data-sift-hidden'); p.clear(node); node.setAttribute('data-sift-cleared', '') } })
     }
     draw()
   }
@@ -40,7 +40,7 @@ window.siftLive = (label, action, picks, open, host) => {
     node.setAttribute('data-sift-shot', String(i))
     let revealed = open.includes(i)
     const draw = (): void =>
-      p.render(node, { label, action, revealed }, { toggle: () => { revealed = !revealed; draw() } })
+      p.render(node, { label, action, revealed }, { toggle: () => { revealed = !revealed; draw() }, wrong: () => p.clear(node) })
     draw()
   }
   return nodes.length

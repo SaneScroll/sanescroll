@@ -1,4 +1,5 @@
-import { DEFAULT_SETTINGS, type Settings, type ClassifyResult, type Stats } from '../shared/types.js'
+import { DEFAULT_SETTINGS, type Settings, type ClassifyResult, type Stats, type Feedback } from '../shared/types.js'
+import { KEEP } from '../engine/learn.js'
 import type { ToBackground } from '../shared/messages.js'
 
 const OFFSCREEN_PATH = 'offscreen.html'
@@ -38,12 +39,27 @@ async function toOffscreen<T>(msg: object): Promise<T | null> {
 
 let categoriesPushed = ''
 
+async function getFeedback(): Promise<Feedback> {
+  const got = await chrome.storage.local.get('feedback')
+  return (got['feedback'] as Feedback | undefined) ?? {}
+}
+
 async function syncCategories(settings: Settings): Promise<void> {
   const active = settings.categories.filter((c) => c.enabled && c.text.trim())
-  const sig = JSON.stringify(active.map((c) => [c.id, c.text, c.sensitivity]))
+  const all = await getFeedback()
+  const feedback: Feedback = {}
+  for (const c of active) if (all[c.id]?.topic === c.text) feedback[c.id] = all[c.id]!
+  const sig = JSON.stringify([active.map((c) => [c.id, c.text, c.sensitivity]), feedback])
   if (sig === categoriesPushed) return
-  const res = await toOffscreen<{ ok: boolean }>({ kind: 'setCategories', categories: active })
+  const res = await toOffscreen<{ ok: boolean }>({ kind: 'setCategories', categories: active, feedback })
   if (res?.ok) categoriesPushed = sig
+}
+
+async function broadcast(msg: object): Promise<void> {
+  for (const t of await chrome.tabs.query({})) {
+    if (t.id === undefined) continue
+    chrome.tabs.sendMessage(t.id, msg).catch(() => {})
+  }
 }
 
 async function getStats(): Promise<Stats> {
@@ -61,11 +77,7 @@ chrome.runtime.onMessage.addListener((msg: ToBackground, sender, respond) => {
       case 'setSettings': {
         await chrome.storage.local.set({ settings: msg.settings })
         await syncCategories(msg.settings)
-        const tabs = await chrome.tabs.query({})
-        for (const t of tabs) {
-          if (t.id === undefined) continue
-          chrome.tabs.sendMessage(t.id, { kind: 'settings', settings: msg.settings }).catch(() => {})
-        }
+        await broadcast({ kind: 'settings', settings: msg.settings })
         respond({ kind: 'settings', settings: msg.settings })
         return
       }
@@ -78,6 +90,37 @@ chrome.runtime.onMessage.addListener((msg: ToBackground, sender, respond) => {
         }
         await chrome.storage.local.set({ stats })
         respond(undefined)
+        return
+      }
+      case 'correct': {
+        const settings = await getSettings()
+        const cat = settings.categories.find((c) => c.id === msg.categoryId)
+        if (!cat) { respond(undefined); return }
+        const feedback = await getFeedback()
+        let f = feedback[cat.id]
+        if (f?.topic !== cat.text) f = feedback[cat.id] = { topic: cat.text, pos: [], neg: [] }
+        const other = msg.as === 'pos' ? f.neg : f.pos
+        const i = other.indexOf(msg.text)
+        if (i >= 0) other.splice(i, 1)
+        const list = f[msg.as]
+        if (!list.includes(msg.text)) list.push(msg.text)
+        if (list.length > KEEP) list.splice(0, list.length - KEEP)
+        await chrome.storage.local.set({ feedback })
+        await syncCategories(settings)
+        await broadcast({ kind: 'rescore' })
+        respond({ kind: 'feedback', feedback })
+        return
+      }
+      case 'getFeedback':
+        respond({ kind: 'feedback', feedback: await getFeedback() })
+        return
+      case 'forget': {
+        const feedback = await getFeedback()
+        delete feedback[msg.categoryId]
+        await chrome.storage.local.set({ feedback })
+        await syncCategories(await getSettings())
+        await broadcast({ kind: 'rescore' })
+        respond({ kind: 'feedback', feedback })
         return
       }
       case 'engineStatus': {

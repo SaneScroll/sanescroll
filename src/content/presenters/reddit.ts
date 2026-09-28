@@ -1,10 +1,11 @@
 import type { Presenter, Hidden, Handlers } from './types.js'
 import { generic } from './generic.js'
 import { reddit as adapter } from '../../adapters/reddit.js'
-import { ownClicks, setText, TOGGLE_ATTR } from './dom.js'
+import { ownClicks, setText, TOGGLE_ATTR, wrongButton, syncWrong, WRONG_ATTR } from './dom.js'
 
 const fallback = generic(adapter)
 const toggles = new WeakMap<Element, () => void>()
+const wrongs = new WeakMap<Element, () => void>()
 
 // Old reddit's [+] runs an inline onclick; a capture listener on window runs
 // before it, so the reveal goes through our state instead of around it.
@@ -47,19 +48,21 @@ function shreddit(post: Element, h: Hidden, on: Handlers): void {
     cat.className = 'sift-rd__cat'
     text.append(lead, cat)
     const c = card
-    card.append(text, button('sift-rd__btn', () => toggles.get(c)?.()))
+    card.append(text, wrongButton('sift-rd__btn sift-rd__wrong', () => wrongs.get(c)?.()), button('sift-rd__btn', () => toggles.get(c)?.()))
     if (box) box.prepend(card)
     else post.before(card)
   }
   toggles.set(card, on.toggle)
+  wrongs.set(card, on.wrong)
   // Without the article there is no box for the veil to cover.
   const veil = !h.revealed && h.action === 'blur' && !!box
   setText(card.querySelector('.sift-rd__lead'), h.revealed ? 'Filtered · ' : 'Post hidden · ')
   setText(card.querySelector('.sift-rd__cat'), h.label)
-  const btn = card.querySelector('button')!
+  const btn = card.querySelector('button:not(.sift-rd__wrong)')!
   // Reddit's spoiler and NSFW overlays read "View spoiler".
   setText(btn, h.revealed ? 'Hide' : veil ? `View ${h.label} post` : 'Show')
   btn.setAttribute('aria-expanded', String(h.revealed))
+  syncWrong(card.querySelector<HTMLElement>('.sift-rd__wrong'), h.label, h.revealed)
   card.setAttribute('aria-label', `Hidden by Sift: ${h.label}`)
   card.classList.toggle('sift-rd--open', h.revealed)
   card.classList.toggle('sift-rd--veil', veil)
@@ -71,6 +74,7 @@ function shreddit(post: Element, h: Hidden, on: Handlers): void {
  *  themes) already style. */
 function oldPost(thing: HTMLElement, h: Hidden, on: Handlers): void {
   toggles.set(thing, on.toggle)
+  wrongs.set(thing, on.wrong)
   let ph = thing.previousElementSibling
   if (!ph?.classList.contains('sift-placeholder')) {
     ph = document.createElement('div')
@@ -101,6 +105,18 @@ function oldPost(thing: HTMLElement, h: Hidden, on: Handlers): void {
   }
   li?.setAttribute('title', `Sift: ${h.label}`)
   li?.classList.toggle('sift-gone', !h.revealed)
+  let no = buttons?.querySelector<HTMLElement>(':scope > .sift-btn-wrong')
+  if (buttons && !no) {
+    no = document.createElement('li')
+    no.className = 'sift-btn-wrong'
+    const a = document.createElement('a')
+    a.href = '#'
+    ownClicks(a, () => wrongs.get(thing)?.(), WRONG_ATTR)
+    no.append(a)
+    buttons.append(no)
+  }
+  if (no) setText(no.firstElementChild, `not about ${h.label}`)
+  no?.classList.toggle('sift-gone', !h.revealed)
 }
 
 /** Old reddit's own collapsed comment, [+] and all, with the topic in the
@@ -153,6 +169,7 @@ export const redditPresenter: Presenter = {
     if (ph?.classList.contains('sift-placeholder')) ph.remove()
     thing.classList.remove('sift-gone')
     thing.querySelector(':scope > .entry .sift-btn')?.remove()
+    thing.querySelector(':scope > .entry .sift-btn-wrong')?.remove()
     thing.querySelector(':scope > .entry .sift-reason')?.remove()
     if (thing.dataset.siftState === 'hid') {
       thing.classList.remove('collapsed', 'sift-old-coll')

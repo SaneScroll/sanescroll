@@ -45,8 +45,8 @@
 
   // src/content/presenters/dom.ts
   var TOGGLE_ATTR = "data-sift-toggle";
-  function ownClicks(el, onClick) {
-    el.setAttribute(TOGGLE_ATTR, "");
+  function ownClicks(el, onClick, mark = TOGGLE_ATTR) {
+    el.setAttribute(mark, "");
     for (const ev of ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart"]) {
       el.addEventListener(ev, (e) => {
         e.stopPropagation();
@@ -62,6 +62,19 @@
       e.stopPropagation();
       onClick();
     });
+  }
+  var WRONG_ATTR = "data-sift-wrong";
+  function wrongButton(cls, onClick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    ownClicks(b, onClick, WRONG_ATTR);
+    return b;
+  }
+  function syncWrong(el, label, open) {
+    if (!el) return;
+    setText(el, `Not about ${label}`);
+    el.hidden = !open;
   }
   var SVG = "http://www.w3.org/2000/svg";
   function icon(d, cls, size = 20) {
@@ -111,7 +124,7 @@
   }
   function generic(adapter) {
     const targetOf2 = (node) => adapter.target?.(node) ?? node;
-    const handlers = /* @__PURE__ */ new WeakMap();
+    const handlers5 = /* @__PURE__ */ new WeakMap();
     return {
       render(node, h, on) {
         const target = targetOf2(node);
@@ -119,18 +132,21 @@
         let el = target.querySelector(`.${STRIP}`);
         if (!el) {
           el = build();
+          const strip = el;
+          el.querySelector(".sift-strip__btn").before(wrongButton("sift-strip__btn sift-strip__wrong", () => handlers5.get(strip)?.wrong()));
           applyTheme(el, hostTheme(target));
           target.prepend(hosted(target, el));
         }
-        handlers.set(el, on.toggle);
-        const btn = el.querySelector(".sift-strip__btn");
+        handlers5.set(el, on);
+        const btn = el.querySelector(".sift-strip__btn:not(.sift-strip__wrong)");
         if (!btn.dataset.wired) {
           btn.dataset.wired = "1";
           const strip = el;
-          ownClicks(btn, () => handlers.get(strip)?.());
+          ownClicks(btn, () => handlers5.get(strip)?.toggle());
         }
         setText(el.querySelector(".sift-strip__cat"), h.label);
         setText(btn, h.revealed ? "Hide" : "Show");
+        syncWrong(el.querySelector(".sift-strip__wrong"), h.label, h.revealed);
         btn.setAttribute("aria-expanded", String(h.revealed));
         el.setAttribute("aria-label", `Hidden by Sift: ${h.label}`);
         const veiled = !h.revealed && action === "blur";
@@ -139,11 +155,15 @@
         target.classList.toggle("sift-collapsed", !h.revealed && action === "collapse");
         target.classList.toggle("sift-veiled", veiled);
         if (veiled && getComputedStyle(target).position === "static") target.classList.add("sift-anchor");
+        if (h.revealed && !target.classList.contains("sift-wraps")) {
+          const cs = getComputedStyle(target);
+          if (cs.display.endsWith("flex") && cs.flexDirection.startsWith("row")) target.classList.add("sift-wraps");
+        }
         for (const c of adapter.companions?.(node) ?? []) c.classList.toggle("sift-gone", !h.revealed);
       },
       clear(node) {
         const target = targetOf2(node);
-        target.classList.remove("sift-collapsed", "sift-veiled", "sift-anchor");
+        target.classList.remove("sift-collapsed", "sift-veiled", "sift-anchor", "sift-wraps");
         const el = target.querySelector(`.${STRIP}`);
         (el?.closest(".sift-strip__cell") ?? el)?.remove();
         for (const c of adapter.companions?.(node) ?? []) c.classList.remove("sift-gone");
@@ -201,7 +221,7 @@
   // src/content/presenters/bluesky.ts
   var ROW = "sift-bsky";
   var fallback = generic(bluesky);
-  var toggles = /* @__PURE__ */ new WeakMap();
+  var handlers = /* @__PURE__ */ new WeakMap();
   function build2() {
     const row = document.createElement("div");
     row.className = ROW;
@@ -212,7 +232,7 @@
     const toggle = document.createElement("span");
     toggle.className = "sift-bsky__toggle";
     row.append(icon(EYE_SLASH, "sift-bsky__icon"), label, toggle);
-    ownClicks(row, () => toggles.get(row)?.());
+    ownClicks(row, () => handlers.get(row)?.toggle());
     return row;
   }
   var blueskyPresenter = {
@@ -224,7 +244,14 @@
         row = build2();
         region.prepend(row);
       }
-      toggles.set(row, on.toggle);
+      handlers.set(row, on);
+      let wrong = region.querySelector(":scope > .sift-bsky__wrong");
+      if (!wrong) {
+        const r = row;
+        wrong = wrongButton("sift-bsky__wrong", () => handlers.get(r)?.wrong());
+        row.after(wrong);
+      }
+      syncWrong(wrong, h.label, h.revealed);
       setText(row.querySelector(".sift-bsky__label"), `Hidden: ${h.label}`);
       setText(row.querySelector(".sift-bsky__toggle"), h.revealed ? "Hide" : "Show");
       row.setAttribute("aria-expanded", String(h.revealed));
@@ -236,6 +263,7 @@
       const region = node.querySelector('[data-testid="contentHider-post"]');
       if (!region) return fallback.clear(node);
       region.querySelector(`:scope > .${ROW}`)?.remove();
+      region.querySelector(":scope > .sift-bsky__wrong")?.remove();
       region.classList.remove("sift-bsky-hid", "sift-bsky-blur");
     }
   };
@@ -254,7 +282,7 @@
   // src/content/presenters/mastodon.ts
   var BANNER = "sift-masto";
   var fallback2 = generic(mastodon);
-  var toggles2 = /* @__PURE__ */ new WeakMap();
+  var handlers2 = /* @__PURE__ */ new WeakMap();
   function build3() {
     const box = document.createElement("div");
     box.className = `content-warning content-warning--filter ${BANNER}`;
@@ -266,8 +294,8 @@
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "link-button";
-    box.append(p, btn);
-    ownClicks(box, () => toggles2.get(box)?.());
+    box.append(p, btn, wrongButton("link-button sift-masto__wrong", () => handlers2.get(box)?.wrong()));
+    ownClicks(box, () => handlers2.get(box)?.toggle());
     return box;
   }
   var mastodonPresenter = {
@@ -284,11 +312,12 @@
         box = build3();
         info.after(box);
       }
-      toggles2.set(box, on.toggle);
+      handlers2.set(box, on);
       setText(box.querySelector(".filter-name"), h.label);
-      const btn = box.querySelector("button");
+      const btn = box.querySelector("button:not(.sift-masto__wrong)");
       setText(btn, h.revealed ? "Hide post" : "Show anyway");
       btn.setAttribute("aria-expanded", String(h.revealed));
+      syncWrong(box.querySelector(".sift-masto__wrong"), h.label, h.revealed);
       status.classList.toggle("sift-masto-hid", !h.revealed && h.action === "collapse");
       status.classList.toggle("sift-masto-blur", !h.revealed && h.action === "blur");
     },
@@ -317,7 +346,7 @@
 
   // src/content/presenters/twitter.ts
   var BOX = "sift-x";
-  var toggles3 = /* @__PURE__ */ new WeakMap();
+  var handlers3 = /* @__PURE__ */ new WeakMap();
   var targetOf = (node) => twitter.target?.(node) ?? node;
   function build4() {
     const box = document.createElement("div");
@@ -329,9 +358,9 @@
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "sift-x__btn";
-    card.append(label, btn);
+    card.append(label, wrongButton("sift-x__btn sift-x__wrong", () => handlers3.get(box)?.wrong()), btn);
     box.append(card);
-    ownClicks(btn, () => toggles3.get(box)?.());
+    ownClicks(btn, () => handlers3.get(box)?.toggle());
     return box;
   }
   var twitterPresenter = {
@@ -342,11 +371,12 @@
         box = build4();
         target.prepend(box);
       }
-      toggles3.set(box, on.toggle);
+      handlers3.set(box, on);
       setText(box.querySelector(".sift-x__label"), `This post is hidden by Sift: ${h.label}`);
-      const btn = box.querySelector("button");
+      const btn = box.querySelector("button:not(.sift-x__wrong)");
       setText(btn, h.revealed ? "Hide" : "Show");
       btn.setAttribute("aria-expanded", String(h.revealed));
+      syncWrong(box.querySelector(".sift-x__wrong"), h.label, h.revealed);
       box.classList.toggle("sift-x--open", h.revealed);
       target.classList.toggle("sift-x-hid", !h.revealed && h.action === "collapse");
       target.classList.toggle("sift-x-blur", !h.revealed && h.action === "blur");
@@ -386,7 +416,8 @@
 
   // src/content/presenters/reddit.ts
   var fallback3 = generic(reddit);
-  var toggles4 = /* @__PURE__ */ new WeakMap();
+  var toggles = /* @__PURE__ */ new WeakMap();
+  var wrongs = /* @__PURE__ */ new WeakMap();
   window.addEventListener(
     "click",
     (e) => {
@@ -394,7 +425,7 @@
       if (!thing) return;
       e.stopImmediatePropagation();
       e.preventDefault();
-      toggles4.get(thing)?.();
+      toggles.get(thing)?.();
     },
     true
   );
@@ -422,17 +453,19 @@
       cat.className = "sift-rd__cat";
       text.append(lead, cat);
       const c = card;
-      card.append(text, button("sift-rd__btn", () => toggles4.get(c)?.()));
+      card.append(text, wrongButton("sift-rd__btn sift-rd__wrong", () => wrongs.get(c)?.()), button("sift-rd__btn", () => toggles.get(c)?.()));
       if (box) box.prepend(card);
       else post.before(card);
     }
-    toggles4.set(card, on.toggle);
+    toggles.set(card, on.toggle);
+    wrongs.set(card, on.wrong);
     const veil = !h.revealed && h.action === "blur" && !!box;
     setText(card.querySelector(".sift-rd__lead"), h.revealed ? "Filtered \xB7 " : "Post hidden \xB7 ");
     setText(card.querySelector(".sift-rd__cat"), h.label);
-    const btn = card.querySelector("button");
+    const btn = card.querySelector("button:not(.sift-rd__wrong)");
     setText(btn, h.revealed ? "Hide" : veil ? `View ${h.label} post` : "Show");
     btn.setAttribute("aria-expanded", String(h.revealed));
+    syncWrong(card.querySelector(".sift-rd__wrong"), h.label, h.revealed);
     card.setAttribute("aria-label", `Hidden by Sift: ${h.label}`);
     card.classList.toggle("sift-rd--open", h.revealed);
     card.classList.toggle("sift-rd--veil", veil);
@@ -440,7 +473,8 @@
     host.classList.toggle("sift-rd-blur", veil);
   }
   function oldPost(thing, h, on) {
-    toggles4.set(thing, on.toggle);
+    toggles.set(thing, on.toggle);
+    wrongs.set(thing, on.wrong);
     let ph = thing.previousElementSibling;
     if (!ph?.classList.contains("sift-placeholder")) {
       ph = document.createElement("div");
@@ -450,7 +484,7 @@
       const a = document.createElement("a");
       a.href = "#";
       a.textContent = "show";
-      ownClicks(a, () => toggles4.get(thing)?.());
+      ownClicks(a, () => toggles.get(thing)?.());
       ph.append(text, a);
       thing.before(ph);
     }
@@ -465,15 +499,27 @@
       const a = document.createElement("a");
       a.href = "#";
       a.textContent = "re-hide";
-      ownClicks(a, () => toggles4.get(thing)?.());
+      ownClicks(a, () => toggles.get(thing)?.());
       li.append(a);
       buttons.append(li);
     }
     li?.setAttribute("title", `Sift: ${h.label}`);
     li?.classList.toggle("sift-gone", !h.revealed);
+    let no = buttons?.querySelector(":scope > .sift-btn-wrong");
+    if (buttons && !no) {
+      no = document.createElement("li");
+      no.className = "sift-btn-wrong";
+      const a = document.createElement("a");
+      a.href = "#";
+      ownClicks(a, () => wrongs.get(thing)?.(), WRONG_ATTR);
+      no.append(a);
+      buttons.append(no);
+    }
+    if (no) setText(no.firstElementChild, `not about ${h.label}`);
+    no?.classList.toggle("sift-gone", !h.revealed);
   }
   function oldComment(thing, h, on) {
-    toggles4.set(thing, on.toggle);
+    toggles.set(thing, on.toggle);
     const tagline = thing.querySelector(":scope > .entry .tagline");
     let reason = tagline?.querySelector(":scope > .sift-reason");
     if (tagline && !reason) {
@@ -500,6 +546,7 @@
       if (node.tagName === "SHREDDIT-POST") return shreddit(node, h, on);
       if (!node.classList.contains("thing")) return fallback3.render(node, h, on);
       if (node.classList.contains("comment")) oldComment(node, h, on);
+      else if (node.classList.contains("RESFiltered")) return;
       else oldPost(node, h, on);
     },
     clear(node) {
@@ -516,6 +563,7 @@
       if (ph?.classList.contains("sift-placeholder")) ph.remove();
       thing.classList.remove("sift-gone");
       thing.querySelector(":scope > .entry .sift-btn")?.remove();
+      thing.querySelector(":scope > .entry .sift-btn-wrong")?.remove();
       thing.querySelector(":scope > .entry .sift-reason")?.remove();
       if (thing.dataset.siftState === "hid") {
         thing.classList.remove("collapsed", "sift-old-coll");
@@ -530,7 +578,7 @@
 
   // src/content/presenters/youtube.ts
   var ROW2 = "sift-yt-row";
-  var toggles5 = /* @__PURE__ */ new WeakMap();
+  var handlers4 = /* @__PURE__ */ new WeakMap();
   function build5() {
     const row = document.createElement("div");
     row.className = ROW2;
@@ -540,8 +588,8 @@
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `${ROW2}__btn`;
-    ownClicks(btn, () => toggles5.get(row)?.());
-    row.append(text, btn);
+    ownClicks(btn, () => handlers4.get(row)?.toggle());
+    row.append(text, btn, wrongButton(`${ROW2}__btn ${ROW2}__wrong`, () => handlers4.get(row)?.wrong()));
     return row;
   }
   var youtubePresenter = {
@@ -551,12 +599,13 @@
         row = build5();
         node.prepend(row);
       }
-      toggles5.set(row, on.toggle);
+      handlers4.set(row, on);
       const veil = !h.revealed && h.action === "blur";
       setText(row.firstElementChild, `${h.revealed ? "Filtered" : veil ? "Comment blurred" : "Comment hidden"} \xB7 ${h.label}`);
-      const btn = row.querySelector("button");
+      const btn = row.querySelector(`button:not(.${ROW2}__wrong)`);
       setText(btn, h.revealed ? "Hide" : "Show");
       btn.setAttribute("aria-expanded", String(h.revealed));
+      syncWrong(row.querySelector(`.${ROW2}__wrong`), h.label, h.revealed);
       row.setAttribute("aria-label", `Hidden by Sift: ${h.label}`);
       row.classList.toggle(`${ROW2}--open`, h.revealed);
       node.classList.toggle("sift-yt-hid", !h.revealed && !veil);
@@ -590,7 +639,8 @@
   };
 
   // src/content/presenters/hackernews.ts
-  var toggles6 = /* @__PURE__ */ new WeakMap();
+  var toggles2 = /* @__PURE__ */ new WeakMap();
+  var wrongs2 = /* @__PURE__ */ new WeakMap();
   window.addEventListener(
     "click",
     (e) => {
@@ -598,15 +648,15 @@
       if (!row) return;
       e.stopImmediatePropagation();
       e.preventDefault();
-      toggles6.get(row)?.();
+      toggles2.get(row)?.();
     },
     true
   );
-  function link(text, onClick) {
+  function link(text, onClick, mark) {
     const a = document.createElement("a");
     a.href = "#";
     a.textContent = text;
-    ownClicks(a, onClick);
+    ownClicks(a, onClick, mark);
     return a;
   }
   function story(row, h, on) {
@@ -620,11 +670,12 @@
       const cat = document.createElement("span");
       cat.className = "sift-hn-cat";
       const c = cell;
-      line.append("hidden \xB7 ", cat, " \xB7 ", link("show", () => toggles6.get(c)?.()));
+      line.append("hidden \xB7 ", cat, " \xB7 ", link("show", () => toggles2.get(c)?.()));
       cell.append(line);
       row.append(cell);
     }
-    toggles6.set(cell, on.toggle);
+    toggles2.set(cell, on.toggle);
+    wrongs2.set(cell, on.wrong);
     setText(cell.querySelector(".sift-hn-cat"), h.label);
     row.classList.toggle("sift-hn-story", hidden);
     const rows = hackernews.companions?.(row) ?? [];
@@ -635,10 +686,11 @@
       again = document.createElement("span");
       again.className = "sift-hn-again";
       const c = cell;
-      again.append(" | ", link("re-hide", () => toggles6.get(c)?.()));
+      again.append(" | ", link("re-hide", () => toggles2.get(c)?.()), " | ", link("", () => wrongs2.get(c)?.(), WRONG_ATTR));
       sub.append(again);
     }
     again?.setAttribute("title", `Sift: ${h.label}`);
+    setText(again?.querySelector(`[${WRONG_ATTR}]`) ?? null, `not about ${h.label}`);
     if (hidden) again?.remove();
   }
   var indent = (row) => Number(row.querySelector("td.ind")?.getAttribute("indent") ?? 0);
@@ -662,7 +714,7 @@
     const togg = row.querySelector("a.togg");
     const head = row.querySelector(".comhead");
     if (!togg || !head) return;
-    toggles6.set(row, on.toggle);
+    toggles2.set(row, on.toggle);
     let reason = head.querySelector(".sift-reason");
     if (!reason) {
       reason = document.createElement("span");
@@ -762,6 +814,10 @@
         p.render(node, { label, action, revealed: open }, { toggle: () => {
           open = !open;
           draw();
+        }, wrong: () => {
+          node.removeAttribute("data-sift-hidden");
+          p.clear(node);
+          node.setAttribute("data-sift-cleared", "");
         } });
       };
       draw();
@@ -780,7 +836,7 @@
       const draw = () => p.render(node, { label, action, revealed }, { toggle: () => {
         revealed = !revealed;
         draw();
-      } });
+      }, wrong: () => p.clear(node) });
       draw();
     }
     return nodes.length;

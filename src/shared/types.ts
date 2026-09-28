@@ -28,6 +28,11 @@ export const DEFAULT_SETTINGS: Settings = {
  *  one thing a sensitivity slider cannot tell the user by itself. */
 export type Stats = Record<string, { hidden: number; shown: number }>
 
+/** Posts the reader corrected, per category id. Kept as text, not vectors, so
+ *  a model change re-embeds them instead of comparing across spaces. `topic`
+ *  is the text they were judged against; retyping the category drops them. */
+export type Feedback = Record<string, { topic: string; pos: string[]; neg: string[] }>
+
 /** What the content script sends per post. */
 export interface ClassifyRequest {
   /** Stable across DOM recycling in virtualised feeds. */

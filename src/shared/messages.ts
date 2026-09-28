@@ -1,4 +1,4 @@
-import type { ClassifyRequest, ClassifyResult, Settings, Stats } from './types.js'
+import type { ClassifyRequest, ClassifyResult, Feedback, Settings, Stats } from './types.js'
 
 export type ToBackground =
   | { kind: 'classify'; posts: ClassifyRequest[]; platform?: string }
@@ -8,6 +8,10 @@ export type ToBackground =
   | { kind: 'count'; counts: Stats }
   | { kind: 'getStats' }
   | { kind: 'resetStats' }
+  /** `neg`: hidden but not about the topic. `pos`: shown but should not be. */
+  | { kind: 'correct'; categoryId: string; text: string; as: 'pos' | 'neg' }
+  | { kind: 'getFeedback' }
+  | { kind: 'forget'; categoryId: string }
 
 export type ToOffscreen =
   | { kind: 'init'; categories: { id: string; text: string }[] }
@@ -18,5 +22,8 @@ export type FromBackground =
   | { kind: 'settings'; settings: Settings }
   | { kind: 'status'; state: EngineState; detail?: string }
   | { kind: 'stats'; stats: Stats }
+  | { kind: 'feedback'; feedback: Feedback }
+  /** Corrections changed the scores: cached verdicts are stale. */
+  | { kind: 'rescore' }
 
 export type EngineState = 'idle' | 'loading' | 'ready' | 'error'

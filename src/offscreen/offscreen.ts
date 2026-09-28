@@ -1,5 +1,5 @@
 import { Classifier } from '../engine/classifier.js'
-import type { Category, ClassifyResult } from '../shared/types.js'
+import type { Category, ClassifyResult, Feedback } from '../shared/types.js'
 import type { EngineState } from '../shared/messages.js'
 
 /**
@@ -28,7 +28,7 @@ async function ensureLoaded(): Promise<void> {
 }
 
 type Req =
-  | { target: 'offscreen'; kind: 'setCategories'; categories: Category[] }
+  | { target: 'offscreen'; kind: 'setCategories'; categories: Category[]; feedback?: Feedback }
   | { target: 'offscreen'; kind: 'classify'; posts: { key: string; text: string }[]; platform?: string }
   | { target: 'offscreen'; kind: 'status' }
 
@@ -44,7 +44,7 @@ chrome.runtime.onMessage.addListener((msg: Req, _sender, respond) => {
     try {
       await ensureLoaded()
       if (msg.kind === 'setCategories') {
-        await classifier.setCategories(msg.categories)
+        await classifier.setCategories(msg.categories, msg.feedback)
         respond({ ok: true })
         return
       }

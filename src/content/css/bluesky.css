@@ -45,3 +45,15 @@ html.theme--dim   { --sift-bs-25: #1c2736; --sift-bs-50: #222e3f; --sift-bs-700:
 @media (min-width: 800px) {
   .sift-bsky { gap: 8px; padding: 16px 20px; margin-top: 10px; }
 }
+.sift-bsky__wrong {
+  display: block;
+  margin: -4px 0 8px auto;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--sift-bs-700, #405168);
+  font: 500 13px/1.3 InterVariable, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  cursor: pointer;
+}
+.sift-bsky__wrong:hover { text-decoration: underline; }
+.sift-bsky__wrong:focus-visible { outline: 2px solid var(--sift-bs-700, #405168); border-radius: 4px; }

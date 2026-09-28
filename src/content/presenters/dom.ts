@@ -3,8 +3,8 @@ export const TOGGLE_ATTR = 'data-sift-toggle'
 
 /** Feeds put a navigation handler on the whole card, so a bare click on our
  *  control would also open the post the reader was trying to peek at. */
-export function ownClicks(el: HTMLElement, onClick: () => void): void {
-  el.setAttribute(TOGGLE_ATTR, '')
+export function ownClicks(el: HTMLElement, onClick: () => void, mark = TOGGLE_ATTR): void {
+  el.setAttribute(mark, '')
   for (const ev of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart'] as const) {
     el.addEventListener(ev, (e) => {
       e.stopPropagation()
@@ -20,6 +20,24 @@ export function ownClicks(el: HTMLElement, onClick: () => void): void {
     e.stopPropagation()
     onClick()
   })
+}
+
+/** Marks the "Not about <topic>" control, offered once a hidden post is open. */
+export const WRONG_ATTR = 'data-sift-wrong'
+
+export function wrongButton(cls: string, onClick: () => void): HTMLButtonElement {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.className = cls
+  ownClicks(b, onClick, WRONG_ATTR)
+  return b
+}
+
+/** Only an opened post offers the correction: the reader has to have seen it. */
+export function syncWrong(el: HTMLElement | null | undefined, label: string, open: boolean): void {
+  if (!el) return
+  setText(el, `Not about ${label}`)
+  el.hidden = !open
 }
 
 const SVG = 'http://www.w3.org/2000/svg'

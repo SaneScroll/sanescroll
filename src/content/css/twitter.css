@@ -54,6 +54,7 @@ body[style*='rgb(21, 32, 43)'] {
   transition: background-color 0.2s;
 }
 .sift-x__btn:hover { background: var(--sift-x-hover); }
+.sift-x__wrong { color: var(--sift-x-muted); font-weight: 400; }
 .sift-x__btn:focus-visible { outline: 2px solid rgb(29, 155, 240); outline-offset: 1px; }
 /* Revealed: a slim line above the post instead of the full box. */
 .sift-x--open { padding: 8px 16px 0; }

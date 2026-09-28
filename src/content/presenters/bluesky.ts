@@ -1,11 +1,11 @@
-import type { Presenter } from './types.js'
+import type { Presenter, Handlers } from './types.js'
 import { generic } from './generic.js'
 import { bluesky as adapter } from '../../adapters/bluesky.js'
-import { ownClicks, icon, setText, EYE_SLASH } from './dom.js'
+import { ownClicks, icon, setText, EYE_SLASH, wrongButton, syncWrong } from './dom.js'
 
 const ROW = 'sift-bsky'
 const fallback = generic(adapter)
-const toggles = new WeakMap<Element, () => void>()
+const handlers = new WeakMap<Element, Handlers>()
 
 function build(): HTMLElement {
   const row = document.createElement('div')
@@ -17,7 +17,7 @@ function build(): HTMLElement {
   const toggle = document.createElement('span')
   toggle.className = 'sift-bsky__toggle'
   row.append(icon(EYE_SLASH, 'sift-bsky__icon'), label, toggle)
-  ownClicks(row, () => toggles.get(row)?.())
+  ownClicks(row, () => handlers.get(row)?.toggle())
   return row
 }
 
@@ -35,7 +35,15 @@ export const blueskyPresenter: Presenter = {
       row = build()
       region.prepend(row)
     }
-    toggles.set(row, on.toggle)
+    handlers.set(row, on)
+    // A sibling, not a child: the row is itself a button.
+    let wrong = region.querySelector<HTMLElement>(':scope > .sift-bsky__wrong')
+    if (!wrong) {
+      const r = row
+      wrong = wrongButton('sift-bsky__wrong', () => handlers.get(r)?.wrong())
+      row.after(wrong)
+    }
+    syncWrong(wrong, h.label, h.revealed)
     setText(row.querySelector('.sift-bsky__label'), `Hidden: ${h.label}`)
     setText(row.querySelector('.sift-bsky__toggle'), h.revealed ? 'Hide' : 'Show')
     row.setAttribute('aria-expanded', String(h.revealed))
@@ -47,6 +55,7 @@ export const blueskyPresenter: Presenter = {
     const region = node.querySelector('[data-testid="contentHider-post"]')
     if (!region) return fallback.clear(node)
     region.querySelector(`:scope > .${ROW}`)?.remove()
+    region.querySelector(':scope > .sift-bsky__wrong')?.remove()
     region.classList.remove('sift-bsky-hid', 'sift-bsky-blur')
   }
 }

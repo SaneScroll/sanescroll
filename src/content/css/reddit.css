@@ -39,6 +39,8 @@
   cursor: pointer;
 }
 .sift-rd__btn:hover { background: var(--color-secondary-background-hover, #e2e7e9); }
+.sift-rd__wrong { margin-left: auto; }
+.sift-rd__wrong + .sift-rd__btn { margin-left: -0.5rem; }
 .sift-rd__btn:focus-visible { outline: 2px solid var(--color-neutral-content-strong, #0f1a1c); outline-offset: 2px; }
 
 /* Shown: a quiet line above the post. */

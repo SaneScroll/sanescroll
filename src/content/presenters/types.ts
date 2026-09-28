@@ -10,6 +10,8 @@ export interface Hidden {
 
 export interface Handlers {
   toggle(): void
+  /** The reader says the post is not about the topic. */
+  wrong(): void
 }
 
 /**

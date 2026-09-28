@@ -31,6 +31,9 @@
       .top input[type='text'] { flex: 1; min-width: 0; }
       .slider { display: flex; gap: 0.6rem; align-items: center; flex: 1; min-width: 0; }
       .count { color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+      .foot { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; align-items: baseline; }
+      button.link { padding: 0; border: 0; background: none; color: var(--accent); font-size: 0.82rem; }
+      button.link:hover { text-decoration: underline; }
       select { font: inherit; padding: 0.35rem 0.5rem; border-radius: 0.4rem; border: 1px solid var(--line); background: var(--bg); color: inherit; }
       .cat:last-of-type { border-bottom: 0; }
       .cat input[type='text'] { width: 100%; padding: 0.45rem 0.6rem; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 0.4rem; }
@@ -63,7 +66,7 @@
           <span id="saved" class="note" role="status" aria-live="polite"></span>
           <button id="reset" type="button">Reset counts</button>
         </div>
-        <p class="note">The counts show how often each category hid a post and how often you showed it anyway. More shown than hidden means the slider is too far right.</p>
+        <p class="note">The counts show how often each category hid a post and how often you showed it anyway. More shown than hidden means the slider is too far right. When a hidden post turns out not to be about the topic, open it and click “Not about …”: Sift stops hiding it and posts like it.</p>
         <p class="note">Concrete topics work best &mdash; &ldquo;crypto hype&rdquo;, &ldquo;football&rdquo;, &ldquo;diet talk&rdquo;. Diffuse ones like &ldquo;random stuff&rdquo; or &ldquo;daily life&rdquo; are measurably worse, and negations and comparisons do not work at all.</p>
       </fieldset>
 

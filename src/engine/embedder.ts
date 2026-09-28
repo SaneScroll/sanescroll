@@ -2,13 +2,17 @@ import { pipeline, type FeatureExtractionPipeline } from '@huggingface/transform
 import { l2normalise, meanNormalise, cosine } from './vector.js'
 import { expand, NEGATIVE_BANK } from './prompts.js'
 import { configureRuntime } from './runtime.js'
+import { adjust, type Examples } from './learn.js'
 
 export interface Stage1Score {
   categoryId: string
   /** Similarity to the category prototype. */
   raw: number
-  /** raw minus the best generic-negative similarity. This is what we threshold. */
+  /** raw minus the mean generic-negative similarity, moved by the reader's
+   *  corrections. This is what we threshold. */
   margin: number
+  /** The reader already judged this post, or a near-copy of it. */
+  verdict?: boolean
 }
 
 /**
@@ -33,6 +37,7 @@ export class Embedder {
   private pipe: FeatureExtractionPipeline | null = null
   private prototypes = new Map<string, Float32Array>()
   private negatives: Float32Array[] = []
+  private examples = new Map<string, Examples>()
 
   private prefix = ''
 
@@ -58,12 +63,18 @@ export class Embedder {
   }
 
   /** Build one prototype per category by averaging its template ensemble. */
-  async setCategories(categories: { id: string; text: string }[]): Promise<void> {
+  async setCategories(
+    categories: { id: string; text: string; pos?: string[]; neg?: string[] }[]
+  ): Promise<void> {
     this.prototypes.clear()
+    this.examples.clear()
     for (const c of categories) {
       if (!c.text.trim()) continue
       const vecs = await this.embedAll(expand(c.text))
       this.prototypes.set(c.id, meanNormalise(vecs))
+      const pos = c.pos?.length ? await this.embedAll(c.pos) : []
+      const neg = c.neg?.length ? await this.embedAll(c.neg) : []
+      if (pos.length || neg.length) this.examples.set(c.id, { pos, neg })
     }
   }
 
@@ -77,7 +88,7 @@ export class Embedder {
       const neg = this.negatives.reduce((sum, n) => sum + cosine(p, n), 0) / this.negatives.length
       return [...this.prototypes].map(([categoryId, proto]) => {
         const raw = cosine(p, proto)
-        return { categoryId, raw, margin: raw - neg }
+        return { categoryId, raw, ...adjust(p, raw - neg, this.examples.get(categoryId)) }
       })
     })
   }

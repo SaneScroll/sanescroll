@@ -1,10 +1,11 @@
-import { DEFAULT_SETTINGS, type Category, type Settings, type Stats } from '../shared/types.js'
+import { DEFAULT_SETTINGS, type Category, type Feedback, type Settings, type Stats } from '../shared/types.js'
 import { ADAPTERS } from '../adapters/index.js'
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 
 let settings: Settings = structuredClone(DEFAULT_SETTINGS)
 let stats: Stats = {}
+let feedback: Feedback = {}
 
 let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -106,7 +107,28 @@ function renderCategories(): void {
     const controls = document.createElement('div')
     controls.className = 'controls'
     controls.append(wrap, action)
-    row.append(top, controls, count)
+    const foot = document.createElement('div')
+    foot.className = 'foot'
+    foot.append(count)
+    const f = feedback[cat.id]
+    const n = f?.topic === cat.text ? f.pos.length + f.neg.length : 0
+    if (n) {
+      const learned = document.createElement('span')
+      learned.className = 'count learned'
+      learned.textContent = `${n} correction${n === 1 ? '' : 's'} learned`
+      const forget = document.createElement('button')
+      forget.type = 'button'
+      forget.className = 'link'
+      forget.textContent = 'Forget'
+      forget.addEventListener('click', () => {
+        void chrome.runtime.sendMessage({ kind: 'forget', categoryId: cat.id }).then((r) => {
+          if (r?.kind === 'feedback') feedback = r.feedback
+          renderCategories()
+        })
+      })
+      foot.append(learned, forget)
+    }
+    row.append(top, controls, foot)
     host.append(row)
   }
 }
@@ -143,6 +165,8 @@ async function init(): Promise<void> {
   if (reply?.kind === 'settings') settings = reply.settings
   const counts = await chrome.runtime.sendMessage({ kind: 'getStats' })
   if (counts?.kind === 'stats') stats = counts.stats
+  const fb = await chrome.runtime.sendMessage({ kind: 'getFeedback' })
+  if (fb?.kind === 'feedback') feedback = fb.feedback
   if (!settings.categories.length) settings.categories = [newCategory()]
   ;($('hideFirst') as HTMLInputElement).checked = settings.hideFirst
   renderCategories()

@@ -122,3 +122,8 @@
 .sift-strip__cell {
   padding: 0 !important;
 }
+
+[data-sift-wrong][hidden] { display: none !important; }
+.sift-wraps { flex-wrap: wrap !important; }
+.sift-wraps > .sift-strip { flex: 0 0 100%; }
+.sift-strip__wrong { font-weight: 400; color: color-mix(in srgb, var(--sift-fg, CanvasText) 62%, transparent); }

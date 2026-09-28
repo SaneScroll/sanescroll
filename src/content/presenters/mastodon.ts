@@ -1,11 +1,11 @@
-import type { Presenter } from './types.js'
+import type { Presenter, Handlers } from './types.js'
 import { generic } from './generic.js'
 import { mastodon as adapter } from '../../adapters/mastodon.js'
-import { ownClicks, setText } from './dom.js'
+import { ownClicks, setText, wrongButton, syncWrong } from './dom.js'
 
 const BANNER = 'sift-masto'
 const fallback = generic(adapter)
-const toggles = new WeakMap<Element, () => void>()
+const handlers = new WeakMap<Element, Handlers>()
 
 /** Mastodon's own filter banner markup. Reusing its classes lets the instance
  *  stylesheet theme it: every colour scheme, high contrast, and most forks. */
@@ -20,9 +20,9 @@ function build(): HTMLElement {
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.className = 'link-button'
-  box.append(p, btn)
+  box.append(p, btn, wrongButton('link-button sift-masto__wrong', () => handlers.get(box)?.wrong()))
   // Mastodon forwards a click anywhere on the banner to its button.
-  ownClicks(box, () => toggles.get(box)?.())
+  ownClicks(box, () => handlers.get(box)?.toggle())
   return box
 }
 
@@ -42,11 +42,12 @@ export const mastodonPresenter: Presenter = {
       box = build()
       info.after(box)
     }
-    toggles.set(box, on.toggle)
+    handlers.set(box, on)
     setText(box.querySelector('.filter-name'), h.label)
-    const btn = box.querySelector('button')!
+    const btn = box.querySelector('button:not(.sift-masto__wrong)')!
     setText(btn, h.revealed ? 'Hide post' : 'Show anyway')
     btn.setAttribute('aria-expanded', String(h.revealed))
+    syncWrong(box.querySelector<HTMLElement>('.sift-masto__wrong'), h.label, h.revealed)
     // j/k focus `.status__wrapper`; hiding it, or the article, strands the
     // keyboard. Only the parts between header and action bar go.
     status.classList.toggle('sift-masto-hid', !h.revealed && h.action === 'collapse')

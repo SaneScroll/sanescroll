@@ -1,7 +1,7 @@
 import type { Adapter } from '../../adapters/types.js'
-import type { Presenter } from './types.js'
+import type { Presenter, Handlers } from './types.js'
 import { hostTheme, applyTheme } from '../theme.js'
-import { ownClicks, icon, setText, EYE_SLASH } from './dom.js'
+import { ownClicks, icon, setText, EYE_SLASH, wrongButton, syncWrong } from './dom.js'
 
 const STRIP = 'sift-strip'
 
@@ -36,7 +36,7 @@ function hosted(target: Element, el: HTMLElement): Element {
  *  borrows the host's colours, font and radius off the post itself. */
 export function generic(adapter: Adapter): Presenter {
   const targetOf = (node: Element) => adapter.target?.(node) ?? node
-  const handlers = new WeakMap<Element, () => void>()
+  const handlers = new WeakMap<Element, Handlers>()
   return {
     render(node, h, on) {
       const target = targetOf(node)
@@ -45,18 +45,21 @@ export function generic(adapter: Adapter): Presenter {
       let el = target.querySelector<HTMLElement>(`.${STRIP}`)
       if (!el) {
         el = build()
+        const strip = el
+        el.querySelector('.sift-strip__btn')!.before(wrongButton('sift-strip__btn sift-strip__wrong', () => handlers.get(strip)?.wrong()))
         applyTheme(el, hostTheme(target))
         target.prepend(hosted(target, el))
       }
-      handlers.set(el, on.toggle)
-      const btn = el.querySelector<HTMLButtonElement>('.sift-strip__btn')!
+      handlers.set(el, on)
+      const btn = el.querySelector<HTMLButtonElement>('.sift-strip__btn:not(.sift-strip__wrong)')!
       if (!btn.dataset.wired) {
         btn.dataset.wired = '1'
         const strip = el
-        ownClicks(btn, () => handlers.get(strip)?.())
+        ownClicks(btn, () => handlers.get(strip)?.toggle())
       }
       setText(el.querySelector('.sift-strip__cat'), h.label)
       setText(btn, h.revealed ? 'Hide' : 'Show')
+      syncWrong(el.querySelector<HTMLElement>('.sift-strip__wrong'), h.label, h.revealed)
       btn.setAttribute('aria-expanded', String(h.revealed))
       el.setAttribute('aria-label', `Hidden by Sift: ${h.label}`)
       const veiled = !h.revealed && action === 'blur'
@@ -67,11 +70,16 @@ export function generic(adapter: Adapter): Presenter {
       // An absolutely positioned veil needs the post as its containing block;
       // taking over a host that already positions itself would move it.
       if (veiled && getComputedStyle(target).position === 'static') target.classList.add('sift-anchor')
+      // In a row of flex children the strip would squeeze in beside the avatar.
+      if (h.revealed && !target.classList.contains('sift-wraps')) {
+        const cs = getComputedStyle(target)
+        if (cs.display.endsWith('flex') && cs.flexDirection.startsWith('row')) target.classList.add('sift-wraps')
+      }
       for (const c of adapter.companions?.(node) ?? []) c.classList.toggle('sift-gone', !h.revealed)
     },
     clear(node) {
       const target = targetOf(node)
-      target.classList.remove('sift-collapsed', 'sift-veiled', 'sift-anchor')
+      target.classList.remove('sift-collapsed', 'sift-veiled', 'sift-anchor', 'sift-wraps')
       const el = target.querySelector(`.${STRIP}`)
       ;(el?.closest('.sift-strip__cell') ?? el)?.remove()
       for (const c of adapter.companions?.(node) ?? []) c.classList.remove('sift-gone')

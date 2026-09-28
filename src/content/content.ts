@@ -20,6 +20,14 @@ const inFlight = new Set<string>()
  *  and feeds repaint constantly -- immediately hides the post again. */
 const revealed = new Set<string>()
 
+/** Kept so a correction can say which post it was, and a rescore can re-send
+ *  what is on screen without reading the DOM again. */
+const texts = new Map<string, string>()
+
+/** Posts the reader said were not about the topic. Held here as well as in
+ *  the engine, so the post opens at once rather than after a rescore. */
+const cleared = new Set<string>()
+
 /** Feeds repaint constantly, so a post is counted on the repaint that first
  *  hides it and never again. Buffered because a busy feed would otherwise send
  *  one message per card. */
@@ -52,7 +60,7 @@ function categoryById(id: string) {
 
 function apply(node: Element, key: string, list: CategoryVerdict[]): void {
   node.removeAttribute(PENDING_ATTR)
-  const hit = list.find((v) => v.matched)
+  const hit = cleared.has(key) ? undefined : list.find((v) => v.matched)
   const cat = hit ? categoryById(hit.categoryId) : null
   if (!cat || !cat.enabled) {
     unhide(node)
@@ -81,6 +89,12 @@ function hide(node: Element, key: string, cat: Category): void {
       revealed.add(key)
       bump(cat.id, 'shown')
       hide(node, key, cat)
+    },
+    wrong: () => {
+      const text = texts.get(key)
+      cleared.add(key)
+      unhide(node)
+      if (text) void send({ kind: 'correct', categoryId: cat.id, text, as: 'neg' })
     }
   })
 }
@@ -107,6 +121,7 @@ const observer = new IntersectionObserver(
         continue
       }
       inFlight.add(key)
+      texts.set(key, text)
       batch.push({ key, text })
     }
     if (batch.length) void classify(batch)
@@ -173,7 +188,25 @@ async function start(): Promise<void> {
   document.addEventListener('DOMContentLoaded', run, { once: true })
 }
 
+/** Re-judges what is on screen after a correction. Old verdicts stay up until
+ *  the new ones land, so nothing flashes hidden in between. */
+function rescore(): void {
+  if (!adapter) return
+  const batch: { key: string; text: string }[] = []
+  for (const node of adapter.postNodes(document)) {
+    const key = node.getAttribute(KEY_ATTR)
+    const text = key ? texts.get(key) : undefined
+    if (!key || !text || inFlight.has(key)) continue
+    inFlight.add(key)
+    batch.push({ key, text })
+  }
+  const live = new Set(batch.map((p) => p.key))
+  for (const key of verdicts.keys()) if (!live.has(key)) verdicts.delete(key)
+  if (batch.length) void classify(batch)
+}
+
 chrome.runtime.onMessage.addListener((msg: FromBackground) => {
+  if (msg.kind === 'rescore') return rescore()
   if (msg.kind === 'settings') {
     settings = msg.settings
     verdicts.clear()

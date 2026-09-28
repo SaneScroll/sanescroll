@@ -31,6 +31,7 @@ html[dark] .sift-yt-row { --sift-yt-fg2: var(--yt-sys-color-baseline--text-secon
 .sift-yt-row__btn:hover { text-decoration: underline; }
 .sift-yt-row__btn:focus-visible { outline: 2px solid var(--sift-yt-fg2); outline-offset: 2px; border-radius: 2px; }
 .sift-yt-row--open { margin-bottom: 4px; }
+.sift-yt-row__wrong { margin-left: 8px; }
 .sift-yt-row--open .sift-yt-row__btn { font-size: 1.2rem; line-height: 1.8rem; }
 
 .sift-yt-hid > :not(.sift-yt-row) { display: none !important; }

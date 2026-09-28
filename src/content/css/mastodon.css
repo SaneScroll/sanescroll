@@ -10,7 +10,8 @@
   cursor: pointer;
 }
 .sift-masto p { margin: 0 0 8px; }
-.sift-masto .link-button { display: block; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.sift-masto .link-button { display: inline-block; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.sift-masto .sift-masto__wrong { margin-left: 16px; }
 
 .sift-masto-hid > :not(.status__info, .sift-masto, .status__action-bar, .status__prepend) { display: none !important; }
 .sift-masto-blur > :not(.status__info, .sift-masto, .status__action-bar, .status__prepend) {

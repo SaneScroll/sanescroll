@@ -1,8 +1,9 @@
 import type { Presenter, Hidden, Handlers } from './types.js'
 import { hackernews as adapter } from '../../adapters/hackernews.js'
-import { ownClicks, setText, TOGGLE_ATTR } from './dom.js'
+import { ownClicks, setText, TOGGLE_ATTR, WRONG_ATTR } from './dom.js'
 
 const toggles = new WeakMap<Element, () => void>()
+const wrongs = new WeakMap<Element, () => void>()
 
 // hn.js handles togg clicks on document and, when logged in, saves the
 // collapse to the account. Ours must never reach it.
@@ -18,11 +19,11 @@ window.addEventListener(
   true
 )
 
-function link(text: string, onClick: () => void): HTMLAnchorElement {
+function link(text: string, onClick: () => void, mark?: string): HTMLAnchorElement {
   const a = document.createElement('a')
   a.href = '#'
   a.textContent = text
-  ownClicks(a, onClick)
+  ownClicks(a, onClick, mark)
   return a
 }
 
@@ -44,6 +45,7 @@ function story(row: Element, h: Hidden, on: Handlers): void {
     row.append(cell)
   }
   toggles.set(cell, on.toggle)
+  wrongs.set(cell, on.wrong)
   setText(cell.querySelector('.sift-hn-cat'), h.label)
   row.classList.toggle('sift-hn-story', hidden)
   const rows = adapter.companions?.(row) ?? []
@@ -54,10 +56,11 @@ function story(row: Element, h: Hidden, on: Handlers): void {
     again = document.createElement('span')
     again.className = 'sift-hn-again'
     const c = cell
-    again.append(' | ', link('re-hide', () => toggles.get(c)?.()))
+    again.append(' | ', link('re-hide', () => toggles.get(c)?.()), ' | ', link('', () => wrongs.get(c)?.(), WRONG_ATTR))
     sub.append(again)
   }
   again?.setAttribute('title', `Sift: ${h.label}`)
+  setText(again?.querySelector(`[${WRONG_ATTR}]`) ?? null, `not about ${h.label}`)
   if (hidden) again?.remove()
 }
 

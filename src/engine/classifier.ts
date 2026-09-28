@@ -1,6 +1,6 @@
 import { Embedder } from './embedder.js'
 import { thresholdFor } from './calibrate.js'
-import type { Category, CategoryVerdict, ClassifyRequest, ClassifyResult } from '../shared/types.js'
+import type { Category, CategoryVerdict, ClassifyRequest, ClassifyResult, Feedback } from '../shared/types.js'
 
 /**
  * One embedding per post scores every category at once, which is what makes
@@ -28,9 +28,9 @@ export class Classifier {
     return this.loaded
   }
 
-  async setCategories(categories: Category[]): Promise<void> {
+  async setCategories(categories: Category[], feedback: Feedback = {}): Promise<void> {
     this.categories = categories.filter((c) => c.enabled && c.text.trim())
-    await this.embedder.setCategories(this.categories.map((c) => ({ id: c.id, text: c.text })))
+    await this.embedder.setCategories(this.categories.map((c) => ({ id: c.id, text: c.text, ...feedback[c.id] })))
   }
 
   private categoryById(id: string): Category | undefined {
@@ -51,7 +51,7 @@ export class Classifier {
         return {
           categoryId: s.categoryId,
           score: s.margin,
-          matched: s.margin >= thresholdFor(cat?.sensitivity ?? 50, platform)
+          matched: s.verdict ?? s.margin >= thresholdFor(cat?.sensitivity ?? 50, platform)
         }
       })
     }))

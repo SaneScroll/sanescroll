@@ -118,7 +118,26 @@ for (const f of FEEDS) {
       return { strip: post?.hasAttribute('data-sift-hidden'), text: (post?.textContent ?? '').trim().length }
     })
 
+    await page.screenshot({ path: `test/visual/shots/crop/${f.id}.${action}.open.png`,
+                            clip: { x: box.x, y: box.y, width: box.w, height: box.h } })
+    shots.push({ id: f.id, case: `${action} open`, file: `crop/${f.id}.${action}.open.png` })
+    const wrong = await page.evaluate(() => {
+      const post = document.querySelector('[data-sift-demo]')
+      // HN puts it in the story's subline, the next row down.
+      const scopes = [post, post.closest('article'), post.previousElementSibling, post.nextElementSibling].filter(Boolean)
+      const find = (sel) => scopes.flatMap((x) => [...x.querySelectorAll(sel)]).find((c) => c.getClientRects().length)
+      const w = find('[data-sift-wrong]')
+      if (!w) return { found: false }
+      const label = w.textContent
+      w.click()
+      return { found: true, label, cleared: post.hasAttribute('data-sift-cleared'), left: !!find('[data-sift-toggle], [data-sift-wrong]') }
+    })
+
     const bad = []
+    // Comments collapse in the host's own idiom, which has nowhere for it.
+    if (!wrong.found && !f.noWrong) bad.push('no "Not about" control once shown')
+    if (wrong.found && !wrong.cleared) bad.push('"Not about" did not clear the post')
+    if (wrong.found && wrong.left) bad.push('"Not about" left Sift controls behind')
     if (!probe.strip || !probe.vis) bad.push('no visible Show control')
     if (!probe.fits) bad.push('Show control overflows the row')
     if (probe.seam > 1) bad.push(`feed left a ${probe.seam}px seam`)

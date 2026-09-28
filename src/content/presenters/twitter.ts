@@ -1,9 +1,10 @@
 import type { Presenter } from './types.js'
 import { twitter as adapter } from '../../adapters/twitter.js'
-import { ownClicks, setText } from './dom.js'
+import { ownClicks, setText, wrongButton, syncWrong } from './dom.js'
+import type { Handlers } from './types.js'
 
 const BOX = 'sift-x'
-const toggles = new WeakMap<Element, () => void>()
+const handlers = new WeakMap<Element, Handlers>()
 const targetOf = (node: Element) => adapter.target?.(node) ?? node
 
 function build(): HTMLElement {
@@ -16,9 +17,9 @@ function build(): HTMLElement {
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.className = 'sift-x__btn'
-  card.append(label, btn)
+  card.append(label, wrongButton('sift-x__btn sift-x__wrong', () => handlers.get(box)?.wrong()), btn)
   box.append(card)
-  ownClicks(btn, () => toggles.get(box)?.())
+  ownClicks(btn, () => handlers.get(box)?.toggle())
   return box
 }
 
@@ -36,11 +37,12 @@ export const twitterPresenter: Presenter = {
       box = build()
       target.prepend(box)
     }
-    toggles.set(box, on.toggle)
+    handlers.set(box, on)
     setText(box.querySelector('.sift-x__label'), `This post is hidden by Sift: ${h.label}`)
-    const btn = box.querySelector('button')!
+    const btn = box.querySelector('button:not(.sift-x__wrong)')!
     setText(btn, h.revealed ? 'Hide' : 'Show')
     btn.setAttribute('aria-expanded', String(h.revealed))
+    syncWrong(box.querySelector<HTMLElement>('.sift-x__wrong'), h.label, h.revealed)
     box.classList.toggle('sift-x--open', h.revealed)
     target.classList.toggle('sift-x-hid', !h.revealed && h.action === 'collapse')
     target.classList.toggle('sift-x-blur', !h.revealed && h.action === 'blur')

@@ -1,8 +1,8 @@
-import type { Presenter } from './types.js'
-import { ownClicks, setText } from './dom.js'
+import type { Presenter, Handlers } from './types.js'
+import { ownClicks, setText, wrongButton, syncWrong } from './dom.js'
 
 const ROW = 'sift-yt-row'
-const toggles = new WeakMap<Element, () => void>()
+const handlers = new WeakMap<Element, Handlers>()
 
 /** YouTube has no hidden-comment state of its own, so this is drawn in the
  *  comment's own metadata type: secondary text, and a "Read more"-style
@@ -16,8 +16,8 @@ function build(): HTMLElement {
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.className = `${ROW}__btn`
-  ownClicks(btn, () => toggles.get(row)?.())
-  row.append(text, btn)
+  ownClicks(btn, () => handlers.get(row)?.toggle())
+  row.append(text, btn, wrongButton(`${ROW}__btn ${ROW}__wrong`, () => handlers.get(row)?.wrong()))
   return row
 }
 
@@ -28,12 +28,13 @@ export const youtubePresenter: Presenter = {
       row = build()
       node.prepend(row)
     }
-    toggles.set(row, on.toggle)
+    handlers.set(row, on)
     const veil = !h.revealed && h.action === 'blur'
     setText(row.firstElementChild, `${h.revealed ? 'Filtered' : veil ? 'Comment blurred' : 'Comment hidden'} · ${h.label}`)
-    const btn = row.querySelector('button')!
+    const btn = row.querySelector(`button:not(.${ROW}__wrong)`)!
     setText(btn, h.revealed ? 'Hide' : 'Show')
     btn.setAttribute('aria-expanded', String(h.revealed))
+    syncWrong(row.querySelector<HTMLElement>(`.${ROW}__wrong`), h.label, h.revealed)
     row.setAttribute('aria-label', `Hidden by Sift: ${h.label}`)
     row.classList.toggle(`${ROW}--open`, h.revealed)
     node.classList.toggle('sift-yt-hid', !h.revealed && !veil)

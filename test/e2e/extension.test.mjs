@@ -232,6 +232,55 @@ test('the counts record what was hidden and what the reader overrode', async () 
   await opts.close()
 })
 
+test('"Not about" reopens the post, teaches the engine, and survives a reload', async () => {
+  const opts = await browser.newPage()
+  await opts.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'domcontentloaded' })
+  await opts.evaluate(() => chrome.runtime.sendMessage({ kind: 'forget', categoryId: 'cat-crypto' }))
+
+  const sel = '[data-testid^="feedItem-"]'
+  let page = await openFeed(browser, 'https://bsky.app/')
+  await waitForVerdicts(page, sel)
+  const hidden = await page.$(`${sel}[data-sift-hidden]`)
+  assert.ok(hidden, 'nothing was hidden, so there is nothing to correct')
+  const key = await page.evaluate((el) => el.getAttribute('data-sift-key'), hidden)
+  await (await showControl(hidden)).click()
+  const wrong = await page.waitForFunction(
+    (el) => [...el.querySelectorAll('[data-sift-wrong]')].find((b) => b.getClientRects().length),
+    { timeout: 5000 },
+    hidden
+  )
+  assert.match(await page.evaluate((b) => b.textContent, wrong), /^Not about cryptocurrency hype$/)
+  await wrong.asElement().click()
+  assert.equal(await page.evaluate((el) => el.hasAttribute('data-sift-hidden') || !!el.querySelector('[data-sift-toggle]'), hidden), false,
+    'the post still carries Sift UI after "Not about"')
+
+  const fb = await opts.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const poll = async () => {
+          const r = await chrome.runtime.sendMessage({ kind: 'getFeedback' })
+          const f = r?.feedback?.['cat-crypto']
+          if (f?.neg?.length) resolve(f)
+          else setTimeout(poll, 200)
+        }
+        poll()
+      })
+  )
+  assert.equal(fb.neg.length, 1)
+  assert.equal(fb.topic, 'cryptocurrency hype')
+
+  // A fresh page has no memory of the click: only the engine can keep it open.
+  await page.close()
+  page = await openFeed(browser, 'https://bsky.app/')
+  await waitForVerdicts(page, sel)
+  const again = await page.$eval(`${sel}[data-sift-key="${key}"]`, (el) => el.hasAttribute('data-sift-hidden'))
+  assert.equal(again, false, 'the corrected post was hidden again on reload')
+
+  await opts.evaluate(() => chrome.runtime.sendMessage({ kind: 'forget', categoryId: 'cat-crypto' }))
+  await page.close()
+  await opts.close()
+})
+
 test('the toolbar popup reports engine state and what each category hid', async () => {
   const opts = await browser.newPage()
   await opts.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'domcontentloaded' })
