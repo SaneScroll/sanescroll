@@ -1,0 +1,124 @@
+/* Hide-first. Injected at document_start so a post is never painted before it
+   has been judged. Opacity rather than visibility: visibility inherits, and the
+   extension's own text extraction reads computed style to skip hidden nodes. */
+[data-sift-pending='1'] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Collapsed: the post's own content goes away and the strip stands in for it.
+   Height changes, which every virtualised feed here handles -- they measure
+   with a ResizeObserver -- as long as the collapse happens on the element the
+   feed measures. That element is the adapter's business, not this file's. */
+.sift-collapsed > *:not(.sift-strip):not(.sift-strip__cell) {
+  display: none !important;
+}
+
+.sift-anchor {
+  position: relative !important;
+}
+
+/* Veiled: the post keeps its box and its height, and the blur sits over it.
+   This is the treatment X and Bluesky use for sensitive media. */
+.sift-veiled > *:not(.sift-strip) {
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+.sift-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.85em 1.15em;
+  font-family: var(--sift-font, inherit);
+  font-size: var(--sift-size, 14px);
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--sift-fg, CanvasText) 62%, transparent);
+  background: var(--sift-bg, Canvas);
+  border-radius: var(--sift-radius, 0px);
+  /* Feeds run from a 560px card to Hacker News's full 900px table. Past a
+     reading measure the reveal control drifts so far from the label it stops
+     reading as part of the same row. The strip paints the host's own
+     background, so capping it leaves no visible edge. */
+  max-width: 680px;
+}
+
+.sift-strip__icon {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  opacity: 0.75;
+}
+
+.sift-strip__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sift-strip__cat {
+  color: var(--sift-fg, CanvasText);
+  font-weight: 600;
+}
+
+/* Bluesky and Mastodon both make this a weighted text control rather than a
+   bordered button; the border is what reads as a third-party CTA dropped into
+   someone else's feed. It stays a real <button> for keyboard and screen
+   readers, with padding carrying the hit target instead of chrome. */
+.sift-strip__btn {
+  flex: none;
+  margin: 0;
+  padding: 0.35em 0.6em;
+  font: inherit;
+  font-size: 1em;
+  font-weight: 600;
+  color: var(--sift-fg, CanvasText);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.sift-strip__btn:hover {
+  background: color-mix(in srgb, var(--sift-fg, CanvasText) 10%, transparent);
+}
+
+.sift-strip__btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--sift-fg, CanvasText) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.sift-strip--veil {
+  max-width: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: auto;
+  justify-content: center;
+  background: color-mix(in srgb, var(--sift-bg, Canvas) 72%, transparent);
+  backdrop-filter: blur(22px) saturate(0.7);
+  -webkit-backdrop-filter: blur(22px) saturate(0.7);
+}
+
+.sift-strip--veil .sift-strip__text {
+  flex: 0 1 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sift-strip__btn { transition: none; }
+}
+
+/* A post can span more than one element -- Hacker News splits a story across a
+   title row and a subtext row -- and both have to go. */
+.sift-gone {
+  display: none !important;
+}
+
+.sift-strip__cell {
+  padding: 0 !important;
+}

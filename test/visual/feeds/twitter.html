@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><title>X</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#e7e9ea;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;line-height:20px}
+#feed{max-width:598px;margin:0 auto;border-left:1px solid #2f3336;border-right:1px solid #2f3336;position:relative}
+[data-testid="cellInnerDiv"]{position:absolute;width:100%;top:0;left:0}
+[data-testid="cellInnerDiv"]>div{border-bottom:1px solid #2f3336}
+article{display:flex;gap:12px;padding:12px 16px;cursor:pointer}
+.av{width:40px;height:40px;border-radius:9999px;background:#333639;flex:none}
+.body{flex:1;min-width:0}
+.hdr{display:flex;gap:4px;align-items:center;font-size:15px}
+.name{font-weight:700;color:#e7e9ea}
+.handle,.dot,.time{color:#71767b;font-weight:400}
+.txt{margin-top:2px;white-space:pre-wrap}
+.media{margin-top:12px;height:280px;border-radius:16px;background:#16181c;border:1px solid #2f3336}
+.acts{display:flex;justify-content:space-between;max-width:425px;margin-top:12px;color:#71767b;font-size:13px}
+</style></head><body><div id="feed">
+<div data-testid="cellInnerDiv"><div><article data-testid="tweet"><div class="av"></div><div class="body">
+<div class="hdr"><span class="name">Rust Weekly</span><span class="handle">@rustweekly</span><span class="dot">·</span><span class="time">2h</span></div>
+<div class="txt">Issue 512 is out. Async traits stabilised, plus a deep look at the new borrow checker diagnostics.</div>
+<div class="acts"><span>12</span><span>48</span><span>310</span><span>21K</span></div></div></article></div></div>
+<div data-testid="cellInnerDiv"><div><article data-testid="tweet" data-sift-demo><div class="av"></div><div class="body">
+<div class="hdr"><span class="name">Match Centre</span><span class="handle">@matchcentre</span><span class="dot">·</span><span class="time">18m</span></div>
+<div class="txt">FULL TIME. What a comeback in the second half — three goals in eleven minutes and the away end has completely lost it.</div>
+<div class="media"></div>
+<div class="acts"><span>904</span><span>2.1K</span><span>18K</span><span>1.2M</span></div></div></article></div></div>
+<div data-testid="cellInnerDiv"><div><article data-testid="tweet"><div class="av"></div><div class="body">
+<div class="hdr"><span class="name">Ana Oliveira</span><span class="handle">@anaobuilds</span><span class="dot">·</span><span class="time">4h</span></div>
+<div class="txt">Shipped the offline mode today. Took three weeks longer than I said it would, which is roughly on schedule for me.</div>
+<div class="acts"><span>7</span><span>19</span><span>240</span><span>9,801</span></div></div></article></div></div>
+</div>
+<script>
+// X measures each cell and restacks the ones below it. Without this the
+// fixture would collapse a cell in flow and hide the bug we are testing for.
+const feed = document.getElementById('feed')
+// X captures the wrapper once and keeps measuring that same node. Re-deriving
+// it per reflow would let anything prepended to the cell stand in for it, and
+// the fixture would then stack correctly no matter what we collapsed.
+const cells = [...feed.children].map((cell) => ({ cell, wrap: cell.firstElementChild }))
+function reflow() {
+  let y = 0
+  for (const { cell, wrap } of cells) {
+    cell.style.transform = `translateY(${y}px)`
+    y += wrap.getBoundingClientRect().height
+  }
+  feed.style.minHeight = y + 'px'
+}
+new ResizeObserver(reflow).observe(document.body)
+for (const { wrap } of cells) new ResizeObserver(reflow).observe(wrap)
+reflow()
+</script>
+</body></html>

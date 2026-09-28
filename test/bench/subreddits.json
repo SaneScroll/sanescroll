@@ -1,0 +1,21 @@
+{
+  "sports":    ["soccer", "nba", "nfl"],
+  "gaming":    ["gaming", "Games", "pcgaming"],
+  "music":     ["Music", "hiphopheads", "listentothis"],
+  "food":      ["Cooking", "food", "AskCulinary"],
+  "fitness":   ["Fitness", "running", "loseit"],
+  "film":      ["movies", "television", "flicks"],
+  "tech":      ["technology", "programming", "gadgets"],
+  "politics":  ["politics", "worldnews", "PoliticalDiscussion"],
+  "fashion":   ["malefashionadvice", "femalefashionadvice", "streetwear"],
+  "travel":    ["travel", "solotravel", "backpacking"],
+  "art":       ["Art", "painting", "museums"],
+  "business":  ["startups", "Entrepreneur", "smallbusiness"],
+  "celebrity": ["popculturechat", "Fauxmoi", "entertainment"],
+  "dailylife": ["CasualConversation", "selfimprovement", "DecidingToBeBetter"],
+  "family":    ["Parenting", "daddit", "Mommit"],
+  "learning":  ["learnprogramming", "AskAcademia", "GetStudying"],
+  "hobbies":   ["woodworking", "gardening", "knitting"],
+  "relations": ["dating_advice", "relationship_advice", "dating"],
+  "students":  ["college", "GradSchool", "ApplyingToCollege"]
+}

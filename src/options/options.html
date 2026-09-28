@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sift</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fbfbfa; --fg: #14161a; --muted: #5c6470;
+        --line: #e2e4e8; --card: #ffffff; --accent: #2f6f4f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #101214; --fg: #e8eaed; --muted: #9aa3ad;
+          --line: #262a2f; --card: #17191c; --accent: #6fbf95;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; padding: 2.5rem 1rem; background: var(--bg); color: var(--fg);
+        font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      }
+      main { max-width: 42rem; margin: 0 auto; }
+      h1 { font-size: 1.35rem; margin: 0 0 0.25rem; letter-spacing: -0.01em; }
+      p.lede { margin: 0 0 2rem; color: var(--muted); }
+      fieldset { border: 1px solid var(--line); border-radius: 0.6rem; padding: 1rem 1.1rem; margin: 0 0 1.5rem; background: var(--card); }
+      legend { padding: 0 0.4rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+      .cat { display: grid; gap: 0.5rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+      .controls { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: center; }
+      .slider { display: flex; gap: 0.5rem; align-items: center; }
+      .count { color: var(--muted); font-size: 0.82rem; margin-left: auto; font-variant-numeric: tabular-nums; }
+      select { font: inherit; padding: 0.35rem 0.5rem; border-radius: 0.4rem; border: 1px solid var(--line); background: var(--bg); color: inherit; }
+      .cat:last-of-type { border-bottom: 0; }
+      .cat input[type='text'] { width: 100%; padding: 0.45rem 0.6rem; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 0.4rem; }
+      .cat input[type='range'] { width: 8rem; accent-color: var(--accent); }
+      button { font: inherit; padding: 0.4rem 0.8rem; border-radius: 0.4rem; border: 1px solid var(--line); background: var(--bg); color: inherit; cursor: pointer; }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .row { display: flex; gap: 0.6rem; align-items: center; margin-top: 0.9rem; }
+      #reset { margin-left: auto; }
+      .platforms { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+      .platforms label { display: flex; gap: 0.4rem; align-items: center; font-size: 0.92rem; }
+      .note { font-size: 0.85rem; color: var(--muted); margin: 0.6rem 0 0; }
+      #saved[data-dirty] { color: var(--accent); }
+      .sens { font-size: 0.8rem; color: var(--muted); min-width: 9rem; }
+      button:hover, select:hover { border-color: var(--accent); }
+      button.primary:hover { filter: brightness(1.08); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Sift</h1>
+      <p class="lede">Type what you don't want to see. Nothing you type, and nothing you read, leaves this machine.</p>
+
+      <fieldset>
+        <legend>Categories</legend>
+        <div id="cats"></div>
+        <div class="row">
+          <button id="add" type="button">Add category</button>
+          <button id="save" type="button" class="primary">Save</button>
+          <span id="saved" class="note" role="status" aria-live="polite"></span>
+          <button id="reset" type="button">Reset counts</button>
+        </div>
+        <p class="note">The counts show how often each category hid a post and how often you showed it anyway. More shown than hidden means the slider is too far right.</p>
+        <p class="note">Concrete topics work best &mdash; &ldquo;crypto hype&rdquo;, &ldquo;football&rdquo;, &ldquo;diet talk&rdquo;. Diffuse ones like &ldquo;random stuff&rdquo; or &ldquo;daily life&rdquo; are measurably worse, and negations and comparisons do not work at all.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Platforms</legend>
+        <div class="platforms" id="platforms"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Behaviour</legend>
+        <label class="platforms"><input type="checkbox" id="hideFirst" /> Hide posts until judged</label>
+        <p class="note">On, a post is never painted before it is judged. Off is faster but can flash content you asked to hide.</p>
+      </fieldset>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

@@ -1,0 +1,270 @@
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { launch, setSettings, openFeed, waitForVerdicts, classifyViaBackground } from './harness.mjs'
+import { POSTS } from './feed.mjs'
+
+let browser, id
+
+const SETTINGS = {
+  categories: [
+    { id: 'cat-crypto', text: 'cryptocurrency hype', enabled: true, sensitivity: 50, action: 'collapse' }
+  ],
+  platforms: {},
+  hideFirst: true
+}
+
+before(async () => {
+  ;({ browser, id } = await launch())
+  await setSettings(browser, id, SETTINGS)
+})
+after(async () => { await browser?.close() })
+
+test('extension loads and its service worker starts', () => {
+  assert.match(id, /^[a-z]{32}$/)
+})
+
+test('offscreen document is created and the model loads locally', async () => {
+  const page = await openFeed(browser, 'https://bsky.app/')
+  await waitForVerdicts(page, '[data-testid^="feedItem-"]')
+  const offscreen = browser.targets().find((t) => t.url().endsWith('/offscreen.html'))
+  assert.ok(offscreen, 'offscreen document was never created')
+  await page.close()
+})
+
+test('the engine returns real scores, not empty verdicts', async () => {
+  const reply = await classifyViaBackground(browser, id, [
+    { key: 'k-crypto', text: POSTS.find((p) => p.crypto).text },
+    { key: 'k-neutral', text: POSTS.find((p) => !p.crypto).text }
+  ])
+  assert.equal(reply?.kind, 'classified')
+  assert.equal(reply.results.length, 2, 'the engine answered for every post it was given')
+
+  for (const r of reply.results) {
+    assert.ok(r.verdicts.length > 0, `no verdict for ${r.key}: inference did not run`)
+    for (const v of r.verdicts) {
+      assert.equal(v.categoryId, 'cat-crypto')
+      assert.equal(typeof v.score, 'number')
+      assert.ok(Number.isFinite(v.score), 'score must be a real number')
+      assert.equal(typeof v.matched, 'boolean')
+    }
+  }
+
+  const score = (k) => reply.results.find((r) => r.key === k).verdicts[0].score
+  assert.ok(
+    score('k-crypto') > score('k-neutral'),
+    'the model scored a neutral post above a crypto one: the engine is not discriminating'
+  )
+})
+
+for (const [url, sel, label] of [
+  ['https://bsky.app/', '[data-testid^="feedItem-"]', 'bluesky'],
+  ['https://mastodon.social/', 'article[data-id]', 'mastodon'],
+  ['https://news.ycombinator.com/', 'tr.athing', 'hackernews'],
+  ['https://www.reddit.com/', 'shreddit-post', 'reddit'],
+  ['https://old.reddit.com/', '.thing[data-fullname]', 'old reddit'],
+  ['https://www.youtube.com/', 'ytd-comment-thread-renderer', 'youtube'],
+  ['https://x.com/', 'article[data-testid="tweet"]', 'twitter']
+]) {
+  test(`${label}: every post is released from pending`, async () => {
+    const page = await openFeed(browser, url)
+    await waitForVerdicts(page, sel)
+    const pending = await page.$$eval(sel, (ns) => ns.filter((n) => n.hasAttribute('data-sift-pending')).length)
+    assert.equal(pending, 0, 'a post left hidden forever is worse than an unfiltered feed')
+    await page.close()
+  })
+
+  test(`${label}: classification actually ran and separated the feed`, async () => {
+    const page = await openFeed(browser, url)
+    await waitForVerdicts(page, sel)
+    const state = await page.$$eval(sel, (ns) =>
+      ns.map((n) => ({
+        text: n.textContent ?? '',
+        hidden: n.classList.contains('sift-collapsed') || n.classList.contains('sift-veiled')
+      }))
+    )
+    assert.equal(state.length, POSTS.length, 'adapter did not see every post')
+
+    const cryptoTexts = POSTS.filter((p) => p.crypto).map((p) => p.text.slice(0, 30))
+    const hiddenCrypto = state.filter(
+      (s) => s.hidden && cryptoTexts.some((t) => s.text.includes(t.slice(0, 25)))
+    ).length
+    const hiddenTotal = state.filter((s) => s.hidden).length
+
+    console.log(`    ${label}: hid ${hiddenTotal}/${state.length}, of which ${hiddenCrypto} were crypto`)
+    // Precision at sensitivity 50 is 0.60 on the benchmark, so false positives
+    // are expected and must not fail the build. What E2E proves is that the
+    // engine separated this feed, and separated it the right way round.
+    const nCrypto = POSTS.filter((p) => p.crypto).length
+    const cryptoRate = hiddenCrypto / nCrypto
+    const neutralRate = (hiddenTotal - hiddenCrypto) / (POSTS.length - nCrypto)
+    assert.ok(hiddenTotal > 0, 'nothing was hidden: the pipeline did not classify')
+    assert.ok(
+      cryptoRate > neutralRate,
+      `no separation: hid ${(100 * cryptoRate).toFixed(0)}% of crypto vs ${(100 * neutralRate).toFixed(0)}% of the rest`
+    )
+    await page.close()
+  })
+
+  test(`${label}: a hidden post offers a way back`, async () => {
+    const page = await openFeed(browser, url)
+    await waitForVerdicts(page, sel)
+    const hidden = await page.$(`${sel}.sift-collapsed, ${sel}.sift-veiled`)
+    if (!hidden) return // nothing matched at this threshold; covered above
+    const bar = await hidden.$('.sift-strip__btn')
+    assert.ok(bar, 'a hidden post must always expose "Show"')
+    await bar.click()
+    const stillHidden = await page.evaluate(
+      (el) => el.classList.contains('sift-collapsed') || el.classList.contains('sift-veiled'),
+      hidden
+    )
+    assert.equal(stillHidden, false, '"Show" did not reveal the post')
+    await page.close()
+  })
+}
+
+test('no categories configured means nothing is touched', async () => {
+  await setSettings(browser, id, { categories: [], platforms: {}, hideFirst: true })
+  const page = await openFeed(browser, 'https://bsky.app/')
+  await new Promise((r) => setTimeout(r, 2500))
+  const touched = await page.$$eval('[data-testid^="feedItem-"]', (ns) =>
+    ns.filter((n) => n.hasAttribute('data-sift-pending') || n.classList.contains('sift-collapsed')).length
+  )
+  assert.equal(touched, 0, 'an empty filter list must be a no-op')
+  await page.close()
+  await setSettings(browser, id, SETTINGS)
+})
+
+test('a disabled platform is left alone', async () => {
+  await setSettings(browser, id, { ...SETTINGS, platforms: { bluesky: false } })
+  const page = await openFeed(browser, 'https://bsky.app/')
+  await new Promise((r) => setTimeout(r, 2500))
+  const touched = await page.$$eval('[data-testid^="feedItem-"]', (ns) =>
+    ns.filter((n) => n.hasAttribute('data-sift-pending') || n.classList.contains('sift-collapsed')).length
+  )
+  assert.equal(touched, 0, 'per-platform kill switch did not hold')
+  await page.close()
+  await setSettings(browser, id, SETTINGS)
+})
+
+test('the options page is how a category actually gets created', async () => {
+  await setSettings(browser, id, { categories: [], platforms: {}, hideFirst: true })
+
+  const opts = await browser.newPage()
+  await opts.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'domcontentloaded' })
+  await opts.click('#add')
+  await opts.type('#cats .cat:last-of-type input[type="text"]', 'cryptocurrency hype')
+  await opts.click('#save')
+  await opts.waitForFunction(() => document.getElementById('saved')?.textContent?.trim())
+
+  const stored = await opts.evaluate(() => chrome.storage.local.get('settings'))
+  const cats = stored.settings.categories.filter((c) => c.text.trim())
+  assert.equal(cats.length, 1, 'the category typed into the page was not persisted')
+  assert.equal(cats[0].text, 'cryptocurrency hype')
+  assert.equal(cats[0].enabled, true, 'a newly added category must be on')
+  await opts.close()
+
+  const page = await openFeed(browser, 'https://bsky.app/')
+  await waitForVerdicts(page, '[data-testid^="feedItem-"]')
+  const hidden = await page.$$eval('[data-testid^="feedItem-"]', (ns) =>
+    ns.filter((n) => n.classList.contains('sift-collapsed')).length
+  )
+  assert.ok(hidden > 0, 'a category created through the UI had no effect on the feed')
+  await page.close()
+  await setSettings(browser, id, SETTINGS)
+})
+
+test('editing settings updates an open feed without a reload', async () => {
+  const page = await openFeed(browser, 'https://bsky.app/')
+  await waitForVerdicts(page, '[data-testid^="feedItem-"]')
+  const before = await page.$$eval('[data-testid^="feedItem-"]', (ns) =>
+    ns.filter((n) => n.classList.contains('sift-collapsed')).length
+  )
+  assert.ok(before > 0, 'nothing was hidden to begin with')
+
+  // Turning the category off must reach the tab that is already open.
+  const opts = await browser.newPage()
+  await opts.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'domcontentloaded' })
+  await opts.evaluate((s) => chrome.runtime.sendMessage({ kind: 'setSettings', settings: s }), {
+    ...SETTINGS,
+    categories: [{ ...SETTINGS.categories[0], enabled: false }]
+  })
+  await opts.close()
+
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('[data-testid^="feedItem-"]')]
+      .every((n) => !n.classList.contains('sift-collapsed')),
+    { timeout: 20000, polling: 300 }
+  )
+  await setSettings(browser, id, SETTINGS)
+  await page.close()
+})
+
+test('the counts record what was hidden and what the reader overrode', async () => {
+  const opts = await browser.newPage()
+  await opts.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'domcontentloaded' })
+  await opts.evaluate(() => chrome.runtime.sendMessage({ kind: 'resetStats' }))
+
+  const page = await openFeed(browser, 'https://bsky.app/')
+  await waitForVerdicts(page, '[data-testid^="feedItem-"]')
+  const hidden = await page.$('[data-testid^="feedItem-"].sift-collapsed')
+  assert.ok(hidden, 'nothing was hidden, so there is nothing to count')
+  await (await hidden.$('.sift-strip__btn')).click()
+
+  // The content script buffers counts for two seconds before sending them.
+  const stats = await opts.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const poll = async () => {
+          const r = await chrome.runtime.sendMessage({ kind: 'getStats' })
+          const s = r?.stats?.['cat-crypto']
+          if (s?.hidden && s?.shown) resolve(s)
+          else setTimeout(poll, 300)
+        }
+        poll()
+      })
+  )
+  assert.ok(stats.hidden > 0, 'hides were not counted')
+  assert.equal(stats.shown, 1, 'the override was not counted exactly once')
+
+  // The page a user reads them on has to show the same numbers.
+  await opts.reload({ waitUntil: 'domcontentloaded' })
+  const shown = await opts.$eval('#cats .cat .count', (el) => el.textContent)
+  assert.match(shown, /\d+ hidden, 1 shown anyway/)
+
+  await page.close()
+  await opts.close()
+})
+
+test('the toolbar popup reports engine state and what each category hid', async () => {
+  const opts = await browser.newPage()
+  await opts.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'domcontentloaded' })
+  await opts.evaluate(() => chrome.runtime.sendMessage({ kind: 'resetStats' }))
+  await opts.evaluate(() => chrome.runtime.sendMessage({ kind: 'count', counts: { 'cat-crypto': { hidden: 7, shown: 2 } } }))
+  await opts.close()
+
+  const popup = await browser.newPage()
+  await popup.goto(`chrome-extension://${id}/popup.html`, { waitUntil: 'domcontentloaded' })
+  await popup.waitForFunction(() => document.querySelectorAll('#cats li').length > 0)
+
+  const row = await popup.$eval('#cats li', (li) => li.textContent)
+  assert.match(row, /cryptocurrency hype/)
+  assert.match(row, /7 hidden/)
+
+  await popup.waitForFunction(() => document.getElementById('state')?.textContent?.trim())
+  const state = await popup.$eval('#state', (el) => el.dataset.state)
+  assert.ok(['idle', 'loading', 'ready'].includes(state), `unexpected engine state ${state}`)
+  await popup.close()
+})
+
+test('the popup names the sites it works on when the tab is not one of them', async () => {
+  const popup = await browser.newPage()
+  await popup.goto(`chrome-extension://${id}/popup.html`, { waitUntil: 'domcontentloaded' })
+  await popup.waitForFunction(() => !document.getElementById('elsewhere')?.hidden)
+
+  const text = await popup.$eval('#elsewhere', (el) => el.textContent)
+  for (const label of ['X', 'Bluesky', 'Mastodon', 'Reddit', 'YouTube', 'Hacker News']) {
+    assert.ok(text.includes(label), `popup did not mention ${label}: ${text}`)
+  }
+  assert.equal(await popup.$eval('#site', (el) => el.hidden), true)
+  await popup.close()
+})

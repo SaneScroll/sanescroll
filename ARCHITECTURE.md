@@ -1,0 +1,218 @@
+# Sift — architecture (draft, 2026-09-19)
+
+Filter your social feeds by typing what you don't want to see. Every judgement
+happens on your machine.
+
+## 0. The constraint that drives the design
+
+The filter list is the sensitive data. "diet talk", "miscarriage", "my ex",
+"layoffs at $EMPLOYER" is medical, personal and employment information. A
+server-side version of this product should not exist — not as a principle, as a
+precondition. Everything below follows from that.
+
+Second constraint: judgement must land **before perception**. A post classified
+after the user has read it is worthless. This rules out any architecture where
+classification is a round trip.
+
+## 1. Why not Jev
+
+TypeSafe's Jev is the right *shape* — a typed decision over a bounded option set,
+calibrated, non-autoregressive, no parsing step. It is the wrong *deployment*:
+closed weights, hosted API, per-token pricing, waitlist. Sending every post in a
+user's feed to a third party is the exact product we refuse to build.
+
+What we keep is the property, not the vendor: **constrain the output to the label
+set so a wrong label is unrepresentable, and read a calibrated score off the
+head.** Open weights give the same property.
+
+## 2. Process topology (MV3)
+
+```
+content script (per tab, document_start)
+  │  hide-first CSS, find post nodes, extract text, IntersectionObserver gating
+  ▼
+service worker (background)
+  │  routing, settings, cache; may be killed at any time — holds no model state
+  ▼
+offscreen document (one, long-lived)
+     owns the model; WebGPU with WASM fallback; batches; returns scores
+```
+
+The service worker is deliberately dumb. MV3 terminates it on ~30s idle, so
+anything expensive to construct (a loaded model, a warm WebGPU context) cannot
+live there. The offscreen document is the only context that is both long-lived
+and has full WebGPU/WASM access.
+
+## 3. One stage, not a cascade
+
+This began as a two-stage cascade: a cheap embedding on every post, and a
+cross-encoder reranker on the uncertain band. The reranker was the Jev-analogue
+and the intellectual centre of the design. It was measured and removed.
+
+```
+every post ─▶ embed once ─▶ cosine vs every category prototype
+                                  │
+                          margin vs generic negatives
+                                  │
+                        threshold from the sensitivity slider
+```
+
+The measurement that settled it, on cardiffnlp/tweet_topic_multi scored through
+this build:
+
+| | AUC | cost | package |
+|---|---|---|---|
+| embedding stage | **0.804** | ~10ms/post, all categories | 34MB |
+| gte reranker, q4f16 | 0.791 | 1257ms **per pair** | +138MB |
+
+On the uncertain band the reranker exists to settle, it scored F1 0.456 against
+the embedding stage's 0.447 — inside the noise of 478 pairs.
+
+BTZSC ranks rerankers above embeddings in general, and that is still the right
+prior. It does not rank them above a prompt-ensembled prototype scored against a
+contrastive negative bank, which is what stage 1 actually is. The general result
+did not survive contact with this specific pipeline, and the cost of believing
+it anyway was 138MB and a second of latency per category per post.
+
+One embedding scores every category at once. That is the property that makes
+filtering a live feed affordable: cost is post-side, not post x category.
+
+Category prototypes are embedded **once**, when the user edits their list, and
+cached. Browse-time work is post-side only.
+
+## 4. The decision API — copy the interface, not the vendor
+
+Jev's public API is the clearest statement of what a typed decision should look
+like, and it is worth mirroring exactly, because it is a genuinely good interface
+and because mirroring it keeps a future swap cheap. Three primitives, all with a
+bounded output:
+
+| Primitive | Returns | Our use |
+|---|---|---|
+| `noul` | one probability 0-1 | "does this post match *diet talk*?" |
+| `choice` | key from a caller-supplied enum, plus the full distribution over it, plus a confidence scalar | "which of the user's categories does this post hit, if any?" |
+| `score` | probability-weighted float over an ordered legend | "how strongly, 0-2?" |
+
+The critical property is that the enum is **supplied by the caller at inference
+time**. A label outside it is unrepresentable, so there is nothing to parse and
+nothing to validate. That is the whole reason the shape is worth keeping.
+
+```ts
+type Decision =
+  | { type: 'noul';   noul: number }
+  | { type: 'choice'; choice: string; probabilities: Record<string, number>; confidence: number }
+  | { type: 'score';  score: number; legend: string[]; probabilities: Record<string, number>; confidence: number }
+
+interface Engine {
+  decide(state: string, questions: Record<string, Question>): Promise<Record<string, Decision>>
+}
+```
+
+`Engine` is the seam. The embedding classifier implements it; so could a remote
+backend, for anyone who wants one. We ship only local implementations.
+
+### 4a. Why one embedding pass is what makes this affordable
+
+A cross-encoder scores one (query, document) pair per forward pass, so N
+categories cost N passes per post. An embedding pays once per post and cosines
+against every category prototype at once: adding a tenth category costs a dot
+product, not a tenth forward pass.
+
+That asymmetry, not raw accuracy, is why the reranker lost. Measured here it was
+1257ms per pair; a reader with five categories on a feed of thirty visible posts
+would wait three minutes. The embedding answers all five in about 10ms per post.
+
+This is not an optimisation bolted on afterwards. It is the shape of the
+product: the filter list is open-vocabulary and per-user, so per-category cost
+is the thing that has to stay near zero.
+
+## 5. Calibration — the actual hard problem
+
+Cosine similarity has no absolute meaning; there is no universal threshold for
+"this is diet talk". Four mitigations, the first three carried over from the
+image work:
+
+1. **Prompt ensembling.** Expand what the user types into a template ensemble and
+   average the normalised embeddings into one prototype. Cheapest large win.
+2. **Contrastive negative bank.** Score against the category *and* a fixed bank of
+   generic negatives. A relative score is far more stable than an absolute one.
+   The bank spans headlines, comments and chat, not only status updates: a bank
+   of one shape absorbs a different amount on each site.
+3. **A sensitivity slider whose stops are measured, not intuited.** Each knot in
+   `MARGIN_KNOTS` is a precision target fitted on half the corpus and reported
+   on the other half.
+4. **A per-adapter shift.** Even so, one threshold delivers a different precision
+   per site, so each adapter carries a fitted offset. `PLATFORM_OFFSETS`.
+
+The ensemble, the bank and the aggregation were not intuited either. One probe
+pass records every post against every candidate phrasing; because
+
+    cos(post, mean(v)) = sum_j cos(post, v_j) / ||sum_j v_j||
+
+and the denominator comes from the probes' own Gram matrix, any template set,
+negative bank or aggregation can then be scored offline. 140 configurations cost
+one pass. The winner (ten templates, a 32-phrase bank, mean rather than max over
+it) raised the worst platform's held-out F1 from 0.384 to 0.412.
+
+Held out on half of 12962 posts x 19 categories, across all six sites:
+
+| sensitivity | threshold | precision | recall | F1 |
+|---|---|---|---|---|
+| 0 | 0.089 | 0.916 | 0.118 | 0.209 |
+| 25 | 0.059 | 0.753 | 0.437 | 0.553 |
+| 50 | 0.047 | 0.601 | 0.556 | 0.577 |
+| 75 | 0.039 | 0.464 | 0.634 | 0.536 |
+| 100 | 0.030 | 0.314 | 0.729 | 0.439 |
+
+Each row lands on the precision it was fitted for, so the slider generalises
+rather than memorising the fitting half.
+
+**What this engine can and cannot do.** Per-category AUC varies by a wide
+margin, and this is the single most important fact about the product:
+
+| works | | struggles | |
+|---|---|---|---|
+| sports | 0.981 | daily life | 0.658 |
+| family | 0.960 | art | 0.782 |
+| fashion | 0.954 | hobbies | 0.805 |
+
+Concrete, lexically distinctive topics work. Diffuse or residual ones do not.
+The options page says so in as many words rather than implying the filter box
+accepts anything. Note also that these category names are a dataset taxonomy,
+including residual buckets like "other hobbies" that no user would ever type, so
+the macro average understates real use.
+
+## 6. Platform adapters
+
+One module per site, uniform interface:
+
+```ts
+interface Adapter {
+  matches(url: URL): boolean
+  postNodes(root: ParentNode): Iterable<Element>
+  extractText(node: Element): string
+  key(node: Element): string        // stable id across DOM recycling
+}
+```
+
+Virtualised feeds recycle DOM nodes, so results must be keyed by post identity,
+not by element. Open-protocol sites (Bluesky, Mastodon) are the easiest and are
+the right place to prove the adapter interface before touching X or Instagram.
+
+## 7. Hiding UX
+
+Flash-of-unfiltered-content is the failure mode that makes this feel broken.
+Hide-first: inject CSS at `document_start` that collapses candidate posts to a
+placeholder, then reveal on a "no match" verdict. A matched post degrades to a
+collapsed bar with the matched category and a "show anyway" control — never a
+silent deletion, because a user who cannot tell the filter fired cannot tell it
+is wrong.
+
+## 8. Open decisions
+
+- Bundle weights in the package vs download to Cache API/OPFS on first run.
+  74MB installs but is large for a store listing.
+- Whether a user-visible confidence, rather than a hidden threshold, would make
+  the bimodal per-category quality legible instead of surprising.
+- The X/Twitter adapter's selectors are unverified against a logged-in session;
+  it is covered only by a synthetic fixture.
