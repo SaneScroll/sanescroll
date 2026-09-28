@@ -135,6 +135,8 @@ export const redditPresenter: Presenter = {
     if (node.tagName === 'SHREDDIT-POST') return shreddit(node, h, on)
     if (!node.classList.contains('thing')) return fallback.render(node, h, on)
     if (node.classList.contains('comment')) oldComment(node as HTMLElement, h, on)
+    // RES already put its own placeholder here; a second one would stack.
+    else if (node.classList.contains('RESFiltered')) return
     else oldPost(node as HTMLElement, h, on)
   },
   clear(node) {
