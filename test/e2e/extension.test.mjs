@@ -246,6 +246,7 @@ test('the counts record what was hidden and what the reader overrode', async () 
 
   // The page a user reads them on has to show the same numbers.
   await opts.reload({ waitUntil: 'domcontentloaded' })
+  await opts.waitForSelector('#cats .cat .count')
   const shown = await opts.$eval('#cats .cat .count', (el) => el.textContent)
   assert.match(shown, /\d+ hidden, 1 shown anyway/)
 

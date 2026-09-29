@@ -234,6 +234,20 @@ near-copy (cosine >= 0.97) takes the reader's verdict outright. On the tweet
 benchmark macro F1 rises with each correction: 0.562 at none, 0.602 at twenty.
 Moving the threshold instead makes it fall.
 
+Refitted on the 63-topic set (`test/bench/corrections.mjs`), a post starts to
+move once its cosine to an example passes 0.8, down from 0.85:
+
+| corrections | 0 | 1 | 3 | 5 | 10 | 20 |
+|---|---|---|---|---|---|---|
+| F1 at s=50, TAU 0.85 | 0.747 | 0.750 | 0.758 | 0.763 | 0.769 | 0.776 |
+| F1 at s=50, TAU 0.8 | 0.747 | 0.751 | 0.769 | 0.778 | 0.791 | 0.798 |
+| tone only, TAU 0.8 | 0.341 | 0.353 | 0.409 | 0.429 | 0.462 | 0.489 |
+
+It matches or beats 0.85 at every slider stop; at s=0, ten corrections reach
+0.735 against 0.650. Going lower, or raising BETA, lets a single correction
+drag whole clusters: at TAU 0.7 and BETA 0.15, F1 after one correction falls
+to 0.62.
+
 **What this engine can and cannot do.** Per-category AUC varies by a wide
 margin, and this is the single most important fact about the product:
 

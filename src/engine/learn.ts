@@ -2,13 +2,15 @@ import { cosine } from './vector.js'
 
 /**
  * Corrections nudge a post's margin toward or away from the category by how
- * close it sits to the nearest post the reader already judged. Fitted with
- * test/bench/learn.mjs: macro F1 rises monotonically with each correction
- * (0.562 at none, 0.580 at five, 0.602 at twenty), where moving the threshold
- * instead makes it fall and a Rocchio prototype shift collapses after one.
+ * close it sits to the nearest post the reader already judged. Moving the
+ * threshold instead makes F1 fall, and a Rocchio prototype shift collapses
+ * after one correction (test/bench/learn.mjs). TAU refitted with
+ * test/bench/corrections.mjs: F1 at s=50 goes 0.747, 0.778 after five, 0.798
+ * after twenty, matching or beating the old 0.85 at every slider stop. Lower TAU
+ * or higher BETA lets one correction swing too many posts, and F1 drops.
  */
 export const BETA = 0.1
-export const TAU = 0.85
+export const TAU = 0.8
 
 /** A repost or near-copy of a judged post gets the same verdict outright. */
 export const SAME = 0.97
