@@ -92,7 +92,7 @@ single stage's 0.804, at 1257ms per pair and 138MB. It was removed.
 
     npm install
     node build.mjs        # -> dist/, load unpacked
-    npm test              # 30 unit + 32 end-to-end
+    npm test              # 30 unit + 33 end-to-end
 
 The end-to-end suite drives a real Chrome with the extension loaded against
 synthetic feeds for all six platforms, and asserts on the scores the engine

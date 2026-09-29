@@ -25,5 +25,7 @@ export type FromBackground =
   | { kind: 'feedback'; feedback: Feedback }
   /** Corrections changed the scores: cached verdicts are stale. */
   | { kind: 'rescore' }
+  /** The reader picked "Hide posts like this" on the post they right-clicked. */
+  | { kind: 'hideLike'; categoryId: string; selection?: string }
 
 export type EngineState = 'idle' | 'loading' | 'ready' | 'error'

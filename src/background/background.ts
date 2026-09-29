@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS, type Settings, type ClassifyResult, type Stats, type Feedback } from '../shared/types.js'
 import { KEEP } from '../engine/learn.js'
+import { topicName } from '../engine/prompts.js'
 import type { ToBackground } from '../shared/messages.js'
 
 const OFFSCREEN_PATH = 'offscreen.html'
@@ -67,6 +68,36 @@ async function getStats(): Promise<Stats> {
   return (got['stats'] as Stats | undefined) ?? {}
 }
 
+const MENU = 'sift-like'
+
+async function syncMenus(settings: Settings): Promise<void> {
+  await chrome.contextMenus.removeAll()
+  const cats = settings.categories.filter((c) => c.enabled && c.text.trim())
+  if (!cats.length) return
+  const base = {
+    contexts: ['page', 'selection', 'link', 'image', 'video'] as chrome.contextMenus.ContextType[],
+    documentUrlPatterns: chrome.runtime.getManifest().host_permissions ?? []
+  }
+  if (cats.length === 1) {
+    chrome.contextMenus.create({ ...base, id: `${MENU}:${cats[0]!.id}`, title: `Hide posts like this (${topicName(cats[0]!.text)})` })
+    return
+  }
+  chrome.contextMenus.create({ ...base, id: MENU, title: 'Hide posts like this' })
+  for (const c of cats) chrome.contextMenus.create({ ...base, parentId: MENU, id: `${MENU}:${c.id}`, title: topicName(c.text) })
+}
+
+chrome.runtime.onInstalled.addListener(() => { void getSettings().then(syncMenus) })
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  const id = String(info.menuItemId)
+  if (!id.startsWith(`${MENU}:`) || tab?.id === undefined) return
+  chrome.tabs.sendMessage(
+    tab.id,
+    { kind: 'hideLike', categoryId: id.slice(MENU.length + 1), selection: info.selectionText },
+    { frameId: info.frameId ?? 0 }
+  ).catch(() => {})
+})
+
 chrome.runtime.onMessage.addListener((msg: ToBackground, sender, respond) => {
   if ((msg as { target?: string }).target === 'offscreen') return false
   ;(async () => {
@@ -77,6 +108,7 @@ chrome.runtime.onMessage.addListener((msg: ToBackground, sender, respond) => {
       case 'setSettings': {
         await chrome.storage.local.set({ settings: msg.settings })
         await syncCategories(msg.settings)
+        await syncMenus(msg.settings)
         await broadcast({ kind: 'settings', settings: msg.settings })
         respond({ kind: 'settings', settings: msg.settings })
         return

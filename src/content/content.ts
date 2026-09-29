@@ -206,8 +206,24 @@ function rescore(): void {
   if (batch.length) void classify(batch)
 }
 
+/** The menu click arrives after the menu closes, so the post under the
+ *  pointer has to be remembered when the menu opens. */
+let menuPost: Element | null = null
+document.addEventListener('contextmenu', (e) => {
+  menuPost = e.target instanceof Element ? e.target.closest(`[${KEY_ATTR}]`) : null
+}, true)
+
+function hideLike(categoryId: string, selection?: string): void {
+  const key = menuPost?.getAttribute(KEY_ATTR)
+  const text = (key && (texts.get(key) ?? (adapter && menuPost ? adapter.extractText(menuPost) : ''))) || selection?.trim()
+  if (!text) return
+  if (key) { cleared.delete(key); revealed.delete(key) }
+  void send({ kind: 'correct', categoryId, text, as: 'pos' })
+}
+
 chrome.runtime.onMessage.addListener((msg: FromBackground) => {
   if (msg.kind === 'rescore') return rescore()
+  if (msg.kind === 'hideLike') return hideLike(msg.categoryId, msg.selection)
   if (msg.kind === 'settings') {
     settings = msg.settings
     verdicts.clear()

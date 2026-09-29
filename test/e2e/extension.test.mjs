@@ -281,6 +281,37 @@ test('"Not about" reopens the post, teaches the engine, and survives a reload', 
   await opts.close()
 })
 
+test('"Hide posts like this" from the right-click menu hides that post and teaches the engine', async () => {
+  const opts = await browser.newPage()
+  await opts.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'domcontentloaded' })
+  await opts.evaluate((s) => chrome.runtime.sendMessage({ kind: 'setSettings', settings: s }), SETTINGS)
+  await opts.evaluate(() => chrome.runtime.sendMessage({ kind: 'forget', categoryId: 'cat-crypto' }))
+  const title = await opts.evaluate(() => new Promise((resolve) =>
+    chrome.contextMenus.update('sift-like:cat-crypto', {}, () => resolve(chrome.runtime.lastError?.message ?? 'ok'))))
+  assert.equal(title, 'ok', 'the menu item for the one category was not created')
+
+  const sel = '[data-testid^="feedItem-"]'
+  const page = await openFeed(browser, 'https://bsky.app/')
+  await waitForVerdicts(page, sel)
+  const shown = await page.$(`${sel}[data-sift-key]:not([data-sift-hidden])`)
+  assert.ok(shown, 'every post was hidden, so there is nothing to teach')
+  const key = await page.evaluate((el) => el.getAttribute('data-sift-key'), shown)
+  await page.evaluate((el) => el.querySelector('*')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true })), shown)
+  await opts.evaluate(async (cat) => {
+    const [tab] = await chrome.tabs.query({ url: 'https://bsky.app/*' })
+    await chrome.tabs.sendMessage(tab.id, { kind: 'hideLike', categoryId: cat })
+  }, 'cat-crypto')
+
+  await page.waitForFunction((k) => document.querySelector(`[data-sift-key="${k}"]`)?.hasAttribute('data-sift-hidden'),
+    { timeout: 30000 }, key)
+  const fb = await opts.evaluate(() => chrome.runtime.sendMessage({ kind: 'getFeedback' }))
+  assert.equal(fb.feedback['cat-crypto'].pos.length, 1)
+
+  await opts.evaluate(() => chrome.runtime.sendMessage({ kind: 'forget', categoryId: 'cat-crypto' }))
+  await page.close()
+  await opts.close()
+})
+
 test('the toolbar popup reports engine state and what each category hid', async () => {
   const opts = await browser.newPage()
   await opts.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'domcontentloaded' })
