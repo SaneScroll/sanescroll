@@ -42,6 +42,10 @@ function newCategory(): Category {
   return { id: crypto.randomUUID(), text: '', enabled: true, sensitivity: 50, action: 'collapse' }
 }
 
+/** A CJK topic scores Japanese posts below chance (AUC 0.30 for 野球) where the
+ *  English word scores 0.93: gte-small's vocabulary barely covers the script. */
+const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/
+
 function renderCategories(): void {
   const host = $('cats')
   host.textContent = ''
@@ -54,7 +58,11 @@ function renderCategories(): void {
     text.value = cat.text
     text.placeholder = 'e.g. crypto, bitcoin, NFTs'
     text.setAttribute('aria-label', 'Category')
-    text.addEventListener('input', () => { cat.text = text.value; dirty() })
+    const hint = document.createElement('p')
+    hint.className = 'hint'
+    hint.textContent = 'Type this topic in English. Sift reads Chinese, Japanese and Korean topics poorly: on Japanese posts, “baseball” finds what “野球” misses.'
+    hint.hidden = !CJK.test(cat.text)
+    text.addEventListener('input', () => { cat.text = text.value; hint.hidden = !CJK.test(cat.text); dirty() })
 
     const wrap = document.createElement('label')
     wrap.className = 'slider'
@@ -128,7 +136,7 @@ function renderCategories(): void {
       })
       foot.append(learned, forget)
     }
-    row.append(top, controls, foot)
+    row.append(top, hint, controls, foot)
     host.append(row)
   }
 }

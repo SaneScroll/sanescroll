@@ -84,6 +84,12 @@ to 0.877 and F1 at the default slider from 0.729 to 0.745. Tone topics like
 rage bait gain the most, 0.339 to 0.432 F1, though they remain the weakest kind.
 Hidden posts are labelled with the first item.
 
+Posts in other languages work best against topics typed in English. German,
+French, Spanish, Portuguese and Italian posts score about the same against a
+native or an English topic (mean AUC 0.91 native, 0.90 English). Japanese posts do not:
+"野球" scores 0.30 AUC and "baseball" 0.93, so the options page asks for an English
+topic whenever one contains Chinese, Japanese or Korean characters.
+
 There is no second stage. An earlier build put a cross-encoder reranker behind
 the embedder; on a stratified 400-pair sample it scored AUC 0.791 against the
 single stage's 0.804, at 1257ms per pair and 138MB. It was removed.
