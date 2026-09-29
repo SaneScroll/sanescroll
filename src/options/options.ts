@@ -46,6 +46,42 @@ function newCategory(): Category {
  *  English word scores 0.93: gte-small's vocabulary barely covers the script. */
 const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/
 
+/** Chosen by mean bench F1 over five slider positions. Padding a clear topic
+ *  like politics with related words lowers its score, so those stay one phrase. */
+const PRESETS: readonly (readonly [string, string])[] = [
+  ['Politics', 'politics'],
+  ['Crypto', 'cryptocurrency, bitcoin, ethereum, blockchain, tokens'],
+  ['AI', 'AI, ChatGPT, LLMs, chatbots, generative AI'],
+  ['Ukraine war', 'Ukraine war, Russia, Putin, Zelensky, Kyiv'],
+  ['TV spoilers', 'TV show spoilers'],
+  ['Sports scores', 'match results and scores'],
+  ['Self-promotion', 'self-promotion, my newsletter, my channel, follow me, buy my book'],
+  ['Sad news', 'sad news, deaths, disasters, grief, obituaries'],
+]
+
+function renderPresets(): void {
+  const host = $('presets')
+  host.textContent = ''
+  const taken = new Set(settings.categories.map((c) => c.text.trim().toLowerCase()))
+  for (const [label, text] of PRESETS) {
+    if (taken.has(text.toLowerCase())) continue
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'chip'
+    b.textContent = label
+    b.title = text
+    b.addEventListener('click', () => {
+      const last = settings.categories.at(-1)
+      if (last && !last.text.trim()) last.text = text
+      else settings.categories.push({ ...newCategory(), text })
+      renderCategories()
+      dirty()
+    })
+    host.append(b)
+  }
+  host.parentElement!.hidden = !host.childElementCount
+}
+
 function renderCategories(): void {
   const host = $('cats')
   host.textContent = ''
@@ -62,7 +98,7 @@ function renderCategories(): void {
     hint.className = 'hint'
     hint.textContent = 'Type this topic in English. Sift reads Chinese, Japanese and Korean topics poorly: on Japanese posts, “baseball” finds what “野球” misses.'
     hint.hidden = !CJK.test(cat.text)
-    text.addEventListener('input', () => { cat.text = text.value; hint.hidden = !CJK.test(cat.text); dirty() })
+    text.addEventListener('input', () => { cat.text = text.value; hint.hidden = !CJK.test(cat.text); renderPresets(); dirty() })
 
     const wrap = document.createElement('label')
     wrap.className = 'slider'
@@ -139,6 +175,7 @@ function renderCategories(): void {
     row.append(top, hint, controls, foot)
     host.append(row)
   }
+  renderPresets()
 }
 
 function renderPlatforms(): void {

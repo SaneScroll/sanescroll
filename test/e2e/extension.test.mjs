@@ -170,6 +170,27 @@ test('the options page is how a category actually gets created', async () => {
   await setSettings(browser, id, SETTINGS)
 })
 
+test('a quick-add chip fills the empty row, saves, and leaves the row list', async () => {
+  await setSettings(browser, id, { categories: [], platforms: {}, hideFirst: true })
+
+  const opts = await browser.newPage()
+  await opts.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'domcontentloaded' })
+  await opts.waitForSelector('#presets .chip')
+  const label = await opts.$eval('#presets .chip', (b) => b.textContent)
+  await opts.click('#presets .chip')
+  await opts.waitForFunction(() => document.getElementById('saved')?.textContent?.trim() === 'Saved')
+
+  const rows = await opts.$$eval('#cats input[type="text"]', (xs) => xs.map((x) => x.value))
+  assert.equal(rows.length, 1, 'the chip should fill the blank starter row, not add a second one')
+  const stored = await opts.evaluate(() => chrome.storage.local.get('settings'))
+  assert.equal(stored.settings.categories.length, 1)
+  assert.equal(stored.settings.categories[0].text, rows[0])
+  const chips = await opts.$$eval('#presets .chip', (bs) => bs.map((b) => b.textContent))
+  assert.ok(!chips.includes(label), 'a chip already added should disappear')
+  await opts.close()
+  await setSettings(browser, id, SETTINGS)
+})
+
 test('editing settings updates an open feed without a reload', async () => {
   const page = await openFeed(browser, 'https://bsky.app/')
   await waitForVerdicts(page, '[data-testid^="feedItem-"]')

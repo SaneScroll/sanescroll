@@ -206,6 +206,18 @@ single cutoff moves from 0.055 to 0.085. Uncorrected, lists would lose F1 at the
 shipped threshold (0.690). `PART_SHIFT` raises the threshold by
 0.035 x (1 - 1/items), which holds for two, three and six items.
 
+Lists do not always help. On clear topics, padding costs more than it adds:
+"politics" alone scores 0.85 F1 averaged over five slider stops, and
+"politics, elections, politicians, government, parliament" scores 0.71. The
+options page offers eight one-click presets, each the better of the plain phrase
+and three or four candidate lists on that average. Selection was on the same
+bench, so the smaller gains may not hold. The large ones are AI (0.84 to 0.93),
+self-promotion (0.20 to 0.42), Ukraine war (0.51 to 0.62) and sad news (0.54 to
+0.63). Rage bait and doomposting got no preset: the best list reached 0.23 F1.
+Requiring a post to also match the capitalised word alone ("Ukraine") raised
+"Ukraine war" from 0.47 to 0.65 at s=50 and helped "Marvel movies", but hurt "US election", "UK politics" and "TV show spoilers", because
+the short acronyms embed poorly. Net change was zero, so it was not shipped.
+
 **Named people.** "Elon Musk" scores every tech post and "Taylor Swift" every
 pop post, so a name's best cutoff sits near 0.09 against 0.05 for a subject. A
 topic that reads as a name (several capitalised words, or an acronym like BTS)

@@ -82,7 +82,9 @@ benchmark hand-judged over 8,602 posts (`test/bench/qeval.mjs`), lists of 4-6
 related words written without seeing the judgments raised mean AUC from 0.858
 to 0.877 and F1 at the default slider from 0.729 to 0.745. Tone topics like
 rage bait gain the most, 0.339 to 0.432 F1, though they remain the weakest kind.
-Hidden posts are labelled with the first item.
+Hidden posts are labelled with the first item. Lists hurt clear topics
+("politics" alone beats a padded list), so the options page has eight quick-add
+presets, each either a list or the plain phrase, whichever scored higher.
 
 Named people and brands ("Elon Musk", "BTS", "Star Wars") get a stricter
 threshold, since the embedding alone flags every post from their field, and a
@@ -103,7 +105,7 @@ single stage's 0.804, at 1257ms per pair and 138MB. It was removed.
 
     npm install
     node build.mjs        # -> dist/, load unpacked
-    npm test              # 30 unit + 33 end-to-end
+    npm test              # 32 unit + 34 end-to-end
 
 The end-to-end suite drives a real Chrome with the extension loaded against
 synthetic feeds for all six platforms, and asserts on the scores the engine

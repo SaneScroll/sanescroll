@@ -45,6 +45,11 @@
       #reset { margin-left: auto; }
       .platforms { display: flex; flex-wrap: wrap; gap: 0.9rem; }
       .platforms label { display: flex; gap: 0.4rem; align-items: center; font-size: 0.92rem; }
+      .quick { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: baseline; margin-top: 0.9rem; }
+      .quick[hidden] { display: none; }
+      .quick .note { margin: 0; }
+      .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+      button.chip { padding: 0.15rem 0.7rem; border-radius: 999px; font-size: 0.82rem; }
       .hint { margin: 0; font-size: 0.85rem; }
       .hint[hidden] { display: none; }
       .note { font-size: 0.85rem; color: var(--muted); margin: 0.6rem 0 0; }
@@ -63,6 +68,7 @@
       <fieldset>
         <legend>Categories</legend>
         <div id="cats"></div>
+        <div class="quick"><span class="note">Quick add</span><div id="presets" class="chips"></div></div>
         <div class="row">
           <button id="add" type="button">Add category</button>
           <span id="saved" class="note" role="status" aria-live="polite"></span>
