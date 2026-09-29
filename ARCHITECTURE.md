@@ -80,6 +80,29 @@ filtering a live feed affordable: cost is post-side, not post x category.
 Category prototypes are embedded **once**, when the user edits their list, and
 cached. Browse-time work is post-side only.
 
+### 3a. Which embedding model
+
+Seven small models were scored on a second benchmark: 63 topics a person would
+type (broad, narrow, named entity, event, tone, spoiler, non-English), run over
+the six-site corpus, with 8,602 posts judged by hand. The judged pools were drawn
+from every model's top results, so no model is graded only on posts it surfaced.
+`test/bench/qeval.mjs`, scored through the shipped templates and bank.
+
+| model | AUC | F1, one global threshold | size | licence |
+|---|---|---|---|---|
+| **gte-small (shipped)** | 0.858 | 0.721 | 34MB | MIT |
+| bge-small | 0.854 | 0.723 | 34MB | MIT |
+| multilingual-e5-small | 0.837 | 0.724 | 118MB | MIT |
+| paraphrase-multilingual-MiniLM | 0.830 | 0.709 | 118MB | Apache |
+| arctic-embed-m-v2.0 | 0.881 | 0.739 | 311MB | Apache |
+| jina-v5-nano, clustering | 0.906 | 0.738 | 247MB | CC BY-NC |
+
+gte-small stays. arctic's gain (+0.023 AUC, most of it on non-English, 0.886
+against 0.781) costs an install four to five times larger and three to four times the
+latency, and was declined. jina's licence rules it out. The multilingual models
+fix Japanese and lose on English. On every model, tone topics ("rage bait",
+"ads") sit near chance with a bare topic name.
+
 ## 4. The decision API — copy the interface, not the vendor
 
 Jev's public API is the clearest statement of what a typed decision should look
@@ -167,6 +190,29 @@ Held out on half of 12962 posts x 19 categories, across all six sites:
 Each row lands on the precision it was fitted for, so the slider generalises
 rather than memorising the fitting half.
 
+**Topic lists.** Every other prompt-side idea tried on the 63-topic set was
+flat: new templates, a larger or max-pooled bank, z-scoring against background
+posts, pseudo-relevance feedback. One thing moved it. A topic typed as a list,
+"rage bait, outrage, clickbait, drama", gets one prototype per item and the
+category takes their normalised mean. With lists written blind to the judgments:
+
+| | AUC | F1 at s=50 | tone F1 at s=50 |
+|---|---|---|---|
+| topic name only | 0.858 | 0.729 | 0.339 |
+| name plus 4-6 related words | 0.877 | 0.745 | 0.432 |
+
+A mean of several directions sits closer to every post, on-topic or not: the best
+single cutoff moves from 0.055 to 0.085. Uncorrected, lists would lose F1 at the
+shipped threshold (0.690). `PART_SHIFT` raises the threshold by
+0.035 x (1 - 1/items), which holds for two, three and six items.
+
+**Corrections.** "Not about ..." on a hidden post and "Hide posts like this" on
+a visible one store the post's text as a negative or positive example. A post's
+margin moves by how close it sits to the nearest example (`learn.ts`), and a
+near-copy (cosine >= 0.97) takes the reader's verdict outright. On the tweet
+benchmark macro F1 rises with each correction: 0.562 at none, 0.602 at twenty.
+Moving the threshold instead makes it fall.
+
 **What this engine can and cannot do.** Per-category AUC varies by a wide
 margin, and this is the single most important fact about the product:
 
@@ -208,10 +254,14 @@ collapsed bar with the matched category and a "show anyway" control — never a
 silent deletion, because a user who cannot tell the filter fired cannot tell it
 is wrong.
 
+A correction is one click from where the error shows. The collapsed bar carries
+"Not about <topic>". A post that got through has "Hide posts like this" in the
+page's right-click menu, which leaves the page itself untouched.
+
 ## 8. Open decisions
 
-- Bundle weights in the package vs download to Cache API/OPFS on first run.
-  74MB installs but is large for a store listing.
+- Weights stay bundled. The extension makes no network request of its own, so
+  there is nothing to download at first run. 74MB is large for a store listing.
 - Whether a user-visible confidence, rather than a hidden threshold, would make
   the bimodal per-category quality legible instead of surprising.
 - The X/Twitter adapter's selectors are unverified against a logged-in session;
