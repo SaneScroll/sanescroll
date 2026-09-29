@@ -4,6 +4,7 @@ import type { ClassifyResult, Settings, CategoryVerdict, Category, Stats } from 
 import type { ToBackground, FromBackground } from '../shared/messages.js'
 import { presenterFor } from './presenters/index.js'
 import type { Presenter } from './presenters/index.js'
+import { topicName } from '../engine/prompts.js'
 
 const PENDING_ATTR = 'data-sift-pending'
 /** Set on every post Sift is hiding, whatever the site's presenter draws. */
@@ -80,7 +81,7 @@ function unhide(node: Element): void {
 
 function hide(node: Element, key: string, cat: Category): void {
   node.toggleAttribute(HIDDEN_ATTR, !revealed.has(key))
-  presenter?.render(node, { label: cat.text, action: cat.action, revealed: revealed.has(key) }, {
+  presenter?.render(node, { label: topicName(cat.text), action: cat.action, revealed: revealed.has(key) }, {
     toggle: () => {
       if (revealed.delete(key)) {
         hide(node, key, cat)

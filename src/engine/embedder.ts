@@ -1,6 +1,6 @@
 import { pipeline, type FeatureExtractionPipeline } from '@huggingface/transformers'
 import { l2normalise, meanNormalise, cosine } from './vector.js'
-import { expand, NEGATIVE_BANK } from './prompts.js'
+import { expand, topicParts, NEGATIVE_BANK } from './prompts.js'
 import { configureRuntime } from './runtime.js'
 import { adjust, type Examples } from './learn.js'
 
@@ -62,7 +62,8 @@ export class Embedder {
     return vecs
   }
 
-  /** Build one prototype per category by averaging its template ensemble. */
+  /** One prototype per category: each comma-separated part gets its own
+   *  template ensemble, and the parts count equally. */
   async setCategories(
     categories: { id: string; text: string; pos?: string[]; neg?: string[] }[]
   ): Promise<void> {
@@ -70,8 +71,10 @@ export class Embedder {
     this.examples.clear()
     for (const c of categories) {
       if (!c.text.trim()) continue
-      const vecs = await this.embedAll(expand(c.text))
-      this.prototypes.set(c.id, meanNormalise(vecs))
+      const parts = topicParts(c.text)
+      const vecs = await this.embedAll(parts.flatMap(expand))
+      const n = vecs.length / parts.length
+      this.prototypes.set(c.id, meanNormalise(parts.map((_, i) => meanNormalise(vecs.slice(i * n, (i + 1) * n)))))
       const pos = c.pos?.length ? await this.embedAll(c.pos) : []
       const neg = c.neg?.length ? await this.embedAll(c.neg) : []
       if (pos.length || neg.length) this.examples.set(c.id, { pos, neg })

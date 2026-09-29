@@ -8,12 +8,16 @@
  * here with the dump's own model settings, so older dumps stay comparable.
  * Pools and labels come from qpools.mjs and a hand-judging pass.
  *
- *   node test/bench/qeval.mjs <slug> [--json]
+ *   node test/bench/qeval.mjs <slug> [--json] [--aspects]
+ *
+ * --aspects appends the related words in aspects.json to each topic, as a user
+ * typing "crypto, bitcoin, NFTs" would. They were written without seeing the
+ * judgments.
  */
 import { readFile, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
-import { TEMPLATES, NEGATIVE_BANK, expand } from '../../src/engine/prompts.ts'
-import { MARGIN_KNOTS, PLATFORM_OFFSETS } from '../../src/engine/calibrate.ts'
+import { NEGATIVE_BANK, expand, topicParts } from '../../src/engine/prompts.ts'
+import { MARGIN_KNOTS, PLATFORM_OFFSETS, thresholdFor } from '../../src/engine/calibrate.ts'
 import { QUERIES, KINDS } from './queries.mjs'
 import { dot, auc } from './emb.mjs'
 
@@ -67,7 +71,8 @@ export async function loadDump(slug, need = ['multilingual']) {
 /** Every query's template vectors, then the negative bank; cached per dump and
  *  keyed by the exact texts, so editing queries.mjs or prompts.ts re-embeds. */
 export async function queryVectors(E, slug, queries = QUERIES) {
-  const texts = [...queries.flatMap((q) => expand(q.text)), ...NEGATIVE_BANK]
+  const parts = queries.map((q) => topicParts(q.text))
+  const texts = [...parts.flat().flatMap(expand), ...NEGATIVE_BANK]
   const keyUrl = new URL(`${slug}.queries.json`, EMB), binUrl = new URL(`${slug}.queries.bin`, EMB)
   let V = null
   try {
@@ -78,14 +83,20 @@ export async function queryVectors(E, slug, queries = QUERIES) {
     await writeFile(binUrl, Buffer.from(V.buffer))
     await writeFile(keyUrl, JSON.stringify(texts))
   }
-  const d = E.dim, T = TEMPLATES.length
-  const protos = queries.map((_, i) => {
+  const d = E.dim, T = expand('').length
+  const unit = (v) => { let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) || 1; return v.map((x) => x / s) }
+  let row = 0
+  const partProto = () => {
     const v = new Float32Array(d)
-    for (let j = 0; j < T; j++) for (let k = 0; k < d; k++) v[k] += V[(i * T + j) * d + k]
-    let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) || 1
-    return v.map((x) => x / s)
+    for (let j = 0; j < T; j++, row++) for (let k = 0; k < d; k++) v[k] += V[row * d + k]
+    return unit(v)
+  }
+  const protos = parts.map((ps) => {
+    const v = new Float32Array(d)
+    for (const p of ps.map(partProto)) for (let k = 0; k < d; k++) v[k] += p[k]
+    return unit(v)
   })
-  const neg = new Float32Array(d), n0 = queries.length * T
+  const neg = new Float32Array(d), n0 = row
   for (let j = 0; j < NEGATIVE_BANK.length; j++) for (let k = 0; k < d; k++) neg[k] += V[(n0 + j) * d + k] / NEGATIVE_BANK.length
   return { protos, neg }
 }
@@ -123,14 +134,14 @@ async function sourcePlatforms() {
   return (p, i) => (p === 'multilingual' ? rows[i].platform : p)
 }
 
-export async function evaluate(slug) {
+export async function evaluate(slug, queries = QUERIES) {
   const qrels = JSON.parse(await readFile(new URL('qrels.json', QRELS), 'utf8'))
   const E = await loadDump(slug)
-  const Q = await queryVectors(E, slug)
+  const Q = await queryVectors(E, slug, queries)
   const site = await sourcePlatforms()
   const s50 = MARGIN_KNOTS.find(([s]) => s === 50)[1]
   const per = [], all = [], skipped = []
-  QUERIES.forEach((q, qi) => {
+  queries.forEach((q, qi) => {
     const judged = qrels[q.id]
     if (!judged) return
     const pos = Object.values(judged).filter((l) => l === 1).length
@@ -148,7 +159,7 @@ export async function evaluate(slug) {
       id: q.id, kind: q.kind, pos: pairs.filter(([, y]) => y).length, n: pairs.length,
       auc: auc(pairs.map(([s]) => s), pairs.map(([, y]) => y)),
       ap: averagePrecision(pairs), f1: best.f1, thr: best.thr,
-      f1s50: f1At(shipped, s50)
+      f1s50: f1At(shipped, thresholdFor(50, undefined, MARGIN_KNOTS, topicParts(q.text).length))
     })
     all.push(...pairs.map((x) => [...x, per.length - 1]))
   })
@@ -167,7 +178,12 @@ export async function evaluate(slug) {
 async function main() {
   const slug = process.argv[2]
   if (!slug) { console.error('usage: node test/bench/qeval.mjs <slug> [--json]'); process.exit(1) }
-  const r = await evaluate(slug)
+  let queries = QUERIES
+  if (process.argv.includes('--aspects')) {
+    const A = JSON.parse(await readFile(new URL('./aspects.json', import.meta.url), 'utf8'))
+    queries = QUERIES.map((q) => (A[q.id] ? { ...q, text: `${q.text}, ${A[q.id]}` } : q))
+  }
+  const r = await evaluate(slug, queries)
   if (process.argv.includes('--json')) { console.log(JSON.stringify(r, null, 1)); return }
   const f = (x) => (Number.isNaN(x) ? '  -  ' : x.toFixed(3))
   console.log(`${slug}  (judged items only, 0.5 labels excluded)\n`)

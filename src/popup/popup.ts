@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS, type Settings, type Stats } from '../shared/types.js'
 import { ADAPTERS } from '../adapters/index.js'
+import { topicName } from '../engine/prompts.js'
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 
@@ -43,7 +44,8 @@ async function init(): Promise<void> {
     const li = document.createElement('li')
     const name = document.createElement('span')
     name.className = 'cat'
-    name.textContent = c.text
+    name.textContent = topicName(c.text)
+    name.title = c.text
     if (!c.enabled) name.style.opacity = '0.5'
     const n = document.createElement('span')
     n.className = 'n'

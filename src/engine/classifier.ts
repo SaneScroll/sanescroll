@@ -1,5 +1,6 @@
 import { Embedder } from './embedder.js'
-import { thresholdFor } from './calibrate.js'
+import { thresholdFor, MARGIN_KNOTS } from './calibrate.js'
+import { topicParts } from './prompts.js'
 import type { Category, CategoryVerdict, ClassifyRequest, ClassifyResult, Feedback } from '../shared/types.js'
 
 /**
@@ -51,7 +52,7 @@ export class Classifier {
         return {
           categoryId: s.categoryId,
           score: s.margin,
-          matched: s.verdict ?? s.margin >= thresholdFor(cat?.sensitivity ?? 50, platform)
+          matched: s.verdict ?? s.margin >= thresholdFor(cat?.sensitivity ?? 50, platform, MARGIN_KNOTS, topicParts(cat?.text ?? '').length)
         }
       })
     }))

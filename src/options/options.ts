@@ -52,7 +52,7 @@ function renderCategories(): void {
     const text = document.createElement('input')
     text.type = 'text'
     text.value = cat.text
-    text.placeholder = 'e.g. crypto hype'
+    text.placeholder = 'e.g. crypto, bitcoin, NFTs'
     text.setAttribute('aria-label', 'Category')
     text.addEventListener('input', () => { cat.text = text.value; dirty() })
 

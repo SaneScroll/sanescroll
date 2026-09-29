@@ -57,10 +57,17 @@ function interpolate(sensitivity: number, knots: readonly Knot[]): number {
   return lo[1] + t * (hi[1] - lo[1])
 }
 
+/** A topic averaged from several parts sits closer to every post, on-topic or
+ *  not: the best cutoff for five-part topics is 0.085 against 0.055 for one
+ *  word. Checked with test/bench/qeval.mjs --aspects. */
+export const PART_SHIFT = 0.035
+
 export function thresholdFor(
   sensitivity: number,
   platform?: string,
-  knots: readonly Knot[] = MARGIN_KNOTS
+  knots: readonly Knot[] = MARGIN_KNOTS,
+  parts = 1
 ): number {
-  return interpolate(sensitivity, knots) + (platform ? (PLATFORM_OFFSETS[platform] ?? 0) : 0)
+  return interpolate(sensitivity, knots) + (platform ? (PLATFORM_OFFSETS[platform] ?? 0) : 0) +
+    PART_SHIFT * (1 - 1 / Math.max(1, parts))
 }

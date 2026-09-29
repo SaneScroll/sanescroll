@@ -34,3 +34,10 @@ test('the platform offset shifts the threshold and an unknown platform does not'
   assert.equal(thresholdFor(50, 'linkedin'), thresholdFor(50))
   assert.equal(thresholdFor(50, undefined), thresholdFor(50))
 })
+
+test('multi-part topics raise the threshold, one part leaves it alone', () => {
+  assert.equal(thresholdFor(50, undefined, MARGIN_KNOTS, 1), thresholdFor(50))
+  const two = thresholdFor(50, undefined, MARGIN_KNOTS, 2), five = thresholdFor(50, undefined, MARGIN_KNOTS, 5)
+  assert.ok(thresholdFor(50) < two && two < five)
+  assert.ok(five - thresholdFor(50) < 0.035)
+})

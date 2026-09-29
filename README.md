@@ -9,7 +9,7 @@ Works on Bluesky, Mastodon, Hacker News, Reddit, YouTube comments and X.
 ## How it works
 
 You write a category in plain words ("crypto hype", "football", "diet talk").
-Each category is turned into a prototype vector by averaging six phrasings of
+Each category is turned into a prototype vector by averaging ten phrasings of
 it, and scored against a fixed bank of bland generic posts. The number that
 gets thresholded is the margin between the two, which is far more comparable
 across categories than a raw cosine.
@@ -75,6 +75,15 @@ using it. Concrete topics work: sports 0.981 AUC, family 0.960, music 0.943.
 Diffuse ones do not: dailylife 0.658, art 0.782. Negations and comparisons do
 not work at all. The options page says so.
 
+A category can also be a comma-separated list of related words: "rage bait,
+outrage, clickbait, drama". Each item gets its own prototype and the category
+uses their average, with the threshold raised slightly to match. On a 63-topic
+benchmark hand-judged over 8,602 posts (`test/bench/qeval.mjs`), lists of 4-6
+related words written without seeing the judgments raised mean AUC from 0.858
+to 0.877 and F1 at the default slider from 0.729 to 0.745. Tone topics like
+rage bait gain the most, 0.339 to 0.432 F1, though they remain the weakest kind.
+Hidden posts are labelled with the first item.
+
 There is no second stage. An earlier build put a cross-encoder reranker behind
 the embedder; on a stratified 400-pair sample it scored AUC 0.791 against the
 single stage's 0.804, at 1257ms per pair and 138MB. It was removed.
@@ -83,7 +92,7 @@ single stage's 0.804, at 1257ms per pair and 138MB. It was removed.
 
     npm install
     node build.mjs        # -> dist/, load unpacked
-    npm test              # 22 unit + 31 end-to-end
+    npm test              # 30 unit + 32 end-to-end
 
 The end-to-end suite drives a real Chrome with the extension loaded against
 synthetic feeds for all six platforms, and asserts on the scores the engine

@@ -67,3 +67,15 @@ export function expand(category: string): string[] {
   const c = category.trim()
   return TEMPLATES.map((t) => t.replace('{c}', c))
 }
+
+/** "crypto, bitcoin, NFTs" names one topic by several of its parts. Averaging a
+ *  prototype per part lifted macro AUC from 0.857 to 0.877 on the 63-query
+ *  bench (test/bench/qeval.mjs), most on tone topics like "rage bait". */
+export function topicParts(topic: string): string[] {
+  return topic.split(/[,，、;]/).map((s) => s.trim()).filter(Boolean)
+}
+
+/** What the page calls the topic: the first part, since the rest only sharpen it. */
+export function topicName(topic: string): string {
+  return topicParts(topic)[0] ?? topic.trim()
+}
