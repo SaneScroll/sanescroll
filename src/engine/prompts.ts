@@ -79,3 +79,23 @@ export function topicParts(topic: string): string[] {
 export function topicName(topic: string): string {
   return topicParts(topic)[0] ?? topic.trim()
 }
+/** "Elon Musk", "BTS", "Star Wars": a multi-word capitalised name or an acronym.
+ *  A single capitalised word is left out because German capitalises every noun. */
+export function isName(topic: string): boolean {
+  const first = topicParts(topic)[0] ?? ''
+  const words = first.split(/\s+/)
+  return (words.length > 1 && words.every((w) => /^[\p{Lu}\d]/u.test(w))) || /^[\p{Lu}\d-]{2,}$/u.test(first)
+}
+
+const patterns = new Map<string, RegExp>()
+
+/** Whole-word, case-insensitive mention of any part of the topic. */
+export function mentions(topic: string, text: string): boolean {
+  let re = patterns.get(topic)
+  if (!re) {
+    const terms = topicParts(topic).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${terms.join('|')})(?![\\p{L}\\p{N}])`, 'iu')
+    patterns.set(topic, re)
+  }
+  return re.test(text)
+}

@@ -1,6 +1,6 @@
 import { Embedder } from './embedder.js'
 import { thresholdFor, MARGIN_KNOTS } from './calibrate.js'
-import { topicParts } from './prompts.js'
+import { topicParts, isName, mentions } from './prompts.js'
 import type { Category, CategoryVerdict, ClassifyRequest, ClassifyResult, Feedback } from '../shared/types.js'
 
 /**
@@ -49,10 +49,13 @@ export class Classifier {
       key: p.key,
       verdicts: (scored[i] ?? []).map((s): CategoryVerdict => {
         const cat = this.categoryById(s.categoryId)
+        const topic = cat?.text ?? ''
+        const name = isName(topic)
         return {
           categoryId: s.categoryId,
           score: s.margin,
-          matched: s.verdict ?? s.margin >= thresholdFor(cat?.sensitivity ?? 50, platform, MARGIN_KNOTS, topicParts(cat?.text ?? '').length)
+          matched: s.verdict ?? ((name && mentions(topic, p.text)) ||
+            s.margin >= thresholdFor(cat?.sensitivity ?? 50, platform, MARGIN_KNOTS, topicParts(topic).length, name))
         }
       })
     }))

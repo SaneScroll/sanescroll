@@ -62,12 +62,21 @@ function interpolate(sensitivity: number, knots: readonly Knot[]): number {
  *  word. Checked with test/bench/qeval.mjs --aspects. */
 export const PART_SHIFT = 0.035
 
+/** Named people and franchises draw every post from their field: "Elon Musk"
+ *  scores any tech post. Their best cutoff sits near 0.09, so the threshold
+ *  rises for them, and a post that names them is hidden outright (see prompts.ts).
+ *  The rise fades out below s=25, where the knots are already that strict.
+ *  Name topics' F1 at s=50: 0.719 to 0.860. */
+export const NAME_SHIFT = 0.04
+
 export function thresholdFor(
   sensitivity: number,
   platform?: string,
   knots: readonly Knot[] = MARGIN_KNOTS,
-  parts = 1
+  parts = 1,
+  name = false
 ): number {
   return interpolate(sensitivity, knots) + (platform ? (PLATFORM_OFFSETS[platform] ?? 0) : 0) +
-    PART_SHIFT * (1 - 1 / Math.max(1, parts))
+    PART_SHIFT * (1 - 1 / Math.max(1, parts)) +
+    (name ? NAME_SHIFT * Math.min(1, Math.max(0, sensitivity) / 25) : 0)
 }

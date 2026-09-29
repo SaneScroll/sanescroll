@@ -84,6 +84,11 @@ to 0.877 and F1 at the default slider from 0.729 to 0.745. Tone topics like
 rage bait gain the most, 0.339 to 0.432 F1, though they remain the weakest kind.
 Hidden posts are labelled with the first item.
 
+Named people and brands ("Elon Musk", "BTS", "Star Wars") get a stricter
+threshold, since the embedding alone flags every post from their field, and a
+post that names them is always hidden. F1 at the default slider for these goes
+from 0.632 to 0.820.
+
 Posts in other languages work best against topics typed in English. German,
 French, Spanish, Portuguese and Italian posts score about the same against a
 native or an English topic (mean AUC 0.91 native, 0.90 English). Japanese posts do not:

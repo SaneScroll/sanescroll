@@ -16,7 +16,8 @@
  */
 import { readFile, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
-import { NEGATIVE_BANK, expand, topicParts } from '../../src/engine/prompts.ts'
+import { NEGATIVE_BANK, expand, topicParts, isName, mentions } from '../../src/engine/prompts.ts'
+
 import { MARGIN_KNOTS, PLATFORM_OFFSETS, thresholdFor } from '../../src/engine/calibrate.ts'
 import { QUERIES, KINDS } from './queries.mjs'
 import { dot, auc } from './emb.mjs'
@@ -139,6 +140,8 @@ export async function evaluate(slug, queries = QUERIES) {
   const E = await loadDump(slug)
   const Q = await queryVectors(E, slug, queries)
   const site = await sourcePlatforms()
+  const text = {}
+  for (const p of Object.keys(E.platforms)) text[p] = JSON.parse(await readFile(new URL(`${p}.json`, CORPUS), 'utf8')).map((r) => r.text)
   const s50 = MARGIN_KNOTS.find(([s]) => s === 50)[1]
   const per = [], all = [], skipped = []
   queries.forEach((q, qi) => {
@@ -146,20 +149,21 @@ export async function evaluate(slug, queries = QUERIES) {
     if (!judged) return
     const pos = Object.values(judged).filter((l) => l === 1).length
     if (pos < MIN_POS) { skipped.push({ id: q.id, pos }); return }
-    const pairs = [], shipped = []
+    const pairs = [], shipped = [], name = isName(q.text)
     for (const [key, label] of Object.entries(judged)) {
       if (label === 0.5) continue
       const [p, i] = key.split(':'), idx = Number(i)
       const s = margin(E, Q, qi, p, idx)
       pairs.push([s, label === 1 ? 1 : 0])
-      shipped.push([s - (PLATFORM_OFFSETS[site(p, idx)] ?? 0), label === 1 ? 1 : 0])
+      const named = name && mentions(q.text, text[p][idx])
+      shipped.push([named ? Infinity : s - (PLATFORM_OFFSETS[site(p, idx)] ?? 0), label === 1 ? 1 : 0])
     }
     const best = bestF1(pairs)
     per.push({
       id: q.id, kind: q.kind, pos: pairs.filter(([, y]) => y).length, n: pairs.length,
       auc: auc(pairs.map(([s]) => s), pairs.map(([, y]) => y)),
       ap: averagePrecision(pairs), f1: best.f1, thr: best.thr,
-      f1s50: f1At(shipped, thresholdFor(50, undefined, MARGIN_KNOTS, topicParts(q.text).length))
+      f1s50: f1At(shipped, thresholdFor(50, undefined, MARGIN_KNOTS, topicParts(q.text).length, name))
     })
     all.push(...pairs.map((x) => [...x, per.length - 1]))
   })

@@ -206,6 +206,15 @@ single cutoff moves from 0.055 to 0.085. Uncorrected, lists would lose F1 at the
 shipped threshold (0.690). `PART_SHIFT` raises the threshold by
 0.035 x (1 - 1/items), which holds for two, three and six items.
 
+**Named people.** "Elon Musk" scores every tech post and "Taylor Swift" every
+pop post, so a name's best cutoff sits near 0.09 against 0.05 for a subject. A
+topic that reads as a name (several capitalised words, or an acronym like BTS)
+gets `NAME_SHIFT` (0.04, faded out below s=25) on its threshold, and any post
+that names it outright is hidden: across the nine name topics, a literal mention
+was wrong in 5 of 296 cases. F1 at s=50 for entity topics goes from 0.632 to 0.820, and
+every slider stop improves. A single capitalised word is not treated as a name
+because German capitalises every noun, which cost the German topics when tried.
+
 **Corrections.** "Not about ..." on a hidden post and "Hide posts like this" on
 a visible one store the post's text as a negative or positive example. A post's
 margin moves by how close it sits to the nearest example (`learn.ts`), and a
