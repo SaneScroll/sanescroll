@@ -9,21 +9,13 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import puppeteer from 'puppeteer'
 import { CHROME } from '../chrome.mjs'
-import { TOPICS } from './topics.mjs'
-import { TEMPLATE_POOL, NEGATIVE_POOL } from './probes.mjs'
+import { probeList } from './probes.mjs'
 
 const DIR = new URL('./corpus/', import.meta.url)
 const DIST = new URL('../../dist', import.meta.url).pathname
 const MAX_TEXT = 1000
 const BATCH = 16
 const DERIVED = new Set(['scores.json', 'probes.json', 'detail.json'])
-
-/** Probe order is the contract between this file and sweep.mjs: every
- *  template for topic 0, then for topic 1, and the negatives last. */
-export const probeList = () => [
-  ...TOPICS.flatMap((t) => TEMPLATE_POOL.map((p) => p.replace('{c}', t.type))),
-  ...NEGATIVE_POOL
-]
 
 const only = process.argv.slice(2)
 const files = (await readdir(DIR))

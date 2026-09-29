@@ -6,6 +6,8 @@
  * that, which is why the pools are wide rather than pre-pruned.
  */
 
+import { TOPICS } from './topics.mjs'
+
 /** `{c}` is the category text a user typed. */
 export const TEMPLATE_POOL = [
   '{c}',
@@ -61,3 +63,10 @@ export const NEGATIVE_POOL = [
 
 /** The shipped configuration, as indices into the pools above. */
 export const SHIPPED = { templates: [0, 1, 2, 3, 4, 5], negatives: [0, 1, 2, 3, 4, 5, 6, 7] }
+
+/** Probe order is the contract between probe.mjs, embed.mjs and the scorers:
+ *  every template for topic 0, then for topic 1, and the negatives last. */
+export const probeList = () => [
+  ...TOPICS.flatMap((t) => TEMPLATE_POOL.map((p) => p.replace('{c}', t.type))),
+  ...NEGATIVE_POOL
+]
