@@ -2,7 +2,7 @@ import { siteFor, displayFor } from '../sites/index.js'
 import type { Site, Display } from '../sites/index.js'
 import type { ClassifyResult, Settings, CategoryVerdict, Category, Stats, Post } from '../shared/types.js'
 import type { ToBackground, FromBackground, ToPage, PageSite } from '../shared/messages.js'
-import { categoriesOn, modeOn, labelOf, isModeCategory } from '../shared/modes.js'
+import { categoriesOn, engineCategories, modeOn, labelOf, isModeCategory } from '../shared/modes.js'
 import { textOf } from '../engine/engine.js'
 import { compile } from '../engine/rules.js'
 import { Lru, LruSet } from '../shared/lru.js'
@@ -28,6 +28,17 @@ const MARGIN_PX = 600
  *  billed per post, and three requests are plenty to show what a filter
  *  catches. */
 const PREVIEW_POSTS = { local: 80, llm: 36 }
+/** Posts judged within this long of the last request wait and go with the
+ *  next one: a flick scrolls posts in over several frames, and one message
+ *  (and one batched pass through the model) beats one per frame. */
+const BATCH_MS = 32
+/** Changes to the page outside the feed (a sidebar, a clock, a badge) are
+ *  looked at no more often than this. They are almost never posts, and a
+ *  live page makes hundreds a second. */
+const FAR_MS = 400
+/** An added subtree this size is looked at at once wherever it lands: it
+ *  could be a new view, or a thread of posts. A counter or a tooltip is not. */
+const BIG = 12
 
 /** Verdicts are cached by post identity, not by element: virtualised feeds
  *  recycle nodes, and an element-keyed cache silently shows the previous
@@ -105,6 +116,25 @@ let ui: Ui | null = null
 let here = new Map<string, Category>()
 let pauseEnds: ReturnType<typeof setTimeout> | null = null
 
+/** The structural rules among the categories (`@someone`, `site:`, `is:ad`),
+ *  compiled from the same list, in the same order, as the engine's router
+ *  compiles them, so a post one of them settles is answered here, in
+ *  microseconds, with the verdict the router would give, and never sent. */
+let rules: { id: string; test: (post: Post) => boolean }[] = []
+
+/** What the router would answer without its backend: a rule's hit, or
+ *  nothing for a post with no words (only a rule can judge one). Undefined
+ *  when the post needs the engine. */
+function settle(post: Post): CategoryVerdict[] | undefined {
+  const hit = rules.find((r) => r.test(post))
+  if (hit) return [{ categoryId: hit.id, score: 1, matched: true, by: 'rule' }]
+  return textOf(post) ? undefined : []
+}
+
+/** Set when what SaneScroll's control shows may have changed, so a repaint
+ *  that changed nothing does not redraw it. */
+let uiDirty = false
+
 function send(msg: ToBackground): Promise<FromBackground | undefined> {
   return chrome.runtime.sendMessage(msg).catch(() => undefined)
 }
@@ -113,6 +143,12 @@ function send(msg: ToBackground): Promise<FromBackground | undefined> {
  *  own, so the page sets a timer to pick the feed up again when it does. */
 function refresh(): void {
   here = new Map(site && settings ? categoriesOn(settings, site.id).map((c) => [c.id, c]) : [])
+  rules = []
+  for (const category of settings ? engineCategories(settings) : []) {
+    if (!category.enabled || !category.text.trim()) continue
+    const rule = compile(category.text)
+    if (rule) rules.push({ id: category.id, test: rule.test })
+  }
   if (pauseEnds) clearTimeout(pauseEnds)
   pauseEnds = null
   const until = site && settings?.modes?.[site.id]?.until
@@ -144,17 +180,22 @@ function decide(key: string, list: CategoryVerdict[]): Category | null {
   return draft && previewHits.has(key) ? draft : null
 }
 
+/** Draws a verdict. A post that stays as it is (most of them, on most
+ *  repaints) costs attribute reads and no writes. */
 function apply(node: Element, key: string, list: CategoryVerdict[]): void {
-  node.removeAttribute(PENDING_ATTR)
+  if (node.hasAttribute(PENDING_ATTR)) node.removeAttribute(PENDING_ATTR)
   if (!node.hasAttribute(JUDGED_ATTR)) node.setAttribute(JUDGED_ATTR, '')
   const cat = decide(key, list)
   if (!cat) {
-    hits.delete(key)
+    if (hits.delete(key)) uiDirty = true
     unhide(node)
     return
   }
   if (cat !== draft) {
-    if (hits.get(key) !== cat) hits.set(key, cat)
+    if (hits.get(key) !== cat) {
+      hits.set(key, cat)
+      uiDirty = true
+    }
     if (!counted.has(key)) {
       counted.add(key)
       bump(cat.id, 'hidden')
@@ -164,8 +205,9 @@ function apply(node: Element, key: string, list: CategoryVerdict[]): void {
 }
 
 function unhide(node: Element): void {
-  node.removeAttribute(HIDDEN_ATTR)
-  node.removeAttribute(PREVIEW_ATTR)
+  if (node.hasAttribute(HIDDEN_ATTR)) node.removeAttribute(HIDDEN_ATTR)
+  if (node.hasAttribute(PREVIEW_ATTR)) node.removeAttribute(PREVIEW_ATTR)
+  // Returns at once for a post nothing was drawn on.
   display?.clear(node)
 }
 
@@ -261,11 +303,43 @@ function judge(nodes: Element[]): void {
       blank.add(node)
       continue
     }
-    inFlight.set(key, performance.now())
     posts.set(key, post)
+    const local = settle(post)
+    if (local) {
+      verdicts.set(key, local)
+      apply(node, key, local)
+      continue
+    }
+    inFlight.set(key, performance.now())
+    readFrom.set(key, node)
     batch.push(post)
   }
-  if (batch.length) void classify(batch)
+  if (batch.length) enqueue(batch)
+}
+
+/** The node each post in flight was read from, so its verdict is drawn
+ *  there without a walk of the whole feed. */
+const readFrom = new Map<string, Element>()
+let queue: Post[] = []
+let queueTimer: ReturnType<typeof setTimeout> | null = null
+let lastSent = -Infinity
+
+/** Sends at once if nothing went in the last BATCH_MS, else with whatever
+ *  else arrives before then: the first post of a flick waits for nothing. */
+function enqueue(batch: Post[]): void {
+  queue.push(...batch)
+  if (queueTimer) return
+  const wait = lastSent + BATCH_MS - performance.now()
+  if (wait <= 0) flushQueue()
+  else queueTimer = setTimeout(flushQueue, wait)
+}
+
+function flushQueue(): void {
+  queueTimer = null
+  const batch = queue
+  queue = []
+  lastSent = performance.now()
+  if (batch.length) void classify(batch, true)
 }
 
 /** The post as the engine sees it: the site's text, plus whatever fields it
@@ -286,7 +360,7 @@ function read(node: Element, key: string): Post | null {
   return textOf(post) || known ? post : null
 }
 
-async function classify(batch: Post[]): Promise<void> {
+async function classify(batch: Post[], judged = false): Promise<void> {
   const asked = generation
   const sent = performance.now()
   const reply = await send({ kind: 'classify', posts: batch, ...(site ? { platform: site.id } : {}) })
@@ -296,11 +370,18 @@ async function classify(batch: Post[]): Promise<void> {
   for (const r of results) verdicts.set(r.key, r.verdicts)
   // Anything the engine did not answer must still be released, or the post
   // stays invisible for the life of the page.
+  const nodes: Element[] = []
   for (const p of batch) {
     inFlight.delete(p.key)
     if (!verdicts.has(p.key)) verdicts.set(p.key, [])
+    const node = readFrom.get(p.key)
+    readFrom.delete(p.key)
+    if (node?.isConnected && node.getAttribute(KEY_ATTR) === p.key) nodes.push(node)
   }
-  paint()
+  // Posts judged from the observer are drawn where they were read; a rescore
+  // re-sent what is on screen, which may be anywhere.
+  if (judged) paint(nodes)
+  else paint()
 }
 
 /** The post's key, marking the node with it. A node a virtual feed recycled
@@ -315,15 +396,33 @@ function keyOf(node: Element): string | null {
     watching.delete(node)
     blank.delete(node)
     node.setAttribute(KEY_ATTR, key)
+    uiDirty = true
   }
   return key
 }
 
-function paint(): void {
+/** Where the feed's posts live: the closest element holding all of them.
+ *  Changes outside it are seldom posts, and are looked at less often. */
+let feedRoot: Element | null = null
+
+function rootOf(list: Element[]): Element | null {
+  let root = list[0]?.parentElement ?? null
+  for (const node of list) while (root && !root.contains(node)) root = root.parentElement
+  // One post says little about where the next one goes.
+  if (list.length === 1) root = root?.parentElement ?? root
+  return root
+}
+
+/** Draws what is known and starts judging what is not. With no argument,
+ *  every post on the page; given posts, only those, which is what a change
+ *  inside a post or a verdict arriving needs. */
+function paint(only?: Element[]): void {
   if (!site || !enabled()) return
   watchDom()
+  const list = only ? only.filter((n) => n.isConnected) : site.posts(document)
+  if (!only) feedRoot = rootOf(list)
   const fresh: Element[] = []
-  for (const node of site.posts(document)) {
+  for (const node of list) {
     const key = keyOf(node)
     if (!key) continue
     const cached = verdicts.get(key)
@@ -336,17 +435,22 @@ function paint(): void {
     else if (node.hasAttribute(PREVIEW_ATTR)) unhide(node)
     if (!watching.has(node)) fresh.push(node)
   }
-  changed()
+  if (fresh.length) uiDirty = true
+  if (uiDirty) changed()
   if (!fresh.length) return
   // With only a filter being written, there is nothing to hold posts back for.
   const hold = !!settings?.hideFirst && warm && here.size > 0
+  // A tab that is not drawn gets no observer callbacks, so what is near the
+  // viewport is measured there, before anything below writes. A drawn tab
+  // never measures: the observer reports these posts after the next layout,
+  // the one the browser does anyway.
+  const due = document.visibilityState === 'hidden' ? fresh.filter(near) : []
   for (const node of fresh) {
     watching.add(node)
     if (hold && !blank.has(node) && !node.hasAttribute(PREVIEW_ATTR)) pend(node)
     observer.observe(node)
   }
-  // Every write above happens before the first read, so this is one layout.
-  judge(fresh.filter(near))
+  if (due.length) judge(due)
 }
 
 let sweeping: ReturnType<typeof setTimeout> | null = null
@@ -394,6 +498,8 @@ function reset(): void {
   hits.clear()
   observer.disconnect()
   watchDom()
+  queue = []
+  readFrom.clear()
   watching = new WeakSet()
   blank = new WeakSet()
   for (const n of document.querySelectorAll(`[${KEY_ATTR}]`)) {
@@ -408,6 +514,7 @@ function reset(): void {
 /** Tells SaneScroll's control the page changed, at most once a frame. */
 let changing = false
 function changed(): void {
+  uiDirty = false
   if (changing || !ui) return
   changing = true
   requestAnimationFrame(() => {
@@ -466,6 +573,10 @@ async function start(): Promise<void> {
   // category added later filters this tab without a reload.
   let url = location.href
   let queued = false
+  /** Whether the next repaint walks the whole feed, or only `touched`. */
+  let full = false
+  const touched = new Set<Element>()
+  let far: ReturnType<typeof setTimeout> | null = null
   const run = () => {
     queued = false
     if (location.href !== url) {
@@ -473,18 +584,27 @@ async function start(): Promise<void> {
       // rather than when the observer gets to them, and the control counts
       // the new view only.
       url = location.href
+      full = false
+      touched.clear()
       hits.clear()
+      uiDirty = true
       paint()
       sweep()
       return
     }
-    paint()
+    if (full) {
+      full = false
+      touched.clear()
+      return paint()
+    }
+    const nodes = [...touched]
+    touched.clear()
+    paint(nodes)
   }
   // Live feeds change hundreds of times a second (timers, counters, video
   // progress). All of it is coalesced into one repaint per frame, before the
   // frame is drawn, so a new post is never seen unjudged; a background tab
-  // that draws no frames falls back to a timer. SaneScroll's own nodes
-  // changing is not news.
+  // that draws no frames falls back to a timer.
   const schedule = () => {
     if (queued) return
     queued = true
@@ -497,11 +617,25 @@ async function start(): Promise<void> {
     frame = requestAnimationFrame(go)
     const timer = setTimeout(go, 100)
   }
+  // What each change asks for is worked out from the records alone, without
+  // reading any post: see triage.
   domWatcher = new MutationObserver((records) => {
-    if (!queued && records.some(news)) schedule()
+    // A full repaint is already coming: nothing here can ask for more. This
+    // is most of the records while a page loads, one per element parsed.
+    if (full && queued) return
+    if (location.href !== url) return schedule()
+    for (const r of records) {
+      if (full) break
+      const what = triage(r)
+      if (!what) continue
+      if (what === 'feed') full = true
+      else if (what === 'far') far ??= setTimeout(() => { far = null; full = true; schedule() }, FAR_MS)
+      else if (!full) touched.add(what)
+    }
+    if (full || touched.size) schedule()
   })
   watchDom()
-  addEventListener('popstate', schedule)
+  addEventListener('popstate', () => { full = true; schedule() })
   // A tab opened in the background, or a window uncovered, is judged on the
   // spot instead of on the observer's first frame.
   document.addEventListener('visibilitychange', () => {
@@ -524,14 +658,44 @@ function watchDom(): void {
   else domWatcher.disconnect()
 }
 
-/** Whether a change to the page could be a post: anything but SaneScroll's
- *  own nodes coming and going, or their text changing. A miss here costs a
- *  repaint that draws nothing, so it errs that way. */
-function news(r: MutationRecord): boolean {
-  if (ours(r.target)) return false
-  for (const n of r.addedNodes) if (!ours(n)) return true
-  for (const n of r.removedNodes) if (!ours(n)) return true
-  return false
+/**
+ * What a change to the page asks of SaneScroll, read off the record alone:
+ *
+ *   null     nothing: SaneScroll's own nodes, a counter's text ticking, or
+ *            text changing in a post that already has its verdict
+ *   a post   that post only: an element came or went inside it (a node a
+ *            virtual feed recycled gets a new link, so it is keyed again),
+ *            or text arrived in a post that had none when it was read
+ *   'feed'   a full repaint this frame: elements came or went in the feed,
+ *            or anything big arrived anywhere
+ *   'far'    a full repaint soon: a small change outside the feed
+ *
+ * A miss here leaves a post unjudged until the next change, so where it is
+ * unsure it asks for more, not less.
+ */
+function triage(r: MutationRecord): Element | 'feed' | 'far' | null {
+  const target = r.target instanceof Element ? r.target : r.target.parentElement
+  if (!target || ours(target)) return null
+  let elements = false
+  let big = false
+  for (const n of r.addedNodes) {
+    if (!(n instanceof Element) || ours(n)) continue
+    elements = true
+    if (n.getElementsByTagName('*').length >= BIG) { big = true; break }
+  }
+  if (!elements) {
+    for (const n of r.removedNodes) {
+      if (n instanceof Element && !ours(n)) { elements = true; break }
+    }
+  }
+  const post = target.closest(`[${KEY_ATTR}]`)
+  if (post && !big) {
+    if (elements) return post
+    return post.hasAttribute(JUDGED_ATTR) ? null : post
+  }
+  if (!elements) return null
+  if (big || !feedRoot?.isConnected || feedRoot.contains(target) || target.contains(feedRoot)) return 'feed'
+  return 'far'
 }
 
 /** SaneScroll's own elements carry its class first; a post it marked keeps
@@ -608,6 +772,7 @@ function postsByDistance(): { node: Element; key: string }[] {
  *  of the posts read it caught. Null when a newer draft overtook this one. */
 async function preview(next: Category | null): Promise<PreviewResult | null> {
   const seq = ++previewSeq
+  uiDirty = true
   if (!site || !next?.text.trim()) {
     draft = null
     previewHits = new Set()

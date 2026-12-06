@@ -45,11 +45,25 @@ export function mountUi(page: Page): Ui {
   }, theme)
   document.documentElement.append(host)
 
-  /** The page's colours, read off a post on screen, or the body. */
-  function theme(from?: Element): void {
+  /** The page's colours, read off a post on screen, or the body. Read once
+   *  and kept until the page's theme could have changed: a class, style or
+   *  theme attribute on <html> or <body>, which is where every site we know
+   *  switches it, or the system's light or dark. The menu asks on every post
+   *  it opens over, and reading them costs a style recalc each time. */
+  let themed = false
+  function theme(from?: Element, fresh = false): void {
+    if (themed && !fresh) return
     const post = from ?? site.posts(document).find((p) => p.getBoundingClientRect().height > 0)
     applyVars(shell, themeOf(post ?? document.body))
+    themed = true
   }
+  const retheme = () => { themed = false }
+  const themeWatch = new MutationObserver(retheme)
+  const THEME_ATTRS = ['class', 'style', 'data-theme', 'data-color-mode', 'data-color-scheme', 'theme', 'dark']
+  themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: THEME_ATTRS })
+  if (document.body) themeWatch.observe(document.body, { attributes: true, attributeFilter: THEME_ATTRS })
+  const scheme = matchMedia('(prefers-color-scheme: dark)')
+  scheme.addEventListener('change', retheme)
 
   // ---------------------------------------------------------------- dock
 
@@ -111,7 +125,8 @@ export function mountUi(page: Page): Ui {
     if (anchor && anchor !== from) anchor.setAttribute('aria-expanded', 'false')
     anchor = from
     anchor.setAttribute('aria-expanded', 'true')
-    theme()
+    // Opened on purpose: worth reading the page again.
+    theme(undefined, true)
     panel.el.hidden = false
     panel.opened(focus)
     position()
@@ -152,17 +167,24 @@ export function mountUi(page: Page): Ui {
 
   // ---------------------------------------------------------------- update
 
+  let shown = -1
   function update(): void {
     if (!host.isConnected) document.documentElement.append(host)
     placeDock()
     const inDock = !!docked?.isConnected
-    pill.hidden = inDock
+    if (pill.hidden !== inDock) pill.hidden = inDock
     if (!inDock && anchor === dock) close()
     const n = page.count()
-    dockCount.textContent = n ? String(n) : ''
-    count.textContent = n ? `${n} filtered` : ''
-    pill.classList.toggle('idle', !n)
-    pill.setAttribute('aria-label', n ? `SaneScroll: ${n} posts filtered on this page` : 'SaneScroll')
+    // Only what changed is written: the content script asks after every
+    // repaint that may have changed something, and a write to the control
+    // is a style recalc on the page.
+    if (n !== shown) {
+      shown = n
+      dockCount.textContent = n ? String(n) : ''
+      count.textContent = n ? `${n} filtered` : ''
+      pill.classList.toggle('idle', !n)
+      pill.setAttribute('aria-label', n ? `SaneScroll: ${n} posts filtered on this page` : 'SaneScroll')
+    }
     panel.update()
     menu.update()
   }
@@ -174,6 +196,8 @@ export function mountUi(page: Page): Ui {
     update,
     destroy() {
       close()
+      themeWatch.disconnect()
+      scheme.removeEventListener('change', retheme)
       menu.destroy()
       docked?.remove()
       host.remove()

@@ -16,22 +16,58 @@ async function hasOffscreen(): Promise<boolean> {
   return existing.length > 0
 }
 
+/** Whether the engine document is known to exist, so a classify does not
+ *  ask Chrome for its contexts every time. Cleared when a message to it
+ *  fails, and with the worker. */
+let offscreenReady = false
+
 async function ensureOffscreen(): Promise<void> {
-  if (await hasOffscreen()) return
+  if (offscreenReady) return
+  if (await hasOffscreen()) { offscreenReady = true; return }
   if (creating) { await creating; return }
   // A new document starts empty, whatever this worker last sent the old one.
   categoriesPushed = ''
+  synced = false
   creating = chrome.offscreen
     .createDocument({
       url: OFFSCREEN_PATH,
       reasons: ['WORKERS' as chrome.offscreen.Reason],
       justification: 'Runs the local classification model; the service worker is terminated on idle.'
     })
+    .then(() => { offscreenReady = true })
     .finally(() => { creating = null })
   await creating
 }
 
-async function getSettings(): Promise<Settings> {
+/**
+ * What the classify path needs, kept in memory: it runs for every batch of
+ * posts on every page, and storage is a round trip each read. Each is
+ * dropped when its storage key changes, from here or from any other page
+ * (storage.onChanged), and where this worker writes it, before reading it
+ * back, as onChanged arrives later. The worker forgets all of it when it
+ * stops, so a stale copy cannot outlive a restart.
+ */
+let settingsCache: Promise<Settings> | null = null
+let feedbackCache: Promise<Feedback> | null = null
+let keyCache: Promise<string> | null = null
+/** Whether the engine has the categories as they stand: no signature is
+ *  worked out on the classify path until something changes. */
+let synced = false
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return
+  if ('settings' in changes) settingsCache = null
+  if ('feedback' in changes) feedbackCache = null
+  if (KEY in changes) keyCache = null
+  if ('settings' in changes || 'feedback' in changes || KEY in changes) synced = false
+})
+
+function getSettings(): Promise<Settings> {
+  settingsCache ??= readSettings().catch((err) => { settingsCache = null; throw err })
+  return settingsCache
+}
+
+async function readSettings(): Promise<Settings> {
   const got = await chrome.storage.local.get('settings')
   const stored = got['settings'] as Partial<Settings> | undefined
   return {
@@ -47,15 +83,28 @@ async function toOffscreen<T>(msg: object): Promise<T | null> {
   try {
     return (await chrome.runtime.sendMessage({ target: 'offscreen', ...msg })) as T
   } catch {
+    // The document is gone (Chrome closed it, or it crashed): the next
+    // message looks again, and makes a new one with the categories.
+    offscreenReady = false
+    synced = false
     return null
   }
 }
 
 let categoriesPushed = ''
 
-async function getFeedback(): Promise<Feedback> {
-  const got = await chrome.storage.local.get('feedback')
-  return (got['feedback'] as Feedback | undefined) ?? {}
+function getFeedback(): Promise<Feedback> {
+  feedbackCache ??= chrome.storage.local.get('feedback')
+    .then((got) => (got['feedback'] as Feedback | undefined) ?? {})
+    .catch((err) => { feedbackCache = null; throw err })
+  return feedbackCache
+}
+
+/** Writes the feedback and keeps the copy in memory in step. */
+async function setFeedback(feedback: Feedback): Promise<void> {
+  feedbackCache = Promise.resolve(feedback)
+  synced = false
+  await chrome.storage.local.set({ feedback })
 }
 
 /** The language-model API key lives under its own storage key, never in
@@ -63,15 +112,18 @@ async function getFeedback(): Promise<Feedback> {
  *  no use for the key. */
 const KEY = 'llmKey'
 
-async function getKey(): Promise<string> {
-  const got = await chrome.storage.local.get(KEY)
-  return (got[KEY] as string | undefined) ?? ''
+function getKey(): Promise<string> {
+  keyCache ??= chrome.storage.local.get(KEY)
+    .then((got) => (got[KEY] as string | undefined) ?? '')
+    .catch((err) => { keyCache = null; throw err })
+  return keyCache
 }
 
 /** The engine judges every post against the reader's categories and those of
  *  any feed mode on for some site; each page keeps the verdicts that apply to
  *  it (src/shared/modes.ts). */
 async function syncCategories(settings: Settings): Promise<void> {
+  if (synced) return
   const active = engineCategories(settings)
   const all = await getFeedback()
   const feedback: Feedback = {}
@@ -79,10 +131,13 @@ async function syncCategories(settings: Settings): Promise<void> {
   const engine = settings.engine ?? DEFAULT_SETTINGS.engine
   const apiKey = engine.backend === 'llm' ? await getKey() : ''
   const sig = JSON.stringify([active.map((c) => [c.id, c.text, c.sensitivity]), feedback, engine, apiKey])
-  if (sig === categoriesPushed) return
+  if (sig === categoriesPushed) { synced = true; return }
   const msg: ToOffscreen = { kind: 'setCategories', categories: active, feedback, engine, ...(apiKey ? { apiKey } : {}) }
   const res = await toOffscreen<{ ok: boolean }>(msg)
-  if (res?.ok) categoriesPushed = sig
+  if (res?.ok) {
+    categoriesPushed = sig
+    synced = true
+  }
 }
 
 async function broadcast(msg: object): Promise<void> {
@@ -214,6 +269,8 @@ chrome.runtime.onMessage.addListener((msg: ToBackground, sender, respond) => {
         return
       case 'setSettings': {
         await chrome.storage.local.set({ settings: msg.settings })
+        settingsCache = null
+        synced = false
         // Read back, so every tab gets fields an older writer left out.
         const settings = await getSettings()
         await syncCategories(settings)
@@ -246,7 +303,7 @@ chrome.runtime.onMessage.addListener((msg: ToBackground, sender, respond) => {
         const list = f[msg.as]
         if (!list.includes(msg.text)) list.push(msg.text)
         if (list.length > KEEP) list.splice(0, list.length - KEEP)
-        await chrome.storage.local.set({ feedback })
+        await setFeedback(feedback)
         await syncCategories(settings)
         await broadcast({ kind: 'rescore' })
         respond({ kind: 'feedback', feedback })
@@ -258,7 +315,7 @@ chrome.runtime.onMessage.addListener((msg: ToBackground, sender, respond) => {
       case 'forget': {
         const feedback = await getFeedback()
         delete feedback[msg.categoryId]
-        await chrome.storage.local.set({ feedback })
+        await setFeedback(feedback)
         await syncCategories(await getSettings())
         await broadcast({ kind: 'rescore' })
         respond({ kind: 'feedback', feedback })
@@ -277,6 +334,8 @@ chrome.runtime.onMessage.addListener((msg: ToBackground, sender, respond) => {
       case 'setKey': {
         if (msg.key.trim()) await chrome.storage.local.set({ [KEY]: msg.key.trim() })
         else await chrome.storage.local.remove(KEY)
+        keyCache = null
+        synced = false
         await syncCategories(await getSettings())
         respond({ kind: 'key', present: !!msg.key.trim() })
         return
@@ -299,13 +358,17 @@ chrome.runtime.onMessage.addListener((msg: ToBackground, sender, respond) => {
         respond({ kind: 'stats', stats: {} })
         return
       case 'classify': {
+        // The hot path: after the first batch, no storage read and no
+        // signature, only the message on to the engine.
         const settings = await getSettings()
         await syncCategories(settings)
-        const res = await toOffscreen<{ ok: boolean; results?: ClassifyResult[] }>({
-          kind: 'classify',
-          posts: msg.posts,
-          ...(msg.platform ? { platform: msg.platform } : {})
-        })
+        const ask = { kind: 'classify', posts: msg.posts, ...(msg.platform ? { platform: msg.platform } : {}) }
+        let res = await toOffscreen<{ ok: boolean; results?: ClassifyResult[] }>(ask)
+        if (!res) {
+          // The engine document went away: once more, with a new one.
+          await syncCategories(settings)
+          res = await toOffscreen<{ ok: boolean; results?: ClassifyResult[] }>(ask)
+        }
         respond({ kind: 'classified', results: res?.results ?? [] })
         return
       }

@@ -39,11 +39,20 @@ export interface EmbedderOptions {
 const POST_CACHE = 3000
 /** Prototypes of topics being typed into the page's filter box. */
 const DRAFT_CACHE = 16
+/** Texts run through the model together. A batch is padded to its longest
+ *  text, and attention costs the square of that, so a long thread in a batch
+ *  of short posts made every one of them as dear as the thread. Texts are
+ *  sorted by length and run in batches this size, with a pause between, so
+ *  messages to the engine document are answered while a big batch runs. */
+const CHUNK = 8
 
 export class Embedder {
   private pipe: FeatureExtractionPipeline | null = null
   private prototypes = new Map<string, Float32Array>()
-  private negatives: Float32Array[] = []
+  /** The mean of the generic negatives' vectors. A post's mean similarity to
+   *  them is its similarity to this (a dot product is linear), so that is
+   *  one dot product per post, not one per negative. */
+  private meanNegative: Float32Array = new Float32Array(0)
   private examples = new Map<string, Examples>()
   private posts = new Map<string, Float32Array>()
   private drafts = new Map<string, Float32Array>()
@@ -55,13 +64,29 @@ export class Embedder {
     if (modelRoot) configureRuntime(modelRoot)
     this.prefix = opts.prefix ?? ''
     this.pipe = await pipeline('feature-extraction', opts.modelId ?? STAGE1_MODEL, { dtype: 'q8' })
-    this.negatives = await this.embedAll([...NEGATIVE_BANK])
+    const negatives = await this.embedAll([...NEGATIVE_BANK])
+    const mean = new Float64Array(negatives[0]?.length ?? 0)
+    for (const n of negatives) for (let i = 0; i < mean.length; i++) mean[i]! += n[i]!
+    this.meanNegative = Float32Array.from(mean, (x) => x / negatives.length)
   }
 
   async embedAll(texts: string[]): Promise<Float32Array[]> {
     if (!this.pipe) throw new Error('Embedder not loaded')
+    if (texts.length <= CHUNK) return this.run(texts)
+    const order = texts.map((_, i) => i).sort((a, b) => texts[a]!.length - texts[b]!.length)
+    const out: Float32Array[] = new Array(texts.length)
+    for (let at = 0; at < order.length; at += CHUNK) {
+      if (at) await new Promise((r) => setTimeout(r, 0))
+      const ids = order.slice(at, at + CHUNK)
+      const vecs = await this.run(ids.map((i) => texts[i]!))
+      ids.forEach((i, j) => { out[i] = vecs[j]! })
+    }
+    return out
+  }
+
+  private async run(texts: string[]): Promise<Float32Array[]> {
     const input = this.prefix ? texts.map((t) => this.prefix + t) : texts
-    const out = await this.pipe(input, { pooling: 'mean', normalize: true })
+    const out = await this.pipe!(input, { pooling: 'mean', normalize: true })
     const dims = out.dims as number[]
     const rows = dims[0] ?? 1
     const dim = dims[dims.length - 1]!
@@ -119,7 +144,7 @@ export class Embedder {
    *  to match the platform, which made the margin mean different things on a
    *  headline and on a video comment. */
   private negativeOf(post: Float32Array): number {
-    return this.negatives.reduce((sum, n) => sum + cosine(post, n), 0) / this.negatives.length
+    return cosine(post, this.meanNegative)
   }
 
   async score(texts: string[]): Promise<Stage1Score[][]> {

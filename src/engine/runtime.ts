@@ -21,6 +21,13 @@ export function configureRuntime(modelRoot: string): void {
   const wasm = env.backends.onnx.wasm
   if (wasm) {
     wasm.wasmPaths = modelRoot.replace(/models\/$/, 'ort/')
+    // Threads need SharedArrayBuffer, so crossOriginIsolated, which an
+    // extension page only gets with cross_origin_embedder_policy and
+    // cross_origin_opener_policy in the manifest. Without them ORT falls back
+    // to one thread anyway after a failed probe; asking for one skips it.
+    // gte-small q8 embeds a batch of 8 in tens of ms on one thread, so the
+    // gain would not repay the isolation's breakage risk. WebGPU is left off
+    // for the same reason: Brave disables it by default.
     wasm.numThreads = 1
   }
 }

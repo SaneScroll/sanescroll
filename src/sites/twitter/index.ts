@@ -1,4 +1,7 @@
-import { ownAll, ownText, leafTexts, linkDomain, normalise, hrefKey } from '../kit/index.js'
+import { ownText, leafTexts, linkDomain, normalise, hrefKey } from '../kit/index.js'
+// Not re-exported by the kit's index: only an extractor that walks a post
+// itself needs them.
+import { selfHidden, OURS } from '../kit/text.js'
 import type { Site, PostFields } from '../kit/index.js'
 import { present } from './presenter.js'
 
@@ -62,16 +65,17 @@ function posts(root: ParentNode): Element[] {
 
 function extract(post: Element): PostFields {
   const out: PostFields = { kind: 'post' }
-  const handle = handleOf(post)
+  const own = scan(post)
+  const handle = handleOf(own)
   if (handle) {
     out.handle = handle
-    const author = authorOf(post, handle)
+    const author = authorOf(own, handle)
     if (author) out.author = author
   }
-  const quoted = quotedText(post)
+  const quoted = quotedText(own)
   if (quoted) out.quotedText = quoted
-  Object.assign(out, card(post))
-  const alt = ownAll(post, 'img[alt]', NESTED)
+  Object.assign(out, card(own))
+  const alt = own.imgs
     .map((img) => normalise(img.getAttribute('alt') ?? ''))
     // Emoji are images with the emoji as alt; a description has words.
     .filter((a) => /\p{L}{2}/u.test(a) && !a.startsWith('@') && !STOCK_ALT.test(a))
@@ -79,24 +83,101 @@ function extract(post: Element): PostFields {
   const context = socialContext(post)
   if (context && /\b(?:reposted|retweeted)\b/i.test(context.textContent ?? '')) out.isRepost = true
   else if (context?.querySelector('[data-icon*="repost" i], [data-icon*="retweet" i]')) out.isRepost = true
-  if (isAd(post)) out.isPromoted = true
-  if (ownAll(post, 'div, span', NESTED).some((el) => el.childElementCount < 3 && !el.closest(IN_BODY) && /^Replying to\b/.test(el.textContent?.trim() ?? ''))) {
-    out.kind = 'comment'
-  }
+  if (own.ad) out.isPromoted = true
+  if (own.replying) out.kind = 'comment'
   return out
+}
+
+/** What extract reads off a post, gathered in one walk of its elements. */
+interface Own {
+  /** `img[alt]`, in page order. */
+  imgs: Element[]
+  /** Spans outside the body, in page order, and whether each sits in the
+   *  `User-Name` header. */
+  spans: { el: Element; header: boolean }[]
+  header: boolean
+  anchors: Element[]
+  /** Card links: inside `card.wrapper`, or to `t.co`; never in the body. */
+  cards: Element[]
+  /** Quoted posts, the outermost ones only. */
+  frames: Element[]
+  ad: boolean
+  replying: boolean
+}
+
+/** Anything the walk does more than descend through. Most of a tweet is
+ *  React Native Web's wrapper divs, which match none of it, so one native
+ *  `matches` per element settles them. */
+const NOTABLE = `${NESTED}, ${IN_BODY}, [data-testid="User-Name"], [data-testid="card.wrapper"], img[alt], span, a[href], div`
+
+/**
+ * The post's own elements, once: not those of a post it quotes (NESTED),
+ * and not those the page has hidden. This used to be eight `querySelectorAll`
+ * scans with a `getComputedStyle` per element found, `div, span` among them:
+ * every wrapper in the tweet, three times over. Text is read only where a
+ * test needs it, and "Replying to" only when the post says it at all.
+ */
+function scan(post: Element): Own {
+  const own: Own = { imgs: [], spans: [], header: false, anchors: [], cards: [], frames: [], ad: false, replying: false }
+  const replies = (post.textContent ?? '').includes('Replying to')
+  const walk = (el: Element, body: boolean, header: boolean, wrapper: boolean, ours: boolean): void => {
+    for (let c = el.firstElementChild; c; c = c.nextElementSibling) {
+      let inBody = body, inHeader = header, inWrapper = wrapper, inOurs = ours
+      if (c.matches(NOTABLE)) {
+        if (c.matches(NESTED)) {
+          if (ours || !selfHidden(c)) own.frames.push(c)
+          continue
+        }
+        if (!ours) {
+          if (c.matches(OURS)) inOurs = true
+          else if (selfHidden(c)) continue
+        }
+        if (!inBody && c.matches(IN_BODY)) inBody = true
+        const tag = c.tagName
+        if (tag === 'IMG') {
+          if (c.hasAttribute('alt')) own.imgs.push(c)
+        } else if (tag === 'A') {
+          if (c.hasAttribute('href')) {
+            own.anchors.push(c)
+            if (!inBody && (wrapper || (c.getAttribute('href') ?? '').startsWith('https://t.co/'))) own.cards.push(c)
+          }
+        } else if (c.getAttribute('data-testid') === 'User-Name') {
+          own.header = inHeader = true
+        } else if (c.getAttribute('data-testid') === 'card.wrapper') {
+          inWrapper = true
+        }
+        if (!inBody && (tag === 'SPAN' || tag === 'DIV')) {
+          if (tag === 'SPAN') {
+            own.spans.push({ el: c, header: inHeader })
+            if (!own.ad && !c.childElementCount) {
+              const t = c.textContent?.trim()
+              if (t === 'Ad' || t === 'Promoted') own.ad = true
+            }
+          }
+          if (replies && !own.replying && c.childElementCount < 3 && /^Replying to\b/.test(c.textContent?.trim() ?? '')) own.replying = true
+        }
+      } else if (!ours) {
+        if (c.matches(OURS)) inOurs = true
+        else if (selfHidden(c)) continue
+      }
+      if (c.firstElementChild) walk(c, inBody, inHeader, inWrapper, inOurs)
+    }
+  }
+  // Inside our own hiding nothing counts as hidden; see isHidden in the kit.
+  const ours = !!post.closest(OURS)
+  if (ours || !selfHidden(post)) walk(post, !!post.closest(IN_BODY), false, false, ours)
+  return own
 }
 
 /** The avatar's alt is the handle in the new client; the old one puts it in
  *  `User-Name`. Either way it is the first `@name` above the body. */
-function handleOf(post: Element): string | null {
-  for (const img of ownAll(post, 'img[alt^="@"]', NESTED)) {
+function handleOf(own: Own): string | null {
+  for (const img of own.imgs) {
     const m = /^@(\w{1,15})$/.exec(img.getAttribute('alt') ?? '')
     if (m) return m[1]!
   }
-  const header = ownAll(post, '[data-testid="User-Name"]', NESTED)[0]
-  const scope = header ?? post
-  for (const el of ownAll(scope, 'span', NESTED)) {
-    if (el.closest(IN_BODY)) continue
+  for (const { el, header } of own.spans) {
+    if (own.header && !header) continue
     const m = /^@(\w{1,15})$/.exec(el.textContent?.trim() ?? '')
     if (m) return m[1]!
   }
@@ -105,9 +186,9 @@ function handleOf(post: Element): string | null {
 
 /** The display name: the text of the first link to the author's profile that
  *  is not the avatar or the handle itself. */
-function authorOf(post: Element, handle: string): string | null {
+function authorOf(own: Own, handle: string): string | null {
   const want = `/${handle.toLowerCase()}`
-  for (const a of ownAll(post, 'a[href]', NESTED)) {
+  for (const a of own.anchors) {
     if (a.getAttribute('href')?.toLowerCase() !== want) continue
     const t = normalise(a.textContent ?? '')
     if (t && !t.startsWith('@')) return t
@@ -115,10 +196,9 @@ function authorOf(post: Element, handle: string): string | null {
   return null
 }
 
-function quotedText(post: Element): string {
+function quotedText(own: Own): string {
   const parts: string[] = []
-  for (const frame of post.querySelectorAll(NESTED)) {
-    if (frame === post || !post.contains(frame) || frame.parentElement?.closest(NESTED) !== post.parentElement?.closest(NESTED)) continue
+  for (const frame of own.frames) {
     const t = ownText(frame, BODY)
     if (t) parts.push(t)
   }
@@ -129,9 +209,8 @@ function quotedText(post: Element): string {
  *  image, with the title over it and "From example.com" under it, or the
  *  domain, title and description in a column beside it. The old client wraps
  *  the same lines in `card.wrapper`. */
-function card(post: Element): PostFields {
-  const links = ownAll(post, '[data-testid="card.wrapper"] a[href], a[href^="https://t.co/"]', NESTED)
-    .filter((a) => !a.closest(IN_BODY))
+function card(own: Own): PostFields {
+  const links = own.cards
   if (!links.length) return {}
   const lines = [...new Set(links.flatMap(leafTexts))]
   const out: PostFields = {}
@@ -160,13 +239,4 @@ function socialContext(post: Element): Element | null {
   if (old) return old
   const first = post.firstElementChild
   return first && !first.querySelector('[data-post-avatar], img[alt^="@"]') ? first : null
-}
-
-/** X labels a promoted post "Ad" (once "Promoted") in its header row. */
-function isAd(post: Element): boolean {
-  return ownAll(post, 'span', NESTED).some((el) => {
-    if (el.childElementCount || el.closest(IN_BODY)) return false
-    const t = el.textContent?.trim()
-    return t === 'Ad' || t === 'Promoted'
-  })
 }

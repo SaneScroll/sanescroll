@@ -21,18 +21,36 @@ export function visibleText(node: Element, selectors: string[]): string {
 /** Virtualised feeds keep recycled posts in the DOM but visually suppressed;
  *  classifying them wastes inference and caches a verdict under a stale key.
  *  Our own hiding is excluded: hide-first runs before extraction, so
- *  counting it here would empty every post we were about to judge. */
-function isHidden(el: Element): boolean {
-  const view = el.ownerDocument.defaultView
-  if (!view) return false
+ *  counting it here would empty every post we were about to judge.
+ *
+ *  Read from attributes, never from computed style: extraction runs for every
+ *  post that scrolls in, right after hide-first has written to the page, and
+ *  a getComputedStyle there forces a style recalc per element (hundreds per
+ *  tweet on X). What feeds hide recycled nodes with is the `hidden` attribute
+ *  or an inline style, both of which a selector sees. */
+export function isHidden(el: Element): boolean {
   if (el.closest(OURS)) return false
-  const s = view.getComputedStyle(el as HTMLElement)
-  return s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0'
+  if (el.closest(HIDDEN)) return true
+  return hiddenStyle(el)
+}
+
+/** Hidden by the element's own attributes, not by an ancestor's. */
+export function selfHidden(el: Element): boolean {
+  return el.hasAttribute('hidden') || hiddenStyle(el)
+}
+
+const HIDDEN = '[hidden], [style*="display: none"], [style*="display:none"], [style*="visibility: hidden"], [style*="visibility:hidden"]'
+const OPACITY_0 = /(?:^|;)\s*opacity\s*:\s*0(?:\.0*)?\s*(?:;|$|!)/
+
+function hiddenStyle(el: Element): boolean {
+  const style = el.getAttribute('style')
+  if (!style) return false
+  return /display\s*:\s*none|visibility\s*:\s*hidden/.test(style) || OPACITY_0.test(style)
 }
 
 /** The content script marks every post it is holding back or hiding, whatever
  *  the site draws, so no site has to register its own classes here. */
-const OURS = '[data-sanescroll-pending], [data-sanescroll-hidden], .sanescroll-gone'
+export const OURS = '[data-sanescroll-pending], [data-sanescroll-hidden], .sanescroll-gone'
 
 /** Collapse whitespace and cap length: feeds contain long posts and the
  *  models we run truncate anyway, so pay tokenisation cost only for what counts. */
@@ -40,15 +58,29 @@ export function normalise(s: string): string {
   return s.replace(/\s+/g, ' ').trim().slice(0, 1000)
 }
 
-/** First href on the node matching a pattern, as a stable post identity. */
+/** First href on the node matching a pattern, as a stable post identity.
+ *  The anchor found is remembered per node, so a post the content script
+ *  re-keys every frame costs a lookup, not a scan of its links, until the
+ *  page recycles the node or rewrites the link. */
 export function hrefKey(node: Element, re: RegExp): string | null {
+  const seen = anchors.get(node)
+  if (seen && seen.re === re && seen.a.isConnected && node.contains(seen.a)) {
+    const m = re.exec(seen.a.getAttribute('href') ?? '')
+    if (m) return m[0]
+  }
   for (const a of node.querySelectorAll('a[href]')) {
     const href = a.getAttribute('href') ?? ''
     const m = re.exec(href)
-    if (m) return m[0]
+    if (m) {
+      anchors.set(node, { a, re })
+      return m[0]
+    }
   }
+  anchors.delete(node)
   return null
 }
+
+const anchors = new WeakMap<Element, { a: Element; re: RegExp }>()
 
 /** Elements under `node` matching `selector`, leaving out any that sit inside
  *  a nested post: a quoted tweet, a crossposted card, a reply preview. A
