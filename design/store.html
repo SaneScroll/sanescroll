@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CleanScroll store assets</title>
+<!--
+  Every store image and the README hero, drawn in HTML and CSS. Each frame is
+  a <section data-frame="name" data-size="WxH">; design/render.mjs shows one
+  at a time and saves design/out/<name>.png. Open this file in a browser to
+  see them all. The feeds are drawn here, not captured, so no real account
+  appears in them.
+-->
+<style>
+:root {
+  --teal-1: #2DD4BF; --teal-2: #0F766E; --ink: #0B1215; --paper: #F7F8F7;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: #222; font-family: var(--sans); padding: 40px; display: grid; gap: 40px; justify-content: center; }
+body.one { padding: 0; background: transparent; display: block; }
+body.one section:not(.on) { display: none; }
+
+section { position: relative; overflow: hidden; color: var(--ink); background: var(--paper); }
+section::after { /* soft brand light behind everything */
+  content: ''; position: absolute; inset: -30% -10% auto auto; width: 70%; height: 120%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--teal-1) 22%, transparent), transparent);
+  pointer-events: none; z-index: 0;
+}
+section > * { position: relative; z-index: 1; }
+section.dark { background: #0A0F11; color: #EAF2F1; }
+section.dark::after { background: radial-gradient(closest-side, color-mix(in srgb, var(--teal-1) 18%, transparent), transparent); }
+
+/* ------------------------------------------------------------ brand */
+.mark { width: 1em; height: 1em; display: inline-block; vertical-align: -0.14em; }
+.lockup { display: inline-flex; align-items: center; gap: 0.38em; font-weight: 700; letter-spacing: -0.02em; }
+.lockup .mark { width: 1.2em; height: 1.2em; }
+
+/* ------------------------------------------------------------ store layout */
+.shot { display: grid; grid-template-columns: 430px 1fr; gap: 56px; align-items: center; padding: 0 72px; height: 100%; }
+.copy .eyebrow { font-size: 15px; font-weight: 600; letter-spacing: .02em; color: var(--teal-2); display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+.dark .copy .eyebrow { color: var(--teal-1); }
+.copy h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.035em; font-weight: 750; }
+.copy p { margin-top: 18px; font-size: 19px; line-height: 1.5; color: #4A5560; }
+.dark .copy p { color: #9FB0B4; }
+.copy ul { list-style: none; padding: 0; margin-top: 22px; display: grid; gap: 10px; font-size: 16px; color: #33404A; }
+.dark .copy ul { color: #B7C5C8; }
+.copy li::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--teal-1); margin-right: 12px; vertical-align: 2px; }
+
+.stage { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; }
+.window { border-radius: 16px; box-shadow: 0 30px 80px rgba(8, 20, 24, .18), 0 2px 8px rgba(8, 20, 24, .08); overflow: hidden; }
+.dark .window { box-shadow: 0 30px 90px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255,255,255,.06); }
+
+/* ------------------------------------------------------------ X */
+.x { width: 600px; background: #fff; color: #0F1419; font: 15px/20px -apple-system, "Segoe UI", Roboto, sans-serif; }
+.x.dim { background: #15202B; color: #F7F9F9; }
+.x .bar { padding: 14px 16px; font-weight: 800; font-size: 20px; border-bottom: 1px solid #EFF3F4; display: flex; gap: 24px; }
+.x.dim .bar { border-color: #38444D; }
+.x .bar span { font-weight: 500; font-size: 15px; color: #536471; align-self: center; }
+.x .bar span.on { color: inherit; font-weight: 700; box-shadow: inset 0 -4px 0 #1D9BF0; padding-bottom: 10px; margin-bottom: -15px; }
+.x .tw { display: flex; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #EFF3F4; }
+.x.dim .tw { border-color: #38444D; }
+.x .av { width: 40px; height: 40px; border-radius: 50%; flex: none; }
+.x .who b { font-weight: 700; } .x .who span { color: #536471; }
+.x.dim .who span { color: #8B98A5; }
+.x .acts { display: flex; justify-content: space-between; max-width: 420px; margin-top: 12px; color: #536471; font-size: 13px; }
+.x .media { margin-top: 12px; height: 150px; border-radius: 16px; border: 1px solid #CFD9DE; background: linear-gradient(135deg, #C9E6F5, #F1D8C7); }
+.x .pill { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 12px; background: #F7F9F9; border: 1px solid #EFF3F4; color: #536471; }
+.x.dim .pill { background: #1E2732; border-color: #38444D; color: #8B98A5; }
+.x .pill b { color: #0F1419; font-weight: 700; } .x.dim .pill b { color: #F7F9F9; }
+
+/* ------------------------------------------------------------ Reddit */
+.rd { width: 560px; background: #fff; color: #1A1A1B; font: 14px/20px -apple-system, "Segoe UI", sans-serif; padding: 6px 0; }
+.rd .p { padding: 12px 18px; border-bottom: 1px solid #EDEFF1; }
+.rd .meta { font-size: 12px; color: #576F76; display: flex; gap: 6px; align-items: center; }
+.rd .meta i { width: 20px; height: 20px; border-radius: 50%; background: #FF4500; display: inline-block; }
+.rd .meta b { color: #1A1A1B; }
+.rd h3 { font-size: 18px; line-height: 24px; margin-top: 6px; }
+.rd .chips { display: flex; gap: 8px; margin-top: 10px; } .rd .chips span { background: #EAEDEF; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; }
+.rd .hid { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid #EDEFF1; color: #576F76; }
+.rd .hid b { color: #1A1A1B; font-weight: 600; }
+.rd .btn { background: #EAEDEF; border-radius: 999px; padding: 7px 14px; font-weight: 600; color: #1A1A1B; font-size: 13px; }
+
+/* ------------------------------------------------------------ YouTube */
+.yt { width: 560px; background: #0F0F0F; color: #F1F1F1; font: 14px/20px Roboto, -apple-system, sans-serif; padding: 18px 20px; }
+.yt .c { display: flex; gap: 14px; padding: 10px 0; }
+.yt .c i { width: 40px; height: 40px; border-radius: 50%; background: #333; flex: none; }
+.yt .h { font-size: 13px; font-weight: 500; } .yt .h span { color: #AAA; font-weight: 400; margin-left: 6px; }
+.yt .f { color: #AAA; font-size: 12px; margin-top: 2px; } .yt .f b { color: #F1F1F1; font-weight: 500; margin-left: 10px; font-size: 13px; }
+.yt .row { display: flex; gap: 16px; color: #AAA; font-size: 12px; margin-top: 8px; }
+
+/* ------------------------------------------------------------ HN */
+.hn { width: 560px; background: #F6F6EF; font: 13px/18px Verdana, Geneva, sans-serif; color: #000; padding-bottom: 10px; }
+.hn .top { background: #FF6600; padding: 4px 8px; font-weight: 700; display: flex; gap: 10px; }
+.hn .top span { font-weight: 400; }
+.hn .top .cs { margin-left: auto; font-weight: 400; display: flex; align-items: center; gap: 4px; }
+.hn .s { display: grid; grid-template-columns: 26px 1fr; padding: 6px 8px 2px; }
+.hn .r { color: #828282; text-align: right; padding-right: 6px; }
+.hn .sub { color: #828282; font-size: 10.5px; }
+.hn .dom { color: #828282; font-size: 11px; }
+.hn u { color: #828282; }
+
+/* ------------------------------------------------------------ Bluesky */
+.bs { width: 560px; background: #fff; color: #0B0F14; font: 15px/21px -apple-system, Inter, sans-serif; }
+.bs .p { display: flex; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #E4E8ED; }
+.bs .p i { width: 42px; height: 42px; border-radius: 50%; background: #DCE4EE; flex: none; }
+.bs .h span { color: #6F7E8F; }
+.bs .card { margin-top: 8px; padding: 12px 14px; border-radius: 10px; background: #F3F6F9; display: flex; align-items: center; justify-content: space-between; color: #42576C; font-weight: 600; }
+.bs .card span { display: flex; gap: 8px; align-items: center; }
+
+/* ------------------------------------------------------------ popover */
+.pop { width: 352px; border-radius: 16px; background: #fff; color: #0F1419; font: 14px/20px -apple-system, "Segoe UI", sans-serif; box-shadow: 0 0 0 1px rgba(15, 20, 25, .08), 0 24px 60px rgba(15, 20, 25, .2); overflow: hidden; }
+.pop header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; font-weight: 700; }
+.pop header small { color: #536471; font-weight: 500; margin-left: 8px; }
+.pop .sec { padding: 10px 16px; border-top: 1px solid #EFF3F4; }
+.pop .modes { display: flex; gap: 6px; flex-wrap: wrap; }
+.pop .modes span { padding: 5px 11px; border-radius: 999px; border: 1px solid #CFD9DE; font-size: 13px; font-weight: 600; }
+.pop .modes span.on { background: #0F1419; color: #fff; border-color: #0F1419; }
+.pop .label { font-size: 13px; color: #536471; font-weight: 600; margin-bottom: 6px; }
+.pop .q { display: flex; gap: 8px; }
+.pop .q span { flex: 1; border: 1.5px solid #1D9BF0; border-radius: 8px; padding: 7px 10px; }
+.pop .q b { background: #0F1419; color: #fff; border-radius: 999px; padding: 7px 16px; }
+.pop .hit { margin-top: 8px; color: var(--teal-2); font-size: 13px; font-weight: 600; }
+.pop li { list-style: none; display: flex; justify-content: space-between; padding: 5px 0; }
+.pop ul { padding: 0; }
+.pop li span { color: #536471; font-size: 13px; }
+.pop footer { padding: 10px 16px 14px; border-top: 1px solid #EFF3F4; display: flex; justify-content: space-between; font-size: 13px; color: #536471; }
+.pop footer .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #22C55E; margin-right: 6px; vertical-align: 1px; }
+
+/* ------------------------------------------------------------ hero / tiles */
+.center { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.tag { font-size: 20px; color: #4A5560; margin-top: 10px; }
+.dark .tag { color: #9FB0B4; }
+.chipset { display: flex; gap: 10px; margin-top: 26px; flex-wrap: wrap; justify-content: center; }
+.chipset span { padding: 7px 14px; border-radius: 999px; background: #fff; box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 0 0 1px rgba(11, 18, 21, .08); font-size: 15px; font-weight: 600; color: #33404A; }
+.dark .chipset span { background: rgba(255,255,255,.06); box-shadow: 0 0 0 1px rgba(255,255,255,.1); color: #CFE0E2; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-content: center; align-items: start; }
+.grid > .window { width: auto; }
+.x .tw.hl { background: color-mix(in srgb, var(--teal-1) 12%, #fff); box-shadow: inset 3px 0 0 var(--teal-1); }
+.tilt { transform: perspective(1600px) rotateY(-9deg) rotateX(3deg); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0F766E"/></linearGradient>
+    <symbol id="logo" viewBox="0 0 128 128">
+      <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#g)"/>
+      <rect x="28" y="30" width="72" height="16" rx="8" fill="#fff"/>
+      <rect x="28" y="56" width="40" height="16" rx="8" fill="#fff" fill-opacity=".45"/>
+      <rect x="28" y="82" width="72" height="16" rx="8" fill="#fff"/>
+    </symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.5 4.8-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  </defs>
+</svg>
+
+<!-- ======================================================== 1. Keep the people -->
+<section data-frame="screenshot-1-people" data-size="1280x800">
+  <div class="shot">
+    <div class="copy">
+      <div class="eyebrow"><svg class="mark"><use href="#logo"/></svg> CleanScroll</div>
+      <h1>Hide the topic. Keep the people.</h1>
+      <p>Tell CleanScroll what you’d rather not see. Posts about it fold away, and you still see who posted each one.</p>
+      <ul><li>Show any post with one click</li><li>“Not about football” teaches it</li><li>Works in Light, Dim and Lights Out</li></ul>
+    </div>
+    <div class="stage">
+      <div class="window x tilt">
+        <div class="bar">Home <span class="on">For you</span><span>Following</span></div>
+        <div class="tw"><i class="av" style="background:#A5D8C9"></i><div style="flex:1">
+          <div class="who"><b>Nadia Builds</b> <span>@nadia_builds · 2h</span></div>
+          <div>Shipped the offline mode today. Nine months, three rewrites, one very patient beta group. Thank you all.</div>
+          <div class="media"></div>
+          <div class="acts"><span>48</span><span>212</span><span>3.1K</span><span>92K</span></div></div></div>
+        <div class="tw"><i class="av" style="background:#F2C27B"></i><div style="flex:1">
+          <div class="who"><b>Matchday Live</b> <span>@matchdaylive · 34m</span></div>
+          <div class="pill"><span>Filtered · <b>football</b></span><b>Show</b></div></div></div>
+        <div class="tw"><i class="av" style="background:#C8B6F2"></i><div style="flex:1">
+          <div class="who"><b>Ana Ruiz</b> <span>@anaruiz · 1h</span></div>
+          <div>The best code review comment I ever got was just “why?”. Changed how I write everything.</div>
+          <div class="acts"><span>12</span><span>40</span><span>880</span><span>14K</span></div></div></div>
+        <div class="tw"><i class="av" style="background:#9CC3F0"></i><div style="flex:1">
+          <div class="who"><b>Crypto Signals</b> <span>@moon_signals · 5m</span></div>
+          <div class="pill"><span>Filtered · <b>crypto hype</b></span><b>Show</b></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== 2. Native everywhere -->
+<section data-frame="screenshot-2-native" data-size="1280x800">
+  <div class="shot" style="grid-template-columns: 340px 1fr; gap: 40px; padding: 0 56px 0 72px">
+    <div class="copy">
+      <div class="eyebrow"><svg class="mark"><use href="#logo"/></svg> Every site you scroll</div>
+      <h1>Looks like the site built it.</h1>
+      <p>Each site gets CleanScroll in its own type, colours and controls. You always see where a post came from: the subreddit, the channel, the domain.</p>
+    </div>
+    <div class="stage grid">
+      <div class="window rd">
+        <div class="p"><div class="meta"><i></i><b>r/rust</b> · 3 hr. ago</div><h3>Anyone else find the new docs harder to search?</h3><div class="chips"><span>↑ 412</span><span>188 comments</span></div></div>
+        <div class="hid"><span><b>r/soccer · u/matchbot</b> · Filtered · football</span><span class="btn">Show</span></div>
+        <div class="p"><div class="meta"><i style="background:#46D160"></i><b>r/cooking</b> · 5 hr. ago</div><h3>What’s a dish you make that everyone asks for?</h3></div>
+      </div>
+      <div class="window yt">
+        <div class="c"><i></i><div><div class="h">@markdownsouth<span>3 days ago</span></div><div>The bit at 14:20 where you show the profiler output is worth the whole video.</div><div class="row"><span>👍 1.4K</span><span>Reply</span></div></div></div>
+        <div class="c"><i></i><div><div class="h">@endlineted<span>1 day ago</span></div><div class="f">Filtered · spoilers<b>Show</b></div></div></div>
+        <div class="c"><i></i><div><div class="h">@nadia.builds<span>6 hours ago</span></div><div>Came back to this after a year and it still holds up.</div></div></div>
+      </div>
+      <div class="window hn">
+        <div class="top">Hacker News <span>new</span><span>past</span><span>comments</span><span class="cs"><svg class="mark" style="width:12px;height:12px"><use href="#logo"/></svg>CleanScroll</span></div>
+        <div class="s"><span class="r">1.</span><div>A borrow checker that explains itself <span class="dom">(smallcult.dev)</span><div class="sub">412 points by pcwalton 3 hours ago | 188 comments</div></div></div>
+        <div class="s"><span class="r">2.</span><div class="sub" style="font-size:11px;padding:3px 0">(theblizzard.co.uk) · filtered: football · <u>show</u></div></div>
+        <div class="s"><span class="r">3.</span><div>I deleted my nine year old side project <span class="dom">(nadia.build)</span><div class="sub">2901 points by nadiab 8 hours ago | 340 comments</div></div></div>
+      </div>
+      <div class="window bs">
+        <div class="p"><i></i><div><div class="h"><b>Maps &amp; Marginalia</b> <span>@marginalia.bsky.social · 1h</span></div><div>Found a 1740 estate map where the surveyor drew a small dog in the corner.</div></div></div>
+        <div class="p"><i></i><div style="flex:1"><div class="h"><b>Kick Off</b> <span>@kickoff.bsky.social · 22m</span></div><div class="card"><span><svg class="mark" style="width:18px;height:18px"><use href="#eye"/></svg>Filtered · football</span><span style="color:#0B0F14">Show</span></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== 3. Write a filter -->
+<section data-frame="screenshot-3-filter" data-size="1280x800">
+  <div class="shot">
+    <div class="copy">
+      <div class="eyebrow"><svg class="mark"><use href="#logo"/></svg> Live preview</div>
+      <h1>Write a filter. Watch the page.</h1>
+      <p>Type a topic in plain words and see what it would hide before you add it. Exact rules like <b>@handle</b>, <b>r/sub</b> and <b>site:example.com</b> need no AI at all.</p>
+      <ul><li>Feed modes: focus, calm, spoilers, pause</li><li>Collapse, blur, dim or remove</li><li>Teach it from any post’s menu</li></ul>
+    </div>
+    <div class="stage">
+      <div class="window x" style="position:absolute; left:20px; top:110px; width:520px; opacity:.9">
+        <div class="tw"><i class="av" style="background:#A5D8C9"></i><div style="flex:1"><div class="who"><b>Nadia Builds</b> <span>@nadia_builds · 2h</span></div><div>Shipped the offline mode today. Nine months, three rewrites.</div></div></div>
+        <div class="tw hl"><i class="av" style="background:#E8A0A0"></i><div style="flex:1"><div class="who"><b>Poll Watch</b> <span>@pollwatch · 12m</span></div><div>Hot take: the debate last night settled nothing and here is why, a thread 🧵</div></div></div>
+        <div class="tw"><i class="av" style="background:#C8B6F2"></i><div style="flex:1"><div class="who"><b>Ana Ruiz</b> <span>@anaruiz · 1h</span></div><div>The best code review comment I ever got was just “why?”.</div></div></div>
+        <div class="tw hl" style="border:0"><i class="av" style="background:#F2C27B"></i><div style="flex:1"><div class="who"><b>Ballot Box</b> <span>@ballotbox · 40m</span></div><div>Ranking every candidate’s worst week, from bad to catastrophic.</div></div></div>
+      </div>
+      <div class="pop" style="position:absolute; right:0; top:170px">
+        <header><span class="lockup"><svg class="mark"><use href="#logo"/></svg>CleanScroll<small>X</small></span><span style="color:#536471">✕</span></header>
+        <div class="sec"><div class="modes"><span class="on">Default</span><span>Focus</span><span>Calm</span><span>Spoilers</span><span>Pause</span></div></div>
+        <div class="sec">
+          <div class="label">Hide posts about</div>
+          <div class="q"><span>election takes</span><b>Add</b></div>
+          <div class="hit">Would hide 6 of the 41 posts here.</div>
+        </div>
+        <div class="sec"><div class="label">Your filters</div>
+          <ul><li>football<span>4 here</span></li><li>crypto hype<span>2 here</span></li><li>@moon_signals<span>exact</span></li></ul></div>
+        <footer><span><i class="dot"></i>Judged on this device</span><span style="color:#1D9BF0">All settings</span></footer>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== 4. Private -->
+<section data-frame="screenshot-4-private" data-size="1280x800" class="dark">
+  <div class="center">
+    <svg style="width:104px;height:104px"><use href="#logo"/></svg>
+    <h1 style="font-size:56px; letter-spacing:-0.04em; margin-top:30px; font-weight:750">Your feed never leaves your computer.</h1>
+    <p class="tag" style="max-width:720px; line-height:1.5">A small open-source model runs inside the extension and judges each post on your machine. There’s no account, no server and no tracking. If you want a bigger model, you can bring your own OpenRouter key.</p>
+    <div class="chipset"><span>Local by default</span><span>Open source</span><span>No account</span><span>Ollama &amp; LM Studio</span><span>Optional OpenRouter</span></div>
+  </div>
+</section>
+
+<!-- ======================================================== small promo tile -->
+<section data-frame="promo-small" data-size="440x280">
+  <div class="center">
+    <svg style="width:72px;height:72px"><use href="#logo"/></svg>
+    <div style="font-size:34px; font-weight:750; letter-spacing:-0.035em; margin-top:16px">CleanScroll</div>
+    <div style="font-size:15px; color:#4A5560; margin-top:6px">Local AI feed filter for every site you scroll</div>
+  </div>
+</section>
+
+<!-- ======================================================== marquee promo tile -->
+<section data-frame="promo-marquee" data-size="1400x560">
+  <div class="shot" style="grid-template-columns: 560px 1fr; padding: 0 80px">
+    <div class="copy">
+      <div class="lockup" style="font-size:44px"><svg class="mark"><use href="#logo"/></svg>CleanScroll</div>
+      <p style="font-size:22px">Local AI feed filter for every site you scroll. Hide topics, keep the people.</p>
+    </div>
+    <div class="stage">
+      <div class="window x tilt" style="width:560px">
+        <div class="tw"><i class="av" style="background:#F2C27B"></i><div style="flex:1"><div class="who"><b>Matchday Live</b> <span>@matchdaylive · 34m</span></div><div class="pill"><span>Filtered · <b>football</b></span><b>Show</b></div></div></div>
+        <div class="tw"><i class="av" style="background:#A5D8C9"></i><div style="flex:1"><div class="who"><b>Nadia Builds</b> <span>@nadia_builds · 2h</span></div><div>Shipped the offline mode today. Nine months, three rewrites, one very patient beta group.</div></div></div>
+        <div class="tw" style="border:0"><i class="av" style="background:#9CC3F0"></i><div style="flex:1"><div class="who"><b>Crypto Signals</b> <span>@moon_signals · 5m</span></div><div class="pill"><span>Filtered · <b>crypto hype</b></span><b>Show</b></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== README hero -->
+<section data-frame="hero" data-size="1600x720" class="dark">
+  <div class="shot" style="grid-template-columns: 600px 1fr; padding: 0 90px">
+    <div class="copy">
+      <div class="lockup" style="font-size:52px"><svg class="mark"><use href="#logo"/></svg>CleanScroll</div>
+      <p style="font-size:23px">Local AI feed filter for every site you scroll. Hide what you don’t want to read, and still see who posted it.</p>
+      <div class="chipset" style="justify-content:flex-start"><span>X</span><span>Reddit</span><span>YouTube</span><span>Bluesky</span><span>Mastodon</span><span>Hacker News</span></div>
+    </div>
+    <div class="stage">
+      <div class="window x dim tilt" style="width:600px">
+        <div class="bar">Home <span class="on">For you</span><span>Following</span></div>
+        <div class="tw"><i class="av" style="background:#A5D8C9"></i><div style="flex:1"><div class="who"><b>Nadia Builds</b> <span>@nadia_builds · 2h</span></div><div>Shipped the offline mode today. Nine months, three rewrites, one very patient beta group. Thank you all.</div><div class="acts"><span>48</span><span>212</span><span>3.1K</span><span>92K</span></div></div></div>
+        <div class="tw"><i class="av" style="background:#F2C27B"></i><div style="flex:1"><div class="who"><b>Matchday Live</b> <span>@matchdaylive · 34m</span></div><div class="pill"><span>Filtered · <b>football</b></span><b>Show</b></div></div></div>
+        <div class="tw" style="border:0"><i class="av" style="background:#C8B6F2"></i><div style="flex:1"><div class="who"><b>Ana Ruiz</b> <span>@anaruiz · 1h</span></div><div>The best code review comment I ever got was just “why?”. Changed how I write everything.</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Sizes come from data-size, so a frame can be checked here at its real size.
+  for (const s of document.querySelectorAll('section')) {
+    const [w, h] = s.dataset.size.split('x')
+    s.style.width = w + 'px'
+    s.style.height = h + 'px'
+  }
+  const only = new URLSearchParams(location.search).get('frame')
+  if (only) {
+    document.body.classList.add('one')
+    document.querySelector(`[data-frame="${only}"]`)?.classList.add('on')
+  }
+</script>
+</body>
+</html>

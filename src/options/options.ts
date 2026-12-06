@@ -113,19 +113,24 @@ function renderCategories(): void {
     })
     wrap.append(range, out)
 
-    const action = document.createElement('select')
+    // How to hide: one pill each, like the site's own segmented controls.
+    const action = document.createElement('div')
+    action.className = 'seg'
+    action.setAttribute('role', 'radiogroup')
     action.setAttribute('aria-label', 'How to hide')
     for (const { id: value, label } of ACTIONS) {
-      const opt = document.createElement('option')
-      opt.value = value
-      opt.textContent = label
-      opt.selected = cat.action === value
-      action.append(opt)
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.setAttribute('role', 'radio')
+      b.setAttribute('aria-checked', String(cat.action === value))
+      b.textContent = label
+      b.addEventListener('click', () => {
+        cat.action = value
+        for (const x of action.children) x.setAttribute('aria-checked', String(x === b))
+        dirty()
+      })
+      action.append(b)
     }
-    action.addEventListener('change', () => {
-      cat.action = action.value as Category['action']
-      dirty()
-    })
 
     const count = document.createElement('span')
     count.className = 'count'
@@ -133,7 +138,10 @@ function renderCategories(): void {
 
     const del = document.createElement('button')
     del.type = 'button'
-    del.textContent = 'Remove'
+    del.className = 'del'
+    del.textContent = '✕'
+    del.title = 'Delete this filter'
+    del.setAttribute('aria-label', 'Delete this filter')
     del.addEventListener('click', () => {
       settings.categories = settings.categories.filter((c) => c.id !== cat.id)
       renderCategories()

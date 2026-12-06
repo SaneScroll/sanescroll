@@ -7,58 +7,97 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #fbfbfa; --fg: #14161a; --muted: #5c6470;
-        --line: #e2e4e8; --accent: #2f6f4f; --warn: #b4610f;
+        --bg: #ffffff; --fg: #0b1215; --muted: #5b6770; --faint: #f3f5f5;
+        --line: #e6eaea; --accent: #0f766e; --accent-fg: #ffffff; --warn: #b4530f; --ok: #16a34a;
       }
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme='light']) {
-          --bg: #101214; --fg: #e8eaed; --muted: #9aa3ad;
-          --line: #262a2f; --accent: #6fbf95; --warn: #e0954a;
+          --bg: #111618; --fg: #e8eeee; --muted: #93a2a6; --faint: #1a2124;
+          --line: #242d30; --accent: #2dd4bf; --accent-fg: #062b27; --warn: #f0a060; --ok: #4ade80;
         }
       }
       * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
       body {
-        width: 19rem; margin: 0; padding: 0.9rem 1rem 1rem; background: var(--bg); color: var(--fg);
-        font: 13.5px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        width: 320px; margin: 0; background: var(--bg); color: var(--fg);
+        font: 13px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
       }
-      header { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.7rem; }
-      h1 { font-size: 1rem; margin: 0; letter-spacing: -0.01em; }
-      .brand { display: flex; align-items: center; gap: 0.5rem; } .brand img { border-radius: 5px; }
-      #state { margin-left: auto; font-size: 0.78rem; color: var(--muted); }
+      header { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; }
+      h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.015em; }
+      h1 img { display: block; }
+      #state {
+        margin-left: auto; display: inline-flex; align-items: center; gap: 6px; max-width: 170px;
+        font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      #state::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+      #state[data-state='ready']::before { background: var(--ok); }
+      #state[data-state='loading']::before { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
       #state[data-state='error'] { color: var(--warn); }
-      .site { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-      .site label { display: flex; align-items: center; gap: 0.45rem; }
-      ul { list-style: none; margin: 0.7rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
-      li { display: flex; gap: 0.6rem; align-items: baseline; }
-      .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.8rem; }
+      #state[data-state='error']::before { background: var(--warn); }
+      #state[data-remote]::before { background: var(--warn); }
+      @keyframes pulse { 50% { opacity: .35; } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+      section { padding: 12px 16px; border-top: 1px solid var(--line); }
+      .problem { margin: 0 16px 12px; padding: 8px 10px; border-radius: 8px; color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); font-size: 12px; }
+
+      /* The site switch */
+      .site { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; cursor: pointer; }
+      .switch { appearance: none; flex: none; width: 34px; height: 20px; margin: 0; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; transition: background .15s; }
+      .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+      .switch:checked { background: var(--accent); }
+      .switch:checked::after { transform: translateX(14px); }
+
+      .modes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .modes button { padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+      .modes button[aria-checked='true'] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+      .blurb { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+
+      .elsewhere { margin: 0; color: var(--muted); }
+      .add { margin-top: 10px; width: 100%; }
+
+      h2 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+      ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+      li { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; }
       .cat { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .empty { color: var(--muted); margin: 0.7rem 0 0; }
-      .problem { color: var(--warn); margin: 0 0 0.7rem; font-size: 0.82rem; }
-      .problem[hidden] { display: none; }
-      #state { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 12rem; }
-      a { color: var(--accent); }
-      footer { margin-top: 0.9rem; display: flex; }
-      .add { margin-top: 0.5rem; border-color: var(--accent); color: var(--accent); }
-      .add[hidden] { display: none; }
-      button { font: inherit; padding: 0.35rem 0.7rem; border-radius: 0.4rem; border: 1px solid var(--line); background: var(--bg); color: inherit; cursor: pointer; }
-      button:hover { border-color: var(--accent); }
+      .cat.off { color: var(--muted); }
+      .n { margin-left: auto; flex: none; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+      .empty { margin: 0; color: var(--muted); }
+
+      footer { display: flex; align-items: center; gap: 10px; padding: 10px 16px 14px; border-top: 1px solid var(--line); }
+      #where { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #open { margin-left: auto; flex: none; }
+
+      button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: inherit; cursor: pointer; transition: border-color .12s, background .12s; }
+      button:hover { border-color: color-mix(in srgb, var(--fg) 30%, var(--line)); }
+      button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
       button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     </style>
   </head>
   <body>
     <header>
-      <h1 class="brand"><img src="icons/icon32.png" width="20" height="20" alt="">CleanScroll</h1>
+      <h1><img src="icons/icon32.png" width="20" height="20" alt="">CleanScroll</h1>
       <span id="state" role="status" aria-live="polite"></span>
     </header>
     <p class="problem" id="problem" role="alert" hidden></p>
-    <div class="site" id="site" hidden>
-      <label><input type="checkbox" id="here" /> <span id="hereLabel">Filtering here</span></label>
-    </div>
-    <p class="empty" id="elsewhere" hidden></p>
-    <button id="add" class="add" type="button" hidden></button>
-    <ul id="cats"></ul>
-    <p class="empty" id="empty" hidden>No categories yet.</p>
-    <footer><button id="open" type="button">Categories and settings</button></footer>
+    <section id="site" hidden>
+      <label class="site"><span id="hereLabel">Filtering here</span><input type="checkbox" id="here" class="switch" role="switch" /></label>
+      <div id="modeBox" hidden>
+        <div class="modes" id="modes" role="radiogroup" aria-label="Feed mode"></div>
+        <p class="blurb" id="blurb"></p>
+      </div>
+    </section>
+    <section id="away" hidden>
+      <p class="elsewhere" id="elsewhere" hidden></p>
+      <button id="add" class="add primary" type="button" hidden></button>
+    </section>
+    <section>
+      <h2>Your filters</h2>
+      <ul id="cats"></ul>
+      <p class="empty" id="empty" hidden>None yet. Add one in settings, or from the CleanScroll button on any feed.</p>
+    </section>
+    <footer><span id="where"></span><button id="open" type="button">Settings</button></footer>
     <script type="module" src="popup.js"></script>
   </body>
 </html>

@@ -8,111 +8,144 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #fbfbfa; --fg: #14161a; --muted: #5c6470;
-        --line: #e2e4e8; --card: #ffffff; --accent: #2f6f4f;
+        --bg: #f6f7f7; --fg: #0b1215; --muted: #5b6770; --line: #e4e8e8; --card: #ffffff; --field: #f6f7f7;
+        --accent: #0f766e; --accent-fg: #ffffff; --tint: color-mix(in srgb, #2dd4bf 14%, transparent); --warn: #b4530f;
       }
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme='light']) {
-          --bg: #101214; --fg: #e8eaed; --muted: #9aa3ad;
-          --line: #262a2f; --card: #17191c; --accent: #6fbf95;
+          --bg: #0c1012; --fg: #e8eeee; --muted: #93a2a6; --line: #232c2f; --card: #12181a; --field: #0c1012;
+          --accent: #2dd4bf; --accent-fg: #062b27; --tint: color-mix(in srgb, #2dd4bf 12%, transparent); --warn: #f0a060;
         }
       }
       * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
       body {
-        margin: 0; padding: 2.5rem 1rem; background: var(--bg); color: var(--fg);
-        font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        margin: 0; padding: 48px 20px 64px; background: var(--bg); color: var(--fg);
+        font: 14.5px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
       }
-      main { max-width: 42rem; margin: 0 auto; }
-      h1 { font-size: 1.35rem; margin: 0 0 0.25rem; letter-spacing: -0.01em; }
-      .brand { display: flex; align-items: center; gap: 0.6rem; } .brand img { width: 28px; height: 28px; border-radius: 7px; }
-      p.lede { margin: 0 0 2rem; color: var(--muted); }
-      fieldset { border: 1px solid var(--line); border-radius: 0.6rem; padding: 1rem 1.1rem; margin: 0 0 1.5rem; background: var(--card); }
-      legend { padding: 0 0.4rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
-      .cat { display: grid; gap: 0.5rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
-      .top, .controls { display: flex; gap: 0.6rem; align-items: center; }
-      .top input[type='text'] { flex: 1; min-width: 0; }
-      .slider { display: flex; gap: 0.6rem; align-items: center; flex: 1; min-width: 0; }
-      .count { color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
-      .foot { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; align-items: baseline; }
-      button.link { padding: 0; border: 0; background: none; color: var(--accent); font-size: 0.82rem; }
-      button.link:hover { text-decoration: underline; }
-      select { font: inherit; padding: 0.35rem 0.5rem; border-radius: 0.4rem; border: 1px solid var(--line); background: var(--bg); color: inherit; }
-      .cat:last-of-type { border-bottom: 0; }
-      .cat input[type='text'] { width: 100%; padding: 0.45rem 0.6rem; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 0.4rem; }
-      .cat input[type='range'] { width: 8rem; flex: none; accent-color: var(--accent); }
-      button { font: inherit; padding: 0.4rem 0.8rem; border-radius: 0.4rem; border: 1px solid var(--line); background: var(--bg); color: inherit; cursor: pointer; }
-      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-      button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-      .row { display: flex; gap: 0.6rem; align-items: center; margin-top: 0.9rem; }
-      #reset { margin-left: auto; }
-      .platforms { display: flex; flex-wrap: wrap; gap: 0.9rem; }
-      .platforms label { display: flex; gap: 0.4rem; align-items: center; font-size: 0.92rem; }
-      .sub { font-size: 0.85rem; font-weight: 600; margin: 1rem 0 0.3rem; }
-      .added { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
-      .added li { display: flex; gap: 0.8rem; align-items: baseline; font-size: 0.92rem; }
-      .added:empty { display: none; }
-      .quick { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: baseline; margin-top: 0.9rem; }
-      .quick[hidden] { display: none; }
-      .quick .note { margin: 0; }
-      .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-      button.chip { padding: 0.15rem 0.7rem; border-radius: 999px; font-size: 0.82rem; }
-      .hint { margin: 0; font-size: 0.85rem; }
-      .hint[hidden] { display: none; }
-      .note { font-size: 0.85rem; color: var(--muted); margin: 0.6rem 0 0; }
+      main { max-width: 44rem; margin: 0 auto; }
+      .masthead { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+      h1 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+      h1 img { width: 30px; height: 30px; }
+      #saved { margin-left: auto; font-size: 13px; color: var(--muted); }
       #saved[data-dirty] { color: var(--accent); }
-      .sens { font-size: 0.8rem; color: var(--muted); min-width: 0; }
-      @media (max-width: 30rem) { .cat input[type='range'] { width: 6rem; } }
-      button:hover, select:hover { border-color: var(--accent); }
-      button.primary:hover { filter: brightness(1.08); }
-      .choices { display: grid; gap: 0.5rem; }
-      .choice { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 0.5rem; cursor: pointer; }
-      .choice:has(input:checked) { border-color: var(--accent); }
-      .choice input { margin-top: 0.3rem; accent-color: var(--accent); }
-      .choice strong { display: block; font-weight: 600; }
-      .choice .note { display: block; margin: 0.1rem 0 0; }
-      .llm { display: grid; gap: 0.55rem; margin-top: 0.9rem; }
-      .llm[hidden], .field[hidden] { display: none; }
-      .field { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: 0.6rem; align-items: center; font-size: 0.92rem; }
+      p.lede { margin: 0 0 28px; color: var(--muted); }
+
+      section.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin: 0 0 18px; }
+      .card > h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+      .card > .desc { margin: 2px 0 14px; color: var(--muted); font-size: 13.5px; }
+
+      /* Filters */
+      .cat { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+      .cat:first-child { border-top: 0; padding-top: 4px; }
+      .top, .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .top input[type='text'] { flex: 1; min-width: 0; padding: 8px 11px; font: inherit; font-weight: 550; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 9px; }
+      .top input[type='text']:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--tint); }
+      .top > button.del { width: 34px; height: 34px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 13px; border-radius: 9px; }
+      .top > button.del:hover { color: var(--warn); background: var(--field); }
+      .slider { display: flex; gap: 10px; align-items: center; flex: 1; min-width: 12rem; }
+      .slider input[type='range'] { width: 9rem; flex: none; accent-color: var(--accent); }
+      .sens { font-size: 13px; color: var(--muted); }
+      .seg { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--field); border: 1px solid var(--line); }
+      .seg button { border: 0; background: none; padding: 4px 11px; border-radius: 7px; font-size: 13px; color: var(--muted); }
+      .seg button[aria-checked='true'] { background: var(--card); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--line); }
+      .foot { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+      .count { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+      .hint { margin: 0; font-size: 13px; color: var(--warn); }
+
+      .quick { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+      .quick .note { margin: 0; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      button.chip { padding: 4px 12px; border-radius: 999px; font-size: 13px; }
+      button.chip::before { content: '+ '; color: var(--muted); }
+      .row { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
+      #reset { margin-left: auto; }
+
+      details.tips { margin-top: 14px; font-size: 13.5px; color: var(--muted); }
+      details.tips summary { cursor: pointer; color: var(--fg); font-weight: 550; }
+      details.tips p { margin: 8px 0 0; }
+      code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 5px; border-radius: 5px; background: var(--field); border: 1px solid var(--line); }
+
+      /* Engine */
+      .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      @media (max-width: 36rem) { .choices { grid-template-columns: 1fr; } }
+      .choice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; cursor: pointer; }
+      .choice:has(input:checked) { border-color: var(--accent); background: var(--tint); }
+      .choice input { margin-top: 4px; accent-color: var(--accent); }
+      .choice strong { display: block; font-weight: 650; }
+      .choice .note { display: block; margin: 2px 0 0; }
+      .badge { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 600; vertical-align: 1px; background: var(--tint); color: var(--accent); }
+      .llm { display: grid; gap: 10px; margin-top: 14px; }
+      .field { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
       .field > span { color: var(--muted); }
-      .field input, .field select { width: 100%; min-width: 0; padding: 0.45rem 0.6rem; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 0.4rem; }
+      .field input, .field select { width: 100%; min-width: 0; padding: 7px 10px; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 9px; }
       .field > input, .field > select { grid-column: 2 / 4; }
       #keyRow > input { grid-column: 2; }
       #keyRow:has(> button[hidden]) > input { grid-column: 2 / 4; }
-      .field button.link[hidden] { display: none; }
-      .where { margin: 0.2rem 0 0; padding: 0.55rem 0.7rem; border-radius: 0.4rem; font-size: 0.85rem; background: color-mix(in srgb, var(--accent) 10%, transparent); }
-      .where[data-remote] { background: color-mix(in srgb, #d9822b 16%, transparent); }
-      #engineState[data-ok='0'] { color: #c2410c; }
-      @media (prefers-color-scheme: dark) { #engineState[data-ok='0'] { color: #f0a060; } }
-      [data-engine][hidden] { display: none; }
+      .where { margin: 2px 0 0; padding: 10px 12px; border-radius: 9px; font-size: 13.5px; background: var(--tint); }
+      .where::before { content: '●'; margin-right: 8px; color: #16a34a; }
+      .where[data-remote] { background: color-mix(in srgb, #d9822b 14%, transparent); }
+      .where[data-remote]::before { color: #d9822b; }
+      #engineState[data-ok='0'] { color: var(--warn); }
+
+      /* Sites */
+      .platforms { display: flex; flex-wrap: wrap; gap: 8px; }
+      .platforms label { display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px 6px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13.5px; cursor: pointer; }
+      .platforms label:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); background: var(--tint); }
+      .platforms input { accent-color: var(--accent); margin: 0; }
+      .sub { font-size: 13px; font-weight: 650; margin: 16px 0 6px; }
+      .sub:has(+ .added:empty) { display: none; }
+      .added { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+      .added li { display: flex; gap: 12px; align-items: baseline; font-size: 14px; }
+      .added:empty { display: none; }
+      .card > h2 + .toggle { margin-top: 12px; }
+      .toggle { display: flex; gap: 10px; align-items: center; font-weight: 550; cursor: pointer; }
+      .toggle input { accent-color: var(--accent); }
+
+      .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+      button { font: inherit; padding: 7px 13px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: inherit; cursor: pointer; }
+      button:hover, select:hover { border-color: color-mix(in srgb, var(--fg) 25%, var(--line)); }
+      button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+      button.link { padding: 0; border: 0; background: none; color: var(--accent); font-size: 13px; }
+      button.link:hover { text-decoration: underline; }
+      button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     </style>
   </head>
   <body>
     <main>
-      <h1 class="brand"><img src="icons/icon32.png" width="20" height="20" alt="">CleanScroll</h1>
+      <div class="masthead">
+        <h1><img src="icons/icon32.png" width="30" height="30" alt="">CleanScroll</h1>
+        <span id="saved" role="status" aria-live="polite"></span>
+      </div>
       <p class="lede" id="lede">Type what you don't want to see. Nothing you type, and nothing you read, leaves this machine.</p>
 
-      <fieldset>
-        <legend>Categories</legend>
+      <section class="card" aria-labelledby="h-filters">
+        <h2 id="h-filters">Filters</h2>
+        <p class="desc">Each one is a topic, a person or a place. Posts about it are hidden however you choose.</p>
         <div id="cats"></div>
         <div class="quick"><span class="note">Quick add</span><div id="presets" class="chips"></div></div>
         <div class="row">
-          <button id="add" type="button">Add category</button>
-          <span id="saved" class="note" role="status" aria-live="polite"></span>
+          <button id="add" type="button" class="primary">Add filter</button>
           <button id="reset" type="button">Reset counts</button>
         </div>
-        <p class="note">The counts show how often each category hid a post and how often you showed it anyway. More shown than hidden means the slider is too far right. When a hidden post turns out not to be about the topic, open it and click “Not about …”: CleanScroll stops hiding it and posts like it. When a post gets through that should not have, right-click it and choose &ldquo;Hide posts like this&rdquo;.</p>
-        <p class="note" data-engine="local">Concrete topics work best &mdash; &ldquo;crypto hype&rdquo;, &ldquo;football&rdquo;, &ldquo;diet talk&rdquo;. Adding a few related words after a comma catches more: &ldquo;rage bait, outrage, clickbait, drama&rdquo; beats &ldquo;rage bait&rdquo; alone. Hidden posts are labelled with the first item. Diffuse ones like &ldquo;random stuff&rdquo; or &ldquo;daily life&rdquo; are measurably worse, and negations and comparisons do not work at all.</p>
-        <p class="note" data-engine="llm" hidden>Write rules the way you would say them: &ldquo;AI news, except research papers&rdquo;, &ldquo;posts that just dunk on someone&rdquo;, &ldquo;low-effort engagement bait&rdquo;. Hidden posts are labelled with the first few words.</p>
-        <p class="note">Some rules need no model at all and are exact: <code>@handle</code>, <code>r/subreddit</code>, <code>site:example.com</code>, <code>flair:meme</code>, <code>&quot;exact phrase&quot;</code>, <code>#hashtag</code>, <code>ads</code>, <code>reposts</code>.</p>
-      </fieldset>
+        <details class="tips">
+          <summary>Writing good filters</summary>
+          <p data-engine="local">Concrete topics work best: &ldquo;crypto hype&rdquo;, &ldquo;football&rdquo;, &ldquo;diet talk&rdquo;. A few related words after a comma catch more: &ldquo;rage bait, outrage, clickbait, drama&rdquo; beats &ldquo;rage bait&rdquo; alone. Hidden posts are labelled with the first item. Vague ones like &ldquo;random stuff&rdquo; work poorly, and negations and comparisons don&rsquo;t work at all.</p>
+          <p data-engine="llm" hidden>Write rules the way you would say them: &ldquo;AI news, except research papers&rdquo;, &ldquo;posts that just dunk on someone&rdquo;, &ldquo;low-effort engagement bait&rdquo;. Hidden posts are labelled with the first few words.</p>
+          <p>Some rules need no model and match exactly: <code>@handle</code> <code>r/subreddit</code> <code>site:example.com</code> <code>flair:meme</code> <code>&quot;exact phrase&quot;</code> <code>#hashtag</code> <code>ads</code> <code>reposts</code>.</p>
+          <p>The counts show how often each filter hid a post and how often you showed it anyway. More shown than hidden means it is too strict. When a hidden post isn&rsquo;t about the topic, open it and choose &ldquo;Not about &hellip;&rdquo;, and CleanScroll learns from it. When a post gets through that shouldn&rsquo;t have, use its CleanScroll menu and choose the filter under &ldquo;Less like this&rdquo;.</p>
+        </details>
+      </section>
 
-      <fieldset>
-        <legend>Engine</legend>
+      <section class="card" aria-labelledby="h-engine">
+        <h2 id="h-engine">Engine</h2>
+        <p class="desc">What reads each post and decides.</p>
         <div class="choices">
           <label class="choice"><input type="radio" name="backend" value="local" />
-            <span><strong>On this device</strong><span class="note">A small model built into CleanScroll. Nothing leaves this machine. Works best on concrete topics.</span></span></label>
+            <span><strong>On this device <span class="badge">Private</span></strong><span class="note">A small open model built into CleanScroll. Nothing leaves this machine. Best on concrete topics.</span></span></label>
           <label class="choice"><input type="radio" name="backend" value="llm" />
-            <span><strong>A language model you choose</strong><span class="note">Reads rules as written, including tone and exceptions. Runs on OpenRouter with your own key, or on Ollama or LM Studio on this machine.</span></span></label>
+            <span><strong>A language model you choose</strong><span class="note">Understands rules as written, including tone and exceptions. Use OpenRouter with your own key, or Ollama or LM Studio on this machine.</span></span></label>
         </div>
         <div class="llm" id="llm" hidden>
           <label class="field"><span>Server</span>
@@ -129,21 +162,21 @@
           <p class="where" id="where"></p>
           <div class="row"><button id="check" type="button">Check connection</button><span id="engineState" class="note" role="status" aria-live="polite"></span></div>
         </div>
-      </fieldset>
+      </section>
 
-      <fieldset>
-        <legend>Platforms</legend>
+      <section class="card" aria-labelledby="h-sites">
+        <h2 id="h-sites">Sites</h2>
+        <p class="desc">Where CleanScroll filters. To add another site, open it and click CleanScroll&rsquo;s toolbar button: a Mastodon server is read as Mastodon, and any other site as its list of posts.</p>
         <div class="platforms" id="platforms"></div>
         <h3 class="sub">Sites you added</h3>
         <ul class="added" id="added"></ul>
-        <p class="note">To filter another site, open it and click CleanScroll&rsquo;s toolbar button. A Mastodon server is read as Mastodon; any other site is read as its list of posts.</p>
-      </fieldset>
+      </section>
 
-      <fieldset>
-        <legend>Behaviour</legend>
-        <label class="platforms"><input type="checkbox" id="hideFirst" /> Hide posts until judged</label>
-        <p class="note">On, a post is never painted before it is judged. Off is faster but can flash content you asked to hide.</p>
-      </fieldset>
+      <section class="card" aria-labelledby="h-behaviour">
+        <h2 id="h-behaviour">Behaviour</h2>
+        <label class="toggle"><input type="checkbox" id="hideFirst" /> Hide posts until judged</label>
+        <p class="note">When on, a post never appears before it has been judged. Off is faster but can briefly show posts you asked to hide.</p>
+      </section>
     </main>
     <script type="module" src="options.js"></script>
   </body>

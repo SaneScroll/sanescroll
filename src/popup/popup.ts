@@ -3,6 +3,8 @@ import { listed, siteFor } from '../sites/index.js'
 import type { PageSite } from '../shared/messages.js'
 import { topicName } from '../engine/prompts.js'
 import { hostOf, isLocalUrl } from '../shared/endpoint.js'
+import { MODES, PAUSE_MS, modeOn } from '../shared/modes.js'
+import type { ModeId } from '../shared/types.js'
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 
@@ -13,9 +15,43 @@ const WORDS: Record<string, string> = {
   error: 'model failed'
 }
 
+let settings: Settings = structuredClone(DEFAULT_SETTINGS)
+
+function save(): void {
+  void chrome.runtime.sendMessage({ kind: 'setSettings', settings })
+}
+
+/** The site's feed mode, one click each, as in the popover on the page. */
+function modes(siteId: string): void {
+  const box = $('modes')
+  const draw = (): void => {
+    const on = modeOn(settings, siteId)
+    for (const b of box.children) b.setAttribute('aria-checked', String((b as HTMLElement).dataset['mode'] === on.id))
+    $('blurb').textContent = on.blurb
+  }
+  for (const m of MODES) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.setAttribute('role', 'radio')
+    b.dataset['mode'] = m.id
+    b.textContent = m.label
+    b.addEventListener('click', () => {
+      const next = { ...settings.modes }
+      const id: ModeId = m.id
+      if (id === 'default') delete next[siteId]
+      else next[siteId] = id === 'pause' ? { id, until: Date.now() + PAUSE_MS } : { id }
+      settings = { ...settings, modes: next }
+      save()
+      draw()
+    })
+    box.append(b)
+  }
+  draw()
+}
+
 async function init(): Promise<void> {
   const reply = await chrome.runtime.sendMessage({ kind: 'getSettings' })
-  const settings: Settings = reply?.kind === 'settings' ? reply.settings : structuredClone(DEFAULT_SETTINGS)
+  if (reply?.kind === 'settings') settings = reply.settings
   const counts = await chrome.runtime.sendMessage({ kind: 'getStats' })
   const stats: Stats = counts?.kind === 'stats' ? counts.stats : {}
 
@@ -29,8 +65,11 @@ async function init(): Promise<void> {
     box.checked = settings.platforms[site.id] !== false
     box.addEventListener('change', () => {
       settings.platforms[site.id] = box.checked
-      void chrome.runtime.sendMessage({ kind: 'setSettings', settings })
+      save()
+      $('modeBox').hidden = !box.checked
     })
+    modes(site.id)
+    $('modeBox').hidden = !box.checked
   } else {
     await elsewhere(url, tab?.id)
   }
@@ -44,7 +83,7 @@ async function init(): Promise<void> {
     name.className = 'cat'
     name.textContent = topicName(c.text)
     name.title = c.text
-    if (!c.enabled) name.style.opacity = '0.5'
+    name.classList.toggle('off', !c.enabled)
     const n = document.createElement('span')
     n.className = 'n'
     const s = stats[c.id]
@@ -55,20 +94,24 @@ async function init(): Promise<void> {
 
   $('open').addEventListener('click', () => { chrome.runtime.openOptionsPage() })
 
+  const llm = settings.engine?.backend === 'llm'
+  const base = settings.engine?.llm?.baseUrl ?? ''
+  const remote = llm && !isLocalUrl(base)
+  // Where posts go is the one thing a reader must be able to see at a glance.
+  $('where').textContent = remote ? `Posts are sent to ${hostOf(base)}` : 'Judged on this device'
+
   // Asked last: it is the only call that may have to spin up the offscreen
   // document, and nothing above it should wait on that.
   const status = await chrome.runtime.sendMessage({ kind: 'engineStatus' })
   const state: string = status?.kind === 'status' ? status.state : 'idle'
   const el = $('state')
   el.dataset['state'] = state
-  const llm = settings.engine?.backend === 'llm'
   if (!llm) {
     el.textContent = WORDS[state] ?? state
   } else {
-    // Where posts go is the one thing a reader must be able to see at a glance.
-    const url = settings.engine.llm.baseUrl
-    el.textContent = isLocalUrl(url) ? `${settings.engine.llm.model || 'model'} on this machine` : `sent to ${hostOf(url)}`
-    el.title = `${settings.engine.llm.model} at ${url}`
+    el.textContent = settings.engine.llm.model || (remote ? hostOf(base) : 'local model')
+    el.title = `${settings.engine.llm.model} at ${base}`
+    if (remote) el.dataset['remote'] = ''
   }
   if (state === 'error' && status?.detail) {
     const p = $('problem')
@@ -85,6 +128,7 @@ async function init(): Promise<void> {
  */
 async function elsewhere(url: URL | null, tabId: number | undefined): Promise<void> {
   const note = $('elsewhere')
+  $('away').hidden = false
   note.hidden = false
   // Without this the popup on an unsupported site is a blank panel that looks
   // broken rather than out of scope.
