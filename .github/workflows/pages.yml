@@ -29,7 +29,7 @@ jobs:
           sudo dpkg -i hugo.deb && rm hugo.deb
       - id: pages
         uses: actions/configure-pages@v5
-      - run: hugo --minify --baseURL "${{ steps.pages.outputs.base_url }}/"
+      - run: hugo --minify
       - uses: actions/upload-pages-artifact@v3
         with:
           path: website/public
