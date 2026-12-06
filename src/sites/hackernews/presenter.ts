@@ -1,4 +1,4 @@
-import { ownClicks, setText, TOGGLE_ATTR, WRONG_ATTR } from '../kit/index.js'
+import { ownClicks, setText, TOGGLE_ATTR, WRONG_ATTR, BY } from '../kit/index.js'
 import type { Site, Presenter, Hidden, Handlers } from '../kit/index.js'
 
 /** hn.js handles togg clicks on document and, when logged in, saves the
@@ -38,15 +38,22 @@ function story(row: Element, h: Hidden, on: Handlers, rows: Element[]): void {
     cell.className = 'cleanscroll-hn-cell'
     const line = document.createElement('span')
     line.className = 'cleanscroll-hn-line'
+    line.title = BY
+    const from = document.createElement('span')
+    from.className = 'cleanscroll-hn-from'
     const cat = document.createElement('span')
     cat.className = 'cleanscroll-hn-cat'
     const c = cell
-    line.append('hidden · ', cat, ' · ', link('show', () => toggles.get(c)?.()))
+    line.append(from, 'filtered: ', cat, ' · ', link('show', () => toggles.get(c)?.()))
     cell.append(line)
     row.append(cell)
   }
   toggles.set(cell, on.toggle)
   wrongs.set(cell, on.wrong)
+  // The domain stays, as HN prints it beside a title: a github.com link
+  // reads differently from a blog's.
+  const domain = h.from?.domain?.replace(/^www\./, '')
+  setText(cell.querySelector('.cleanscroll-hn-from'), domain ? `(${domain}) · ` : '')
   setText(cell.querySelector('.cleanscroll-hn-cat'), h.label)
   row.classList.toggle('cleanscroll-hn-story', hidden)
   for (const r of rows) if (!r.classList.contains('spacer')) r.classList.toggle('cleanscroll-gone', hidden)
@@ -59,7 +66,7 @@ function story(row: Element, h: Hidden, on: Handlers, rows: Element[]): void {
     again.append(' | ', link('re-hide', () => toggles.get(c)?.()), ' | ', link('', () => wrongs.get(c)?.(), WRONG_ATTR))
     sub.append(again)
   }
-  again?.setAttribute('title', `CleanScroll: ${h.label}`)
+  again?.setAttribute('title', `${BY}: ${h.label}`)
   setText(again?.querySelector(`[${WRONG_ATTR}]`) ?? null, `not about ${h.label}`)
   if (hidden) again?.remove()
 }
@@ -148,6 +155,9 @@ export function present(site: Site): Presenter {
         if (togg) togg.textContent = '[–]'
       }
       delete row.dataset.cleanscrollState
+    },
+    intact(node) {
+      return !!node.querySelector(node.classList.contains('comtr') ? '.cleanscroll-reason' : ':scope > .cleanscroll-hn-cell')
     }
   }
 }

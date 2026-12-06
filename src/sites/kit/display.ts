@@ -21,8 +21,15 @@ export function display(site: Site, inner: Presenter): Display {
       el.classList.toggle(VANISHED, vanish)
     }
   }
+  /** What each post was last drawn as. Feeds repaint on every mutation, and
+   *  a post whose verdict, action and state are unchanged, with everything
+   *  drawn for it still in place, is left alone: no reads, no writes. */
+  const drawn = new WeakMap<Element, string>()
   return {
     render(node, h, on) {
+      const shape = `${h.key}\n${h.label}\n${h.action}\n${h.revealed}`
+      if (drawn.get(node) === shape && (inner.intact?.(node) ?? false)) return
+      drawn.set(node, shape)
       if (h.action === 'dim' || (h.action === 'vanish' && !h.revealed)) {
         inner.clear(node)
         mark(node, h.action === 'dim' && !h.revealed, h.action === 'vanish')
@@ -32,6 +39,7 @@ export function display(site: Site, inner: Presenter): Display {
       inner.render(node, { ...h, action: h.action === 'blur' ? 'blur' : 'collapse' }, on)
     },
     clear(node) {
+      if (!drawn.delete(node)) return
       mark(node, false, false)
       inner.clear(node)
     }

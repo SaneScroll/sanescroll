@@ -1,5 +1,5 @@
-import { visibleText } from '../kit/index.js'
-import type { Site } from '../kit/index.js'
+import { visibleText, normalise } from '../kit/index.js'
+import type { Site, PostFields } from '../kit/index.js'
 import { present, start } from './presenter.js'
 
 /** HN splits each item across two sibling rows; the title row carries the id
@@ -11,6 +11,7 @@ export const hackernews: Site = {
   posts: (root) => [...root.querySelectorAll('tr.athing')],
   text: (post) => visibleText(post, ['.titleline', '.commtext']),
   key: (post) => post.getAttribute('id'),
+  extract,
   companions,
   present,
   start,
@@ -20,6 +21,17 @@ export const hackernews: Site = {
     return bar ? { parent: bar, before: null } : null
   },
   more
+}
+
+/** Who posted, and the domain HN prints beside a story's title. */
+function extract(post: Element): PostFields {
+  const out: PostFields = { kind: post.classList.contains('comtr') ? 'comment' : 'post' }
+  const domain = normalise(post.querySelector('.sitestr')?.textContent ?? '')
+  if (domain) out.linkDomain = domain
+  const user = [post, ...companions(post)].map((r) => r.querySelector('.hnuser')).find(Boolean)
+  const handle = normalise(user?.textContent ?? '')
+  if (handle) out.handle = handle
+  return out
 }
 
 /** "filter" at the end of a story's subtext row ("… | 45 comments | filter"),

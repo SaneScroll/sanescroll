@@ -35,6 +35,11 @@ html[dark] .cleanscroll-yt-row { --cleanscroll-yt-fg2: var(--yt-sys-color-baseli
 .cleanscroll-yt-row--open .cleanscroll-yt-row__btn { font-size: 1.2rem; line-height: 1.8rem; }
 
 .cleanscroll-yt-hid > :not(.cleanscroll-yt-row):not(.cleanscroll-yt-card) { display: none !important; }
+/* A folded comment keeps its author line; its words, actions and replies go. */
+.cleanscroll-yt-fold > #comment #comment-content,
+.cleanscroll-yt-fold > #comment #action-buttons,
+.cleanscroll-yt-fold > #replies { display: none !important; }
+#header + .cleanscroll-yt-row { margin: 2px 0 0; }
 /* Author and time stay legible, as YouTube keeps them on held comments;
    the reply count goes too, since it gives the thread away. */
 .cleanscroll-yt-blur #content-text,

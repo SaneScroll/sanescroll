@@ -1,6 +1,6 @@
 import type { Site, Presenter, Handlers } from '../types.js'
 import { hostTheme, applyTheme } from './theme.js'
-import { ownClicks, icon, setText, EYE_SLASH, wrongButton, syncWrong } from './dom.js'
+import { ownClicks, icon, setText, EYE_SLASH, wrongButton, syncWrong, BY, credit } from './dom.js'
 
 const STRIP = 'cleanscroll-strip'
 
@@ -8,12 +8,15 @@ function build(): HTMLElement {
   const el = document.createElement('div')
   el.className = STRIP
   el.setAttribute('role', 'group')
+  el.title = BY
   const text = document.createElement('span')
   text.className = 'cleanscroll-strip__text'
   const lead = document.createElement('span')
   lead.className = 'cleanscroll-strip__lead'
-  lead.textContent = 'Hidden: '
-  text.append(lead)
+  const from = document.createElement('span')
+  from.className = 'cleanscroll-strip__from'
+  lead.textContent = 'Filtered · '
+  text.append(from, lead)
   const cat = document.createElement('span')
   cat.className = 'cleanscroll-strip__cat'
   text.append(cat)
@@ -68,11 +71,13 @@ export function strip(site: Site): Presenter {
         const strip = el
         ownClicks(btn, () => handlers.get(strip)?.toggle())
       }
+      const who = credit(h.from, ['who', 'community', 'domain'])
+      setText(el.querySelector('.cleanscroll-strip__from'), who ? `${who} · ` : '')
       setText(el.querySelector('.cleanscroll-strip__cat'), h.label)
       setText(btn, h.revealed ? 'Hide' : 'Show')
       syncWrong(el.querySelector<HTMLElement>('.cleanscroll-strip__wrong'), h.label, h.revealed)
       btn.setAttribute('aria-expanded', String(h.revealed))
-      el.setAttribute('aria-label', `Hidden by CleanScroll: ${h.label}`)
+      el.setAttribute('aria-label', `Filtered · ${h.label}, by CleanScroll`)
       const veiled = !h.revealed && action === 'blur'
       // The veil is the one part painted rather than inherited. Its colour is
       // read when it is drawn, and once more after the page has loaded, as a
@@ -101,6 +106,9 @@ export function strip(site: Site): Presenter {
       const el = target.querySelector(`.${STRIP}`)
       ;(el?.closest('.cleanscroll-strip__cell') ?? el)?.remove()
       for (const c of site.companions?.(node) ?? []) c.classList.remove('cleanscroll-gone')
+    },
+    intact(node) {
+      return !!targetOf(node).querySelector(`.${STRIP}`)
     }
   }
 }

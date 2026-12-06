@@ -58,6 +58,7 @@
   opacity: 0.5;
 }
 
+.cleanscroll-strip__from,
 .cleanscroll-strip__lead,
 .cleanscroll-strip__wrong {
   color: color-mix(in srgb, currentColor 62%, transparent);

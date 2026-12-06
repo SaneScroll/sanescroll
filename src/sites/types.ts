@@ -95,11 +95,24 @@ export interface Hidden {
   action: Drawn
   /** The reader chose to see it. Native hiders keep their row so it can close again. */
   revealed: boolean
+  /** Who posted it and where, as read from the post, so the presenter can keep
+   *  them in sight without reading the page again. */
+  from?: Credit | undefined
+}
+
+/** Who and where a post is from. Any of it may be missing. */
+export interface Credit {
+  author?: string | undefined
+  handle?: string | undefined
+  community?: string | undefined
+  domain?: string | undefined
 }
 
 /** What the content script asks for: any of the four actions. */
 export interface Shown extends Omit<Hidden, 'action'> {
   action: Action
+  /** The post's identity. A node a virtual list reuses for another post is drawn again. */
+  key?: string
 }
 
 export type { Action }
@@ -118,6 +131,10 @@ export interface Handlers {
 export interface Presenter {
   render(post: Element, h: Hidden, on: Handlers): void
   clear(post: Element): void
+  /** Whether what `render` drew is all still there. When it is, and nothing
+   *  about the post changed, a repaint draws nothing. Without it every
+   *  repaint draws again. */
+  intact?(post: Element): boolean
 }
 
 /** A presenter for all four actions: the site's own for collapse and blur,

@@ -1,4 +1,4 @@
-import { ownClicks, setText, wrongButton, syncWrong } from '../kit/index.js'
+import { ownClicks, setText, wrongButton, syncWrong, BY, filtered, credit } from '../kit/index.js'
 import type { Presenter, Handlers, Hidden } from '../kit/index.js'
 
 const ROW = 'cleanscroll-yt-row'
@@ -19,6 +19,7 @@ export function present(): Presenter {
     const box = document.createElement('div')
     box.className = cls
     box.setAttribute('role', 'group')
+    box.title = BY
     const text = document.createElement('span')
     text.className = `${cls}__text`
     const btn = document.createElement('button')
@@ -37,37 +38,55 @@ export function present(): Presenter {
     return box
   }
 
-  function draw(post: Element, cls: string, h: Hidden, on: Handlers, hidden: string): void {
-    let box = post.querySelector<HTMLElement>(`:scope > .${cls}`)
+  /** `at` is where the stand-in goes: the start of a card, or under a
+   *  comment's author line. */
+  function draw(post: Element, at: Element, cls: string, h: Hidden, on: Handlers, lead: string): HTMLElement {
+    let box = post.querySelector<HTMLElement>(`.${cls}`)
+    if (box && box.previousElementSibling !== (at === post ? null : at)) {
+      box.remove()
+      box = null
+    }
     if (!box) {
       box = build(cls, cls === CARD)
-      post.prepend(box)
+      if (at === post) post.prepend(box)
+      else at.after(box)
     }
     handlers.set(box, on)
     const veil = !h.revealed && h.action === 'blur'
-    setText(box.firstElementChild, `${h.revealed ? 'Filtered' : veil ? hidden.replace('hidden', 'blurred') : hidden} · ${h.label}`)
+    setText(box.firstElementChild, lead ? `${lead} · ${filtered(h.label)}` : filtered(h.label))
     const btn = box.querySelector(`button:not(.${cls}__wrong)`)!
     setText(btn, h.revealed ? 'Hide' : 'Show')
     btn.setAttribute('aria-expanded', String(h.revealed))
     syncWrong(box.querySelector<HTMLElement>(`.${cls}__wrong`), h.label, h.revealed)
-    box.setAttribute('aria-label', `Hidden by CleanScroll: ${h.label}`)
+    box.setAttribute('aria-label', `${filtered(h.label)}, by CleanScroll`)
     box.classList.toggle(`${cls}--open`, h.revealed)
     box.classList.toggle(`${cls}--veil`, veil)
-    post.classList.toggle('cleanscroll-yt-hid', !h.revealed && !veil)
     post.classList.toggle('cleanscroll-yt-blur', veil)
+    return box
   }
 
   return {
     render(post, h, on) {
-      if (post.tagName === 'YTD-COMMENT-THREAD-RENDERER') return draw(post, ROW, h, on, 'Comment hidden')
+      if (post.tagName === 'YTD-COMMENT-THREAD-RENDERER') {
+        // The commenter and the time stay; the words, actions and replies fold.
+        const head = post.querySelector(':scope > #comment #header')
+        draw(post, head ?? post, ROW, h, on, '')
+        post.classList.toggle('cleanscroll-yt-fold', !!head && !h.revealed && h.action !== 'blur')
+        post.classList.toggle('cleanscroll-yt-hid', !head && !h.revealed && h.action !== 'blur')
+        return
+      }
       const short = !!post.querySelector('ytm-shorts-lockup-view-model, a[href^="/shorts/"]') || post.tagName.startsWith('YTM-SHORTS')
       post.classList.toggle('cleanscroll-yt-upright', UPRIGHT.has(post.tagName))
       post.classList.toggle('cleanscroll-yt-tall', short)
-      draw(post, CARD, h, on, short ? 'Short hidden' : 'Video hidden')
+      draw(post, post, CARD, h, on, credit(h.from, ['who']))
+      post.classList.toggle('cleanscroll-yt-hid', !h.revealed && h.action !== 'blur')
     },
     clear(post) {
-      post.querySelector(`:scope > .${ROW}, :scope > .${CARD}`)?.remove()
-      post.classList.remove('cleanscroll-yt-hid', 'cleanscroll-yt-blur', 'cleanscroll-yt-upright', 'cleanscroll-yt-tall')
+      post.querySelector(`.${ROW}, :scope > .${CARD}`)?.remove()
+      post.classList.remove('cleanscroll-yt-hid', 'cleanscroll-yt-fold', 'cleanscroll-yt-blur', 'cleanscroll-yt-upright', 'cleanscroll-yt-tall')
+    },
+    intact(post) {
+      return !!post.querySelector(`.${ROW}, :scope > .${CARD}`)
     }
   }
 }

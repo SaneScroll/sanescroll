@@ -1,4 +1,4 @@
-import { strip, ownClicks, icon, setText, EYE_SLASH, wrongButton, syncWrong } from '../kit/index.js'
+import { strip, ownClicks, icon, setText, EYE_SLASH, wrongButton, syncWrong, BY, filtered } from '../kit/index.js'
 import type { Site, Presenter, Handlers } from '../kit/index.js'
 
 const ROW = 'cleanscroll-bsky'
@@ -44,10 +44,11 @@ export function present(site: Site): Presenter {
         row.after(wrong)
       }
       syncWrong(wrong, h.label, h.revealed)
-      setText(row.querySelector('.cleanscroll-bsky__label'), `Hidden: ${h.label}`)
+      setText(row.querySelector('.cleanscroll-bsky__label'), filtered(h.label))
+      row.title = BY
       setText(row.querySelector('.cleanscroll-bsky__toggle'), h.revealed ? 'Hide' : 'Show')
       row.setAttribute('aria-expanded', String(h.revealed))
-      row.setAttribute('aria-label', `${h.revealed ? 'Hide' : 'Show'} post hidden by CleanScroll: ${h.label}`)
+      row.setAttribute('aria-label', `${h.revealed ? 'Hide' : 'Show'} post, ${filtered(h.label)} by CleanScroll`)
       region.classList.toggle('cleanscroll-bsky-hid', !h.revealed && h.action === 'collapse')
       region.classList.toggle('cleanscroll-bsky-blur', !h.revealed && h.action === 'blur')
     },

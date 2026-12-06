@@ -1,4 +1,4 @@
-import { strip, ownClicks, setText, wrongButton, syncWrong, WRONG_ATTR } from '../kit/index.js'
+import { strip, ownClicks, setText, wrongButton, syncWrong, WRONG_ATTR, BY, filtered } from '../kit/index.js'
 import type { Site, Presenter, Handlers, Hidden } from '../kit/index.js'
 
 /** 4.x: the client's own filter banner. */
@@ -27,10 +27,11 @@ export function present(site: Site): Presenter {
     const box = document.createElement('div')
     box.className = `content-warning content-warning--filter ${BANNER}`
     const p = document.createElement('p')
-    p.append('Hidden by CleanScroll: “')
+    p.title = BY
+    p.append('Filtered · ')
     const name = document.createElement('span')
     name.className = 'filter-name'
-    p.append(name, '”')
+    p.append(name)
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'link-button'
@@ -84,7 +85,7 @@ export function present(site: Site): Presenter {
     }
     handlers.set(box, on)
     const veil = !h.revealed && h.action === 'blur'
-    setText(box.querySelector('._comp_callout_redesign__textWrapper > div'), `${h.revealed ? 'Filtered by CleanScroll' : 'Hidden by CleanScroll'}: “${h.label}”`)
+    setText(box.querySelector('._comp_callout_redesign__textWrapper > div'), filtered(h.label))
     const [show, wrong] = box.querySelectorAll<HTMLElement>('._comp_callout_redesign__actions > button')
     setText(show!.firstElementChild, h.revealed ? 'Hide post' : 'Show post')
     show!.setAttribute('aria-expanded', String(h.revealed))

@@ -31,6 +31,9 @@ function cases(f) {
     { name: 'narrow', action: 'collapse', label: SHORT, w: 380 }
   ]
   if (f.alt) out.push({ name: 'alt', action: 'collapse', label: SHORT, css: f.alt, body: f.altBody, root: f.altClass })
+  if (f.dim) out.push({ name: 'dimtheme', action: 'collapse', label: SHORT, css: f.dim.css, body: f.dim.body })
+  // Dimmed has no control of its own: the post stays, faded, and is only shot.
+  out.push({ name: 'dimmed', action: 'dim', label: SHORT, look: true })
   return out
 }
 
@@ -62,6 +65,17 @@ for (const f of FEEDS) {
     await page.screenshot({ path: `test/visual/shots/crop/${f.id}.${action}.png`,
                             clip: { x: box.x, y: box.y, width: box.w, height: box.h } })
     shots.push({ id: f.id, case: action, file: `crop/${f.id}.${action}.png` })
+    if (c.look) {
+      const faded = await page.evaluate(() => {
+        const post = document.querySelector('[data-cleanscroll-demo]')
+        return [post, ...post.querySelectorAll('*')].some((el) => Number(getComputedStyle(el).opacity) < 0.9) ||
+          !!document.querySelector('.cleanscroll-dimmed')
+      })
+      if (!faded) fails.push(`${f.id}/${action}: the dimmed post is not faded`)
+      console.log(faded ? 'ok  ' : 'FAIL', f.id, action)
+      await page.close()
+      continue
+    }
     const probe = await page.evaluate(() => {
       const post = document.querySelector('[data-cleanscroll-demo]')
       const scopes = [post, post.closest('article'), post.previousElementSibling].filter(Boolean)
@@ -121,6 +135,10 @@ for (const f of FEEDS) {
     if (probe.seam > 1) bad.push(`feed left a ${probe.seam}px seam`)
     if (back.strip) bad.push('Show left the post hidden')
     if (back.text < 40) bad.push('Show did not restore the post')
+    // Nothing CleanScroll draws may spill out of the page's column.
+    const spill = await page.evaluate(() => [...document.querySelectorAll('[class*="cleanscroll-"]')]
+      .some((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === 'visible' && el.clientWidth > 0 && !el.matches('svg, svg *')))
+    if (spill) bad.push('text overflows a CleanScroll box')
     if (bad.length) fails.push(`${f.id}/${action}: ${bad.join('; ')}`)
     console.log(bad.length ? 'FAIL' : 'ok  ', f.id, action, JSON.stringify(probe))
     await page.close()

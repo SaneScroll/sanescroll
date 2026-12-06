@@ -389,3 +389,43 @@ test('the popup names the sites it works on when the tab is not one of them', as
   assert.equal(await popup.$eval('#site', (el) => el.hidden), true)
   await popup.close()
 })
+
+test('a busy feed stays inside the frame budget', async () => {
+  const page = await openFeed(browser, HOME)
+  await waitForVerdicts(page, HOME.posts)
+  // A hundred more posts arrive, as an infinite scroll would load them.
+  const more = Array.from({ length: 100 }, (_, n) => ({ id: `perf${n}`, n: 100 + n, text: POSTS[n % POSTS.length].text }))
+  await page.evaluate((html, sel) => {
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    const last = [...document.querySelectorAll(sel)].at(-1)
+    last.after(...[...doc.querySelectorAll(sel)].map((n) => document.importNode(n, true)))
+  }, HOME.html(more), HOME.posts)
+  // Posts far below are judged as they near the viewport, so this does not
+  // wait for all of them: the frames are timed while the feed is busy.
+  await new Promise((r) => setTimeout(r, 500))
+
+  // Then the page churns as live feeds do: counters, timers, tooltips. Five
+  // hundred changes over twenty frames, while every frame is timed.
+  const gaps = await page.evaluate(() => new Promise((done) => {
+    const ticker = document.body.appendChild(document.createElement('div'))
+    const stamps = []
+    let left = 500
+    const frame = (t) => {
+      stamps.push(t)
+      for (let i = 0; i < 25 && left > 0; i++, left--) {
+        const s = document.createElement('span')
+        s.textContent = String(left)
+        ticker.replaceChildren(s)
+      }
+      if (stamps.length < 40) requestAnimationFrame(frame)
+      else done(stamps.slice(1).map((s, i) => s - stamps[i]))
+    }
+    requestAnimationFrame(frame)
+  }))
+  const worst = Math.max(...gaps)
+  const sorted = [...gaps].sort((a, b) => a - b)
+  const p90 = sorted[Math.floor(sorted.length * 0.9)]
+  assert.ok(p90 < 34, `frames ran long under churn: p90 ${p90.toFixed(1)}ms`)
+  assert.ok(worst < 100, `a frame stalled under churn: ${worst.toFixed(1)}ms`)
+  await page.close()
+})

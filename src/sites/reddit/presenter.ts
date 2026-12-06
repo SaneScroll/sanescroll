@@ -1,4 +1,5 @@
-import { strip, ownClicks, setText, TOGGLE_ATTR, wrongButton, syncWrong, WRONG_ATTR } from '../kit/index.js'
+import { strip, ownClicks, setText, TOGGLE_ATTR, wrongButton, syncWrong, WRONG_ATTR, BY, filtered } from '../kit/index.js'
+import type { Credit } from '../kit/index.js'
 import type { Site, Presenter, Hidden, Handlers } from '../kit/index.js'
 
 /** Old reddit's [+] runs an inline onclick; a capture listener on window runs
@@ -31,6 +32,14 @@ function button(cls: string, onClick: () => void): HTMLButtonElement {
   return b
 }
 
+/** Where a post was and who wrote it, as Reddit writes them: "r/rust · u/ana". */
+function whence(from: Credit | undefined): string {
+  const out: string[] = []
+  if (from?.community) out.push(`r/${from.community}`)
+  if (from?.handle) out.push(`u/${from.handle}`)
+  return out.join(' · ')
+}
+
 /** Reddit's own "Post hidden" card with the topic added. Its colour tokens sit
  *  on <html>, so the card follows every theme without sampling. */
 function shreddit(post: Element, h: Hidden, on: Handlers): void {
@@ -42,6 +51,7 @@ function shreddit(post: Element, h: Hidden, on: Handlers): void {
     card = document.createElement('div')
     card.className = 'cleanscroll-rd'
     card.setAttribute('role', 'group')
+    card.title = BY
     const text = document.createElement('p')
     text.className = 'cleanscroll-rd__text'
     const lead = document.createElement('span')
@@ -58,14 +68,15 @@ function shreddit(post: Element, h: Hidden, on: Handlers): void {
   wrongs.set(card, on.wrong)
   // Without the article there is no box for the veil to cover.
   const veil = !h.revealed && h.action === 'blur' && !!box
-  setText(card.querySelector('.cleanscroll-rd__lead'), h.revealed ? 'Filtered · ' : 'Post hidden · ')
-  setText(card.querySelector('.cleanscroll-rd__cat'), h.label)
+  const where = whence(h.from)
+  setText(card.querySelector('.cleanscroll-rd__lead'), where ? `${where} · ` : '')
+  setText(card.querySelector('.cleanscroll-rd__cat'), filtered(h.label))
   const btn = card.querySelector('button:not(.cleanscroll-rd__wrong)')!
   // Reddit's spoiler and NSFW overlays read "View spoiler".
   setText(btn, h.revealed ? 'Hide' : veil ? `View ${h.label} post` : 'Show')
   btn.setAttribute('aria-expanded', String(h.revealed))
   syncWrong(card.querySelector<HTMLElement>('.cleanscroll-rd__wrong'), h.label, h.revealed)
-  card.setAttribute('aria-label', `Hidden by CleanScroll: ${h.label}`)
+  card.setAttribute('aria-label', `${filtered(h.label)}, by CleanScroll`)
   card.classList.toggle('cleanscroll-rd--open', h.revealed)
   card.classList.toggle('cleanscroll-rd--veil', veil)
   host.classList.toggle('cleanscroll-rd-hid', !h.revealed && !veil)
@@ -90,7 +101,9 @@ function oldPost(thing: HTMLElement, h: Hidden, on: Handlers): void {
     ph.append(text, a)
     thing.before(ph)
   }
-  setText(ph.querySelector('.text'), `Post hidden · ${h.label}`)
+  const where = whence(h.from)
+  setText(ph.querySelector('.text'), where ? `${where} · ${filtered(h.label, true)}` : filtered(h.label, true))
+  ph.setAttribute('title', BY)
   ph.classList.toggle('cleanscroll-gone', h.revealed)
   thing.classList.toggle('cleanscroll-gone', !h.revealed)
   const buttons = thing.querySelector(':scope > .entry .buttons')
@@ -105,7 +118,7 @@ function oldPost(thing: HTMLElement, h: Hidden, on: Handlers): void {
     li.append(a)
     buttons.append(li)
   }
-  li?.setAttribute('title', `CleanScroll: ${h.label}`)
+  li?.setAttribute('title', `${BY}: ${h.label}`)
   li?.classList.toggle('cleanscroll-gone', !h.revealed)
   let no = buttons?.querySelector<HTMLElement>(':scope > .cleanscroll-btn-wrong')
   if (buttons && !no) {
@@ -132,7 +145,7 @@ function oldComment(thing: HTMLElement, h: Hidden, on: Handlers): void {
     reason.className = 'cleanscroll-reason'
     tagline.append(reason)
   }
-  if (reason) setText(reason, h.revealed ? '' : `hidden: ${h.label}`)
+  if (reason) setText(reason, h.revealed ? '' : filtered(h.label, true))
   if (thing.dataset.cleanscrollState === undefined && thing.classList.contains('collapsed')) thing.dataset.cleanscrollState = 'native'
   if (thing.dataset.cleanscrollState === 'native') return
   // Only on a change: a reader who collapses a shown comment keeps it so.
@@ -183,6 +196,15 @@ export function present(site: Site): Presenter {
         if (expand) expand.textContent = '[–]'
       }
       delete thing.dataset.cleanscrollState
+    },
+    intact(node) {
+      if (SHREDDIT.has(node.tagName)) {
+        const box = node.closest('article')
+        return !!(box ? box.querySelector(':scope > .cleanscroll-rd') : node.previousElementSibling?.classList.contains('cleanscroll-rd'))
+      }
+      if (!node.classList.contains('thing')) return fallback.intact?.(node) ?? false
+      if (node.classList.contains('comment')) return (node as HTMLElement).dataset.cleanscrollState !== undefined
+      return !!node.previousElementSibling?.classList.contains('cleanscroll-placeholder')
     }
   }
 }

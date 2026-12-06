@@ -5,6 +5,7 @@ import type { ToBackground, FromBackground, ToPage, PageSite } from '../shared/m
 import { categoriesOn, modeOn, labelOf, isModeCategory } from '../shared/modes.js'
 import { textOf } from '../engine/engine.js'
 import { compile } from '../engine/rules.js'
+import { Lru, LruSet } from '../shared/lru.js'
 import { mountUi, type Ui } from './ui/ui.js'
 import type { Page, Entry, PreviewResult } from './ui/page.js'
 
@@ -31,7 +32,7 @@ const PREVIEW_POSTS = { local: 80, llm: 36 }
 /** Verdicts are cached by post identity, not by element: virtualised feeds
  *  recycle nodes, and an element-keyed cache silently shows the previous
  *  post's verdict in a reused node. */
-const verdicts = new Map<string, CategoryVerdict[]>()
+const verdicts = new Lru<string, CategoryVerdict[]>()
 /** Posts sent to the engine, and when. */
 const inFlight = new Map<string, number>()
 /** Bumped whenever the categories change, so a reply judged against the old
@@ -40,21 +41,21 @@ let generation = 0
 
 /** Posts the reader chose to see anyway. Without this, the next repaint --
  *  and feeds repaint constantly -- immediately hides the post again. */
-const revealed = new Set<string>()
+const revealed = new LruSet<string>()
 
 /** Kept so a correction can say which post it was, and a rescore can re-send
  *  what is on screen without reading the DOM again. */
-const posts = new Map<string, Post>()
+const posts = new Lru<string, Post>()
 
 /** Posts the reader said were not about a topic, with the categories they
  *  said it of. Held here as well as in the engine, so the post opens at once
  *  rather than after a rescore. */
-const cleared = new Map<string, Set<string>>()
+const cleared = new Lru<string, Set<string>>()
 
 /** What CleanScroll filtered on this page, and under which category: what its own
  *  control counts and lists. Kept after a virtual feed drops the node, so a
  *  removed post can still be found and brought back. */
-const hits = new Map<string, Category>()
+const hits = new Lru<string, Category>()
 
 /** The filter the reader is typing into CleanScroll's control, and the posts on the
  *  page it would hide. Drawn like any other filter until it is added or
@@ -79,7 +80,7 @@ let warm = false
 /** Feeds repaint constantly, so a post is counted on the repaint that first
  *  hides it and never again. Buffered because a busy feed would otherwise send
  *  one message per card. */
-const counted = new Set<string>()
+const counted = new LruSet<string>()
 let tally: Stats = {}
 let flush: ReturnType<typeof setTimeout> | null = null
 
@@ -153,7 +154,7 @@ function apply(node: Element, key: string, list: CategoryVerdict[]): void {
     return
   }
   if (cat !== draft) {
-    hits.set(key, cat)
+    if (hits.get(key) !== cat) hits.set(key, cat)
     if (!counted.has(key)) {
       counted.add(key)
       bump(cat.id, 'hidden')
@@ -176,7 +177,9 @@ function hide(node: Element, key: string, cat: Category): void {
   // A filter being written that will remove posts shows them dimmed: the
   // reader is choosing, and has to see what they are choosing.
   const action = preview && cat.action === 'vanish' ? 'dim' : cat.action
-  display?.render(node, { label: labelOf(cat), action, revealed: open }, {
+  const p = posts.get(key)
+  const from = p && { author: p.author, handle: p.handle, community: p.community, domain: p.linkDomain }
+  display?.render(node, { key, label: labelOf(cat), action, revealed: open, from }, {
     toggle: () => reveal(key, !revealed.has(key)),
     wrong: () => wrong(key)
   })
@@ -318,6 +321,7 @@ function keyOf(node: Element): string | null {
 
 function paint(): void {
   if (!site || !enabled()) return
+  watchDom()
   const fresh: Element[] = []
   for (const node of site.posts(document)) {
     const key = keyOf(node)
@@ -389,6 +393,7 @@ function reset(): void {
   counted.clear()
   hits.clear()
   observer.disconnect()
+  watchDom()
   watching = new WeakSet()
   blank = new WeakSet()
   for (const n of document.querySelectorAll(`[${KEY_ATTR}]`)) {
@@ -475,12 +480,28 @@ async function start(): Promise<void> {
     }
     paint()
   }
-  new MutationObserver(() => {
+  // Live feeds change hundreds of times a second (timers, counters, video
+  // progress). All of it is coalesced into one repaint per frame, before the
+  // frame is drawn, so a new post is never seen unjudged; a background tab
+  // that draws no frames falls back to a timer. CleanScroll's own nodes
+  // changing is not news.
+  const schedule = () => {
     if (queued) return
     queued = true
-    queueMicrotask(run)
-  }).observe(document.documentElement, { childList: true, subtree: true })
-  addEventListener('popstate', () => queueMicrotask(run))
+    let frame = 0
+    const go = () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+      if (queued) run()
+    }
+    frame = requestAnimationFrame(go)
+    const timer = setTimeout(go, 100)
+  }
+  domWatcher = new MutationObserver((records) => {
+    if (!queued && records.some(news)) schedule()
+  })
+  watchDom()
+  addEventListener('popstate', schedule)
   // A tab opened in the background, or a window uncovered, is judged on the
   // spot instead of on the observer's first frame.
   document.addEventListener('visibilitychange', () => {
@@ -488,6 +509,37 @@ async function start(): Promise<void> {
   })
   paint()
   document.addEventListener('DOMContentLoaded', () => paint(), { once: true })
+}
+
+/** The observer on the page, connected only while there is something to
+ *  filter here, so a page CleanScroll is idle on pays nothing for it. */
+let domWatcher: MutationObserver | null = null
+let domWatched = false
+
+function watchDom(): void {
+  const want = enabled()
+  if (!domWatcher || want === domWatched) return
+  domWatched = want
+  if (want) domWatcher.observe(document.documentElement, { childList: true, subtree: true })
+  else domWatcher.disconnect()
+}
+
+/** Whether a change to the page could be a post: anything but CleanScroll's
+ *  own nodes coming and going, or their text changing. A miss here costs a
+ *  repaint that draws nothing, so it errs that way. */
+function news(r: MutationRecord): boolean {
+  if (ours(r.target)) return false
+  for (const n of r.addedNodes) if (!ours(n)) return true
+  for (const n of r.removedNodes) if (!ours(n)) return true
+  return false
+}
+
+/** CleanScroll's own elements carry its class first; a post it marked keeps
+ *  the host's classes first, and its key. */
+function ours(n: Node): boolean {
+  if (n.nodeType === Node.TEXT_NODE) return !!n.parentElement && ours(n.parentElement)
+  if (!(n instanceof Element)) return false
+  return n.id === 'cleanscroll-ui' || (n.classList[0]?.startsWith('cleanscroll-') === true && !n.hasAttribute(KEY_ATTR))
 }
 
 /** The control needs a body to measure the page's colours from. */

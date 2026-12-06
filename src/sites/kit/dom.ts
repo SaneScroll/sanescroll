@@ -1,3 +1,5 @@
+import type { Credit } from '../types.js'
+
 /** Marks every control that shows or re-hides a post, whichever site drew it. */
 export const TOGGLE_ATTR = 'data-cleanscroll-toggle'
 
@@ -74,4 +76,30 @@ export function ensure<T extends Element>(parent: Element, cls: string, make: ()
 
 export function setText(el: Element | null, text: string): void {
   if (el && el.textContent !== text) el.textContent = text
+}
+
+/** Where CleanScroll's name appears on a post: in a tooltip, never on the card. */
+export const BY = 'Filtered by CleanScroll'
+
+/** The words on a hidden post, the same on every site: quiet, and in the
+ *  site's own casing where it has one. */
+export function filtered(label: string, lower = false): string {
+  return `${lower ? 'filtered' : 'Filtered'} · ${label}`
+}
+
+/** Who and where a post is from, as far as is known: "Ana (@ana)", "r/rust",
+ *  "github.com". Joined with the site's separator; empty when nothing is. */
+export function credit(from: Credit | undefined, parts: ('who' | 'community' | 'domain')[], sep = ' · '): string {
+  if (!from) return ''
+  const at = from.handle ? `@${from.handle.replace(/^@/, '')}` : ''
+  const out: string[] = []
+  for (const p of parts) {
+    if (p === 'who') {
+      const who = from.author && at && from.author !== at ? `${from.author} (${at})` : from.author || at
+      if (who) out.push(who)
+    }
+    if (p === 'community' && from.community) out.push(from.community)
+    if (p === 'domain' && from.domain) out.push(from.domain.replace(/^www\./, ''))
+  }
+  return out.join(sep)
 }

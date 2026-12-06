@@ -16,12 +16,17 @@ body[style*='rgb(21, 32, 43)'] {
   --cleanscroll-x-line: rgb(56, 68, 77); --cleanscroll-x-tint: rgb(30, 39, 50); --cleanscroll-x-hover: rgb(40, 50, 61);
 }
 
-.cleanscroll-x-hid > :not(.cleanscroll-x) { display: none !important; }
-.cleanscroll-x-blur > :not(.cleanscroll-x) {
+/* Folded: the header row and everything above it stay; what follows them,
+   the text, media, quote and actions, gives way to the tombstone. */
+.cleanscroll-x-fold .cleanscroll-x-keep ~ :not(.cleanscroll-x) { display: none !important; }
+.cleanscroll-x-veil .cleanscroll-x-keep ~ :not(.cleanscroll-x),
+.cleanscroll-x-veil:not(:has(.cleanscroll-x-keep)) > :not(.cleanscroll-x) {
   filter: blur(16px) !important;
   pointer-events: none !important;
   user-select: none !important;
 }
+/* With no header to keep, the tombstone stands for the whole post. */
+.cleanscroll-x-hid > :not(.cleanscroll-x) { display: none !important; }
 /* The hidden cell keeps X's hairline under it, so the timeline reads the same. */
 .cleanscroll-x-hid { border-bottom: 1px solid var(--cleanscroll-x-line) !important; }
 
@@ -59,6 +64,12 @@ body[style*='rgb(21, 32, 43)'] {
 .cleanscroll-x__btn:hover { background: var(--cleanscroll-x-hover); }
 .cleanscroll-x__wrong { color: var(--cleanscroll-x-muted); font-weight: 400; }
 .cleanscroll-x__btn:focus-visible { outline: 2px solid rgb(29, 155, 240); outline-offset: 1px; }
+/* Under the header the tombstone sits in the text column, as the text did. */
+.cleanscroll-x--inline { padding: 8px 0 4px; }
+.cleanscroll-x--inline .cleanscroll-x__card { padding: 10px 14px; font-size: 0.9375rem; line-height: 1.25rem; }
 /* Revealed: a slim line above the post instead of the full box. */
 .cleanscroll-x--open { padding: 8px 16px 0; }
+.cleanscroll-x--open.cleanscroll-x--inline { padding: 2px 0 0; }
+.cleanscroll-x--open .cleanscroll-x__btn { font-size: 0.8125rem; }
 .cleanscroll-x--open .cleanscroll-x__card { padding: 6px 12px; border: 0; background: transparent; font-size: 0.875rem; }
+.cleanscroll-x--open.cleanscroll-x--inline .cleanscroll-x__card { padding: 4px 0; }

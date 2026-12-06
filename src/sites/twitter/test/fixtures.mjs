@@ -154,5 +154,13 @@ export const replica = {
         [data-testid="cellInnerDiv"]>div{border-color:#eff3f4!important}
         #feed{border-color:#eff3f4!important}.av{background:#cfd9de!important}
         .name{color:#0f1419!important}.handle,.dot,.time,.acts{color:#536471!important}
-        .media{background:#f7f9f9!important;border-color:#eff3f4!important}`
+        .media{background:#f7f9f9!important;border-color:#eff3f4!important}`,
+  // Dim, the theme that exists only in body's inline style.
+  dim: {
+    body: 'background-color: rgb(21, 32, 43);',
+    css: `body{background:rgb(21,32,43)!important;color:#f7f9f9!important}
+          [data-testid="cellInnerDiv"]>div,#feed{border-color:rgb(56,68,77)!important}
+          .av{background:rgb(56,68,77)!important}.name{color:#f7f9f9!important}
+          .handle,.dot,.time,.acts{color:rgb(139,152,165)!important}`
+  }
 }

@@ -24,9 +24,13 @@ window.cleanscrollDemo = (id, label, action, revealed = false) => {
   const p = displayFor(a)
   for (const node of document.querySelectorAll('[data-cleanscroll-demo]')) {
     let open = revealed
+    // Who and where, as the content script passes them from extract().
+    const f = a.extract?.(node)
+    const from = f && { author: f.author, handle: f.handle, community: f.community, domain: f.linkDomain }
+    const key = a.key(node) ?? 'demo'
     const draw = (): void => {
       node.toggleAttribute('data-cleanscroll-hidden', !open)
-      p.render(node, { label, action, revealed: open }, { toggle: () => { open = !open; draw() }, wrong: () => { node.removeAttribute('data-cleanscroll-hidden'); p.clear(node); node.setAttribute('data-cleanscroll-cleared', '') } })
+      p.render(node, { key, label, action, revealed: open, from }, { toggle: () => { open = !open; draw() }, wrong: () => { node.removeAttribute('data-cleanscroll-hidden'); p.clear(node); node.setAttribute('data-cleanscroll-cleared', '') } })
     }
     draw()
   }
