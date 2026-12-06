@@ -58,3 +58,8 @@
   pointer-events: none !important;
   user-select: none !important;
 }
+
+/* The dock is a column link; only the filtered count is Sift's. */
+.sift-dock .sift-dock-count::before { content: "("; }
+.sift-dock .sift-dock-count::after { content: ")"; }
+.sift-dock .sift-dock-count { margin-inline-start: 0.4em; opacity: 0.7; }

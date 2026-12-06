@@ -68,11 +68,15 @@ export function mountUi(page: Page): Ui {
       // The site's chrome moved: the pill stands in until a fix ships.
     }
     if (!spot) return
-    dock ??= h('a', {
-      href: '#', class: 'sift-dock', role: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
-      title: 'Filter this feed with Sift',
-      onclick: (e: Event) => { e.preventDefault(); toggle(dock!) }
-    }, 'Sift', dockCount)
+    if (!dock) {
+      const icon = spot.icon ? glyph() : null
+      icon?.setAttribute('class', `sift-dock-icon ${spot.icon}`)
+      dock = h('a', {
+        href: '#', class: `sift-dock ${spot.className ?? ''}`.trim(), role: 'button',
+        'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: 'Filter this feed with Sift',
+        onclick: (e: Event) => { e.preventDefault(); toggle(dock!) }
+      }, icon, h('span', { class: 'sift-dock-label' }, 'Sift'), dockCount)
+    }
     // In a list of links, the control is one more item.
     docked = /^(UL|OL)$/.test(spot.parent.tagName) ? h('li', { class: 'sift-dock-item' }, dock) : dock
     spot.parent.insertBefore(docked, spot.before)

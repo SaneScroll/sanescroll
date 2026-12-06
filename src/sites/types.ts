@@ -63,13 +63,25 @@ export interface Site {
    *  it before (null for the end). The site's style.css styles
    *  `.sift-dock`. Without it, the control floats in a corner of the page.
    *  Asked on every repaint until it answers, and again if the site's
-   *  re-render drops the control. */
-  dock?(doc: Document): { parent: Element; before: Node | null } | null
+   *  re-render drops the control. A site whose nav links carry classes and
+   *  an icon names them, and the control takes their look from the site's
+   *  own stylesheet. */
+  dock?(doc: Document): DockSpot | null
   /** Where a post's own "less like this" link goes, for a site whose posts
    *  carry a row of text links (a byline, a subtext row). Same shape as
    *  `dock`; the site's style.css styles `.sift-more`. Without it, the
    *  control appears beside the post while the pointer is over it. */
   more?(post: Element): { parent: Element; before: Node | null } | null
+}
+
+/** Where the dock goes, and the classes of the site's own links beside it. */
+export interface DockSpot {
+  parent: Element
+  before: Node | null
+  /** The classes the site's links there carry, put on the control. */
+  className?: string
+  /** For links with an icon: the classes of their icon, put on Sift's. */
+  icon?: string
 }
 
 /** What a site's presenter draws. Dim and vanish are the same on every site

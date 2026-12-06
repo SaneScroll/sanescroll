@@ -52,3 +52,6 @@
    makes them look like its own; these only keep an empty count out. */
 .sift-dock-count:empty { display: none; }
 .sift-more, .sift-dock { cursor: pointer; }
+
+/* A dock icon has the size of the site's own when its classes give one. */
+:where(.sift-dock-icon) { width: 1.5em; height: 1.5em; flex: none; }

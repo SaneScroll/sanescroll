@@ -48,7 +48,15 @@ export const mastodon: Site = {
   text: (post) => ownText(post, BODY, NESTED),
   extract,
   key: (post) => post.getAttribute('data-id')?.replace(/^f-/, '') || null,
-  present
+  present,
+  /** One more link in the navigation panel, after the timelines and before
+   *  the legal links, drawn as the client draws its own. */
+  dock: (doc) => {
+    const parent = doc.querySelector('.navigation-panel__menu')
+    if (!parent) return null
+    const before = parent.querySelector(':scope > .navigation-panel__legal, :scope > .navigation-panel__sign-in-banner')
+    return { parent, before, className: 'column-link column-link--transparent', icon: 'icon column-link__icon' }
+  }
 }
 
 function extract(post: Element): PostFields {
