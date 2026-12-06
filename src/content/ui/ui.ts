@@ -27,6 +27,10 @@ export function mountUi(page: Page): Ui {
   const root = host.attachShadow({ mode: 'open' })
   const shell = h('div', { class: 'shell' })
   root.append(h('style', {}, css), shell)
+  // Keys typed in Sift are Sift's. Out of the shadow root they would seem to
+  // come from this div, not a field, and a site's shortcuts (j, k, s, n…)
+  // would take them.
+  for (const type of ['keydown', 'keypress', 'keyup']) host.addEventListener(type, (e) => e.stopPropagation())
 
   const count = h('span', { class: 'count' })
   const pill = h('button', {

@@ -16,6 +16,7 @@ tr[data-sift-kid] { display: none !important; }
    colours and sizes. */
 .sift-dock, .sift-more { text-transform: lowercase; }
 .sift-dock::before, .sift-more::before { content: "| "; }
+.sift-dock, .subtext .sift-more, .subline .sift-more { margin-left: 0.3em; }
 .sift-dock-count::before { content: " ("; }
 .sift-dock-count::after { content: ")"; }
 .sift-more:hover { text-decoration: underline; }
