@@ -1,7 +1,7 @@
 # Sift — architecture (draft, 2026-09-19)
 
-Filter your social feeds by typing what you don't want to see. Every judgement
-happens on your machine.
+Filter your social feeds by typing what you don't want to see. Posts are judged
+on your machine unless you choose a model somewhere else.
 
 ## 0. The constraint that drives the design
 
@@ -13,6 +13,15 @@ precondition. Everything below follows from that.
 Second constraint: judgement must land **before perception**. A post classified
 after the user has read it is worthless. This rules out any architecture where
 classification is a round trip.
+
+The one exception is the reader's to make. The language-model backend (§4) sends
+posts to a server the reader names: OpenRouter with their own key, or Ollama or
+LM Studio on the same machine. It exists to try stronger models before they run
+in the browser, and for readers who already run one locally. It is off by
+default, and wherever the reader looks it says where posts go. Over a network it
+is also a round trip, so its verdicts often land after a post was released
+(§2's observer judges posts 600px before they scroll in, which usually covers
+it at reading speed).
 
 ## 1. Why not Jev
 
@@ -35,7 +44,8 @@ service worker (background)
   │  routing, settings, cache; may be killed at any time — holds no model state
   ▼
 offscreen document (one, long-lived)
-     owns the model; WebGPU with WASM fallback; batches; returns scores
+     owns the engine: structural rules, a verdict cache, and one backend
+     (the local embedding, or a language model the reader chose)
 ```
 
 The service worker is deliberately dumb. MV3 terminates it on ~30s idle, so
@@ -103,36 +113,73 @@ latency, and was declined. jina's licence rules it out. The multilingual models
 fix Japanese and lose on English. On every model, tone topics ("rage bait",
 "ads") sit near chance with a bare topic name.
 
-## 4. The decision API — copy the interface, not the vendor
+## 4. The engine
 
-Jev's public API is the clearest statement of what a typed decision should look
-like, and it is worth mirroring exactly, because it is a genuinely good interface
-and because mirroring it keeps a future swap cheap. Three primitives, all with a
-bounded output:
+The offscreen document runs every post through three tiers, in
+`src/engine/router.ts`:
 
-| Primitive | Returns | Our use |
-|---|---|---|
-| `noul` | one probability 0-1 | "does this post match *diet talk*?" |
-| `choice` | key from a caller-supplied enum, plus the full distribution over it, plus a confidence scalar | "which of the user's categories does this post hit, if any?" |
-| `score` | probability-weighted float over an ordered legend | "how strongly, 0-2?" |
-
-The critical property is that the enum is **supplied by the caller at inference
-time**. A label outside it is unrepresentable, so there is nothing to parse and
-nothing to validate. That is the whole reason the shape is worth keeping.
+1. **Rules** (`rules.ts`). A category written as `@handle`, `r/sub`,
+   `site:example.com`, `flair:meme`, `"exact phrase"`, `#tag` or `is:ad`
+   compiles to a test over the structured post and never reaches a model: the
+   reader meant exactly that, and a model can only do worse at it. "ads",
+   "reposts" and "engagement bait" get a rule too; ads and bait still go to the
+   backend, which catches what the rule cannot. One word that is not a rule
+   makes the whole category a topic, so "node.js" stays a topic.
+2. **Cache.** Verdicts keyed by the post's content rather than its key, 5000 of
+   them, dropped whenever the categories or the backend change. A recycled node
+   or a repost is answered at once, and with a paid backend a post scrolled
+   past twice is billed once.
+3. **One backend**, behind the seam in `engine.ts`:
 
 ```ts
-type Decision =
-  | { type: 'noul';   noul: number }
-  | { type: 'choice'; choice: string; probabilities: Record<string, number>; confidence: number }
-  | { type: 'score';  score: number; legend: string[]; probabilities: Record<string, number>; confidence: number }
-
 interface Engine {
-  decide(state: string, questions: Record<string, Question>): Promise<Record<string, Decision>>
+  readonly remote: boolean   // true if posts leave this machine
+  load(): Promise<void>
+  setCategories(categories: Category[], feedback: Feedback): Promise<void>
+  classify(posts: Post[], platform?: string): Promise<ClassifyResult[]>
+  status(): { state: EngineState; detail: string }   // detail is for the reader
 }
 ```
 
-`Engine` is the seam. The embedding classifier implements it; so could a remote
-backend, for anyone who wants one. We ship only local implementations.
+| Backend | File | Where posts go | What it reads |
+|---|---|---|---|
+| Embedding (default) | `classifier.ts` | nowhere | all the post's text, against category prototypes and corrections |
+| Language model | `llm.ts` | the server the reader chose | every field the site extracted, and the categories as written |
+
+The language-model backend speaks the OpenAI chat-completions dialect, so one
+adapter covers OpenRouter, Ollama (`localhost:11434/v1`), LM Studio
+(`localhost:1234/v1`) and llama.cpp's server. What matters in it:
+
+- **Batching.** Up to 12 posts per request, from any tab, gathered over 40ms;
+  at most 3 requests in flight.
+- **Prefix caching.** The system message holds the rules and comes first. It
+  does not change until the categories do, so providers that cache prompt
+  prefixes bill it once. Posts follow as JSON, only the fields the site filled
+  in, each capped at 700 characters.
+- **Bounded output.** The answer is held to a strict JSON schema whose rule ids
+  are an enum: a label outside the reader's list cannot be expressed, which is
+  the property §1 wanted from Jev. A server that refuses a schema gets
+  `json_object`, then plain instructions, and `parseAnswer` tolerates code
+  fences and chatter.
+- **Scores.** 0-100 per matched rule. The slider sets the cutoff at
+  `80 − 0.5 × sensitivity`.
+- **OpenRouter.** `provider.data_collection: "deny"` restricts routing to
+  providers that neither keep nor train on prompts; reasoning is kept short and
+  left out of the reply.
+- **Failure.** A post the model skipped, or a failed request, gets no verdict
+  and is shown (fail open). The reason is kept in words, such as
+  "openrouter.ai did not accept the API key.", for the popup and the options
+  page. "Check connection" sends one test post through the same path.
+
+The API key is stored apart from the settings (`llmKey` in
+`chrome.storage.local`), because settings are broadcast to every tab. Only the
+background reads it, to pass it to the offscreen document, and the options page
+never shows it again once saved. Access to the server's host is an optional
+permission, requested when the reader picks the server.
+
+Corrections ("Not about …") train the embedding's prototypes. The language model
+reads categories as written and ignores them; a reader whose rule misfires
+rewords it instead.
 
 ### 4a. Why one embedding pass is what makes this affordable
 
@@ -164,8 +211,8 @@ image work:
 3. **A sensitivity slider whose stops are measured, not intuited.** Each knot in
    `MARGIN_KNOTS` is a precision target fitted on half the corpus and reported
    on the other half.
-4. **A per-adapter shift.** Even so, one threshold delivers a different precision
-   per site, so each adapter carries a fitted offset. `PLATFORM_OFFSETS`.
+4. **A per-site shift.** Even so, one threshold delivers a different precision
+   per site, so each site carries a fitted offset. `PLATFORM_OFFSETS`.
 
 The ensemble, the bank and the aggregation were not intuited either. One probe
 pass records every post against every candidate phrasing; because
@@ -263,22 +310,30 @@ accepts anything. Note also that these category names are a dataset taxonomy,
 including residual buckets like "other hobbies" that no user would ever type, so
 the macro average understates real use.
 
-## 6. Platform adapters
+## 6. Sites
 
-One module per site, uniform interface:
+Each site is one folder under `src/sites/`, listed once in
+`src/sites/index.ts`. The build reads that list to write the manifest's hosts
+and per-site CSS entries; the popup, options page and every test suite read
+it too, so nothing else names a site.
 
 ```ts
-interface Adapter {
-  matches(url: URL): boolean
-  postNodes(root: ParentNode): Iterable<Element>
-  extractText(node: Element): string
-  key(node: Element): string        // stable id across DOM recycling
+interface Site {
+  id: string; label: string; hosts: string[]
+  posts(root: ParentNode): Element[]
+  text(post: Element): string
+  key(post: Element): string | null   // stable across DOM recycling
+  target?, companions?, matches?      // layout quirks
+  present?(site: Site): Presenter     // native hidden-post UI
+  start?(): void                      // page-level listeners
 }
 ```
 
-Virtualised feeds recycle DOM nodes, so results must be keyed by post identity,
-not by element. Open-protocol sites (Bluesky, Mastodon) are the easiest and are
-the right place to prove the adapter interface before touching X or Instagram.
+A site that only implements reading gets the kit's strip, coloured from the
+host page. A presenter draws the hidden post the way the site would; its
+`style.css` is injected on that site's hosts only. Virtualised feeds recycle
+DOM nodes, so verdicts are keyed by post identity, not by element.
+`src/sites/README.md` is the contributor guide; Lobsters is the minimal example.
 
 ## 7. Hiding UX
 
@@ -295,9 +350,13 @@ page's right-click menu, which leaves the page itself untouched.
 
 ## 8. Open decisions
 
-- Weights stay bundled. The extension makes no network request of its own, so
-  there is nothing to download at first run. 74MB is large for a store listing.
+- Weights stay bundled. With the default engine the extension makes no network
+  request of its own, so there is nothing to download at first run. 74MB is
+  large for a store listing.
+- With a remote language model, verdicts usually arrive after the 1200ms
+  hide-first budget, so posts are shown and then collapse. The engine could
+  report its own budget, or a remote engine could skip hide-first entirely.
 - Whether a user-visible confidence, rather than a hidden threshold, would make
   the bimodal per-category quality legible instead of surprising.
-- The X/Twitter adapter's selectors are unverified against a logged-in session;
-  it is covered only by a synthetic fixture.
+- The X/Twitter site's selectors target the testid markup; the web client now
+  served to some accounts has none, so it needs rebuilding against live markup.

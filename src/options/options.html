@@ -45,6 +45,10 @@
       #reset { margin-left: auto; }
       .platforms { display: flex; flex-wrap: wrap; gap: 0.9rem; }
       .platforms label { display: flex; gap: 0.4rem; align-items: center; font-size: 0.92rem; }
+      .sub { font-size: 0.85rem; font-weight: 600; margin: 1rem 0 0.3rem; }
+      .added { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+      .added li { display: flex; gap: 0.8rem; align-items: baseline; font-size: 0.92rem; }
+      .added:empty { display: none; }
       .quick { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: baseline; margin-top: 0.9rem; }
       .quick[hidden] { display: none; }
       .quick .note { margin: 0; }
@@ -58,12 +62,32 @@
       @media (max-width: 30rem) { .cat input[type='range'] { width: 6rem; } }
       button:hover, select:hover { border-color: var(--accent); }
       button.primary:hover { filter: brightness(1.08); }
+      .choices { display: grid; gap: 0.5rem; }
+      .choice { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 0.5rem; cursor: pointer; }
+      .choice:has(input:checked) { border-color: var(--accent); }
+      .choice input { margin-top: 0.3rem; accent-color: var(--accent); }
+      .choice strong { display: block; font-weight: 600; }
+      .choice .note { display: block; margin: 0.1rem 0 0; }
+      .llm { display: grid; gap: 0.55rem; margin-top: 0.9rem; }
+      .llm[hidden], .field[hidden] { display: none; }
+      .field { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: 0.6rem; align-items: center; font-size: 0.92rem; }
+      .field > span { color: var(--muted); }
+      .field input, .field select { width: 100%; min-width: 0; padding: 0.45rem 0.6rem; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 0.4rem; }
+      .field > input, .field > select { grid-column: 2 / 4; }
+      #keyRow > input { grid-column: 2; }
+      #keyRow:has(> button[hidden]) > input { grid-column: 2 / 4; }
+      .field button.link[hidden] { display: none; }
+      .where { margin: 0.2rem 0 0; padding: 0.55rem 0.7rem; border-radius: 0.4rem; font-size: 0.85rem; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+      .where[data-remote] { background: color-mix(in srgb, #d9822b 16%, transparent); }
+      #engineState[data-ok='0'] { color: #c2410c; }
+      @media (prefers-color-scheme: dark) { #engineState[data-ok='0'] { color: #f0a060; } }
+      [data-engine][hidden] { display: none; }
     </style>
   </head>
   <body>
     <main>
       <h1>Sift</h1>
-      <p class="lede">Type what you don't want to see. Nothing you type, and nothing you read, leaves this machine.</p>
+      <p class="lede" id="lede">Type what you don't want to see. Nothing you type, and nothing you read, leaves this machine.</p>
 
       <fieldset>
         <legend>Categories</legend>
@@ -75,12 +99,42 @@
           <button id="reset" type="button">Reset counts</button>
         </div>
         <p class="note">The counts show how often each category hid a post and how often you showed it anyway. More shown than hidden means the slider is too far right. When a hidden post turns out not to be about the topic, open it and click “Not about …”: Sift stops hiding it and posts like it. When a post gets through that should not have, right-click it and choose &ldquo;Hide posts like this&rdquo;.</p>
-        <p class="note">Concrete topics work best &mdash; &ldquo;crypto hype&rdquo;, &ldquo;football&rdquo;, &ldquo;diet talk&rdquo;. Adding a few related words after a comma catches more: &ldquo;rage bait, outrage, clickbait, drama&rdquo; beats &ldquo;rage bait&rdquo; alone. Hidden posts are labelled with the first item. Diffuse ones like &ldquo;random stuff&rdquo; or &ldquo;daily life&rdquo; are measurably worse, and negations and comparisons do not work at all.</p>
+        <p class="note" data-engine="local">Concrete topics work best &mdash; &ldquo;crypto hype&rdquo;, &ldquo;football&rdquo;, &ldquo;diet talk&rdquo;. Adding a few related words after a comma catches more: &ldquo;rage bait, outrage, clickbait, drama&rdquo; beats &ldquo;rage bait&rdquo; alone. Hidden posts are labelled with the first item. Diffuse ones like &ldquo;random stuff&rdquo; or &ldquo;daily life&rdquo; are measurably worse, and negations and comparisons do not work at all.</p>
+        <p class="note" data-engine="llm" hidden>Write rules the way you would say them: &ldquo;AI news, except research papers&rdquo;, &ldquo;posts that just dunk on someone&rdquo;, &ldquo;low-effort engagement bait&rdquo;. Hidden posts are labelled with the first few words.</p>
+        <p class="note">Some rules need no model at all and are exact: <code>@handle</code>, <code>r/subreddit</code>, <code>site:example.com</code>, <code>flair:meme</code>, <code>&quot;exact phrase&quot;</code>, <code>#hashtag</code>, <code>ads</code>, <code>reposts</code>.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Engine</legend>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="backend" value="local" />
+            <span><strong>On this device</strong><span class="note">A small model built into Sift. Nothing leaves this machine. Works best on concrete topics.</span></span></label>
+          <label class="choice"><input type="radio" name="backend" value="llm" />
+            <span><strong>A language model you choose</strong><span class="note">Reads rules as written, including tone and exceptions. Runs on OpenRouter with your own key, or on Ollama or LM Studio on this machine.</span></span></label>
+        </div>
+        <div class="llm" id="llm" hidden>
+          <label class="field"><span>Server</span>
+            <select id="preset">
+              <option value="https://openrouter.ai/api/v1">OpenRouter</option>
+              <option value="http://localhost:11434/v1">Ollama (this machine)</option>
+              <option value="http://localhost:1234/v1">LM Studio (this machine)</option>
+              <option value="">Other OpenAI-compatible server</option>
+            </select></label>
+          <label class="field" id="urlRow"><span>Address</span><input id="baseUrl" type="url" spellcheck="false" placeholder="https://example.com/v1" /></label>
+          <label class="field"><span>Model</span><input id="model" type="text" list="models" spellcheck="false" autocomplete="off" /></label>
+          <datalist id="models"></datalist>
+          <label class="field" id="keyRow"><span>API key</span><input id="apiKey" type="password" autocomplete="off" spellcheck="false" /><button id="clearKey" type="button" class="link" hidden>Remove</button></label>
+          <p class="where" id="where"></p>
+          <div class="row"><button id="check" type="button">Check connection</button><span id="engineState" class="note" role="status" aria-live="polite"></span></div>
+        </div>
       </fieldset>
 
       <fieldset>
         <legend>Platforms</legend>
         <div class="platforms" id="platforms"></div>
+        <h3 class="sub">Sites you added</h3>
+        <ul class="added" id="added"></ul>
+        <p class="note">To filter another site, open it and click Sift&rsquo;s toolbar button. A Mastodon server is read as Mastodon; any other site is read as its list of posts.</p>
       </fieldset>
 
       <fieldset>

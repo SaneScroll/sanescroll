@@ -1,7 +1,9 @@
-import { Embedder } from './embedder.js'
+import { Embedder, type Stage1Score } from './embedder.js'
 import { thresholdFor, MARGIN_KNOTS } from './calibrate.js'
 import { topicParts, isName, mentions } from './prompts.js'
-import type { Category, CategoryVerdict, ClassifyRequest, ClassifyResult, Feedback } from '../shared/types.js'
+import type { Category, CategoryVerdict, Post, ClassifyResult, Feedback } from '../shared/types.js'
+import { textOf, type Engine } from './engine.js'
+import type { EngineState } from '../shared/messages.js'
 
 /**
  * One embedding per post scores every category at once, which is what makes
@@ -15,14 +17,34 @@ import type { Category, CategoryVerdict, ClassifyRequest, ClassifyResult, Feedba
  * them above a prompt-ensembled prototype with a contrastive negative bank,
  * which is what this is.
  */
-export class Classifier {
+export class Classifier implements Engine {
+  readonly remote = false
   private embedder = new Embedder()
   private categories: Category[] = []
   private loaded = false
+  private loading: Promise<void> | null = null
+  private error = ''
 
-  async load(modelRoot?: string): Promise<void> {
-    await this.embedder.load(modelRoot)
-    this.loaded = true
+  constructor(private modelRoot?: string) {}
+
+  /** Once, however many callers ask at the same time. A failure can be
+   *  retried by asking again. */
+  load(): Promise<void> {
+    this.loading ??= this.embedder.load(this.modelRoot).then(
+      () => { this.loaded = true; this.error = '' },
+      (e: unknown) => {
+        this.loading = null
+        this.error = e instanceof Error ? e.message : String(e)
+        throw e
+      }
+    )
+    return this.loading
+  }
+
+  status(): { state: EngineState; detail: string } {
+    if (this.loaded) return { state: 'ready', detail: '' }
+    if (this.error) return { state: 'error', detail: this.error }
+    return { state: this.loading ? 'loading' : 'idle', detail: '' }
   }
 
   get ready(): boolean {
@@ -38,26 +60,43 @@ export class Classifier {
     return this.categories.find((c) => c.id === id)
   }
 
-  async classify(posts: ClassifyRequest[], platform?: string): Promise<ClassifyResult[]> {
+  async classify(posts: Post[], platform?: string): Promise<ClassifyResult[]> {
     if (!this.loaded || !this.categories.length || !posts.length) {
       return posts.map((p) => ({ key: p.key, verdicts: [] }))
     }
 
-    const scored = await this.embedder.score(posts.map((p) => p.text))
+    const texts = posts.map(textOf)
+    const scored = await this.embedder.score(texts)
 
     return posts.map((p, i) => ({
       key: p.key,
-      verdicts: (scored[i] ?? []).map((s): CategoryVerdict => {
+      verdicts: (scored[i] ?? []).flatMap((s) => {
         const cat = this.categoryById(s.categoryId)
-        const topic = cat?.text ?? ''
-        const name = isName(topic)
-        return {
-          categoryId: s.categoryId,
-          score: s.margin,
-          matched: s.verdict ?? ((name && mentions(topic, p.text)) ||
-            s.margin >= thresholdFor(cat?.sensitivity ?? 50, platform, MARGIN_KNOTS, topicParts(topic).length, name))
-        }
+        return cat ? [verdict(cat, s, texts[i]!, platform)] : []
       })
     }))
+  }
+
+  async preview(posts: Post[], category: Category, platform?: string): Promise<ClassifyResult[]> {
+    if (!this.loaded || !category.text.trim() || !posts.length) {
+      return posts.map((p) => ({ key: p.key, verdicts: [] }))
+    }
+    const texts = posts.map(textOf)
+    const scored = await this.embedder.preview(texts, category.text)
+    return posts.map((p, i) => ({ key: p.key, verdicts: [verdict(category, scored[i]!, texts[i]!, platform)] }))
+  }
+}
+
+/** A named person or thing mentioned outright is a match; otherwise the
+ *  margin has to clear the category's calibrated threshold, unless the reader
+ *  already judged this post. */
+function verdict(cat: Category, s: Pick<Stage1Score, 'margin' | 'verdict'>, text: string, platform: string | undefined): CategoryVerdict {
+  const name = isName(cat.text)
+  return {
+    categoryId: cat.id,
+    score: s.margin,
+    matched: s.verdict ?? ((name && mentions(cat.text, text)) ||
+      s.margin >= thresholdFor(cat.sensitivity, platform, MARGIN_KNOTS, topicParts(cat.text).length, name)),
+    by: 'local'
   }
 }

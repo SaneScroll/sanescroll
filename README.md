@@ -1,8 +1,8 @@
 # sift
 
-A browser extension that hides posts matching topics you type yourself. The
-model runs in the extension; nothing about what you read or what you filter
-leaves the machine.
+A browser extension that hides posts matching topics you type yourself. By
+default the model runs in the extension, and nothing about what you read or
+what you filter leaves the machine.
 
 Works on Bluesky, Mastodon, Hacker News, Reddit, YouTube comments and X.
 
@@ -21,6 +21,16 @@ per (post, category) pair.
 
 The model is `Xenova/gte-small`, quantised to int8, 34MB. The ONNX runtime is
 another 40MB, for a 74MB package.
+
+Some categories need no model: `@handle`, `r/subreddit`, `site:example.com`,
+`flair:meme`, `"exact phrase"`, `#hashtag`, `ads` and `reposts` are matched
+exactly against the fields each site extracts.
+
+For rules an embedding can't express ("AI news, except research papers", "posts
+that just dunk on someone"), the options page can switch the engine to a
+language model behind any OpenAI-compatible endpoint: OpenRouter with your own
+key, or Ollama or LM Studio on your machine. The page and the popup say which
+host receives your posts. See `ARCHITECTURE.md` §4.
 
 ## What it actually scores
 
@@ -56,7 +66,7 @@ the other half:
 
 One threshold cannot mean one precision everywhere: a headline, a status update
 and a video comment sit at different distances from the negative bank. Each
-adapter therefore carries a fitted shift, which cuts the precision spread across
+site therefore carries a fitted shift, which cuts the precision spread across
 sites at mid-slider from 0.36 to 0.13.
 
 Per site, at the best threshold for that site:
@@ -105,11 +115,14 @@ single stage's 0.804, at 1257ms per pair and 138MB. It was removed.
 
     npm install
     node build.mjs        # -> dist/, load unpacked
-    npm test              # 32 unit + 34 end-to-end
+    npm test              # typecheck, unit, end-to-end
+    node test/visual/shoot.mjs   # screenshots of each site's hidden post
 
-The end-to-end suite drives a real Chrome with the extension loaded against
-synthetic feeds for all six platforms, and asserts on the scores the engine
-returns rather than on the DOM alone.
+The end-to-end suite drives a real Chrome with the extension loaded against a
+synthetic feed for every site, and asserts on the scores the engine returns
+rather than on the DOM alone.
+
+Adding a site is one folder under `src/sites/`; see `src/sites/README.md`.
 
 `node build.mjs --bench` adds a benchmark page that exposes the engine to
 `test/bench`. It must never be in a shipped build; a unit test pins the

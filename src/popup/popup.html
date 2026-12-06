@@ -31,8 +31,13 @@
       .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.8rem; }
       .cat { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .empty { color: var(--muted); margin: 0.7rem 0 0; }
+      .problem { color: var(--warn); margin: 0 0 0.7rem; font-size: 0.82rem; }
+      .problem[hidden] { display: none; }
+      #state { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 12rem; }
       a { color: var(--accent); }
       footer { margin-top: 0.9rem; display: flex; }
+      .add { margin-top: 0.5rem; border-color: var(--accent); color: var(--accent); }
+      .add[hidden] { display: none; }
       button { font: inherit; padding: 0.35rem 0.7rem; border-radius: 0.4rem; border: 1px solid var(--line); background: var(--bg); color: inherit; cursor: pointer; }
       button:hover { border-color: var(--accent); }
       button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -43,10 +48,12 @@
       <h1>Sift</h1>
       <span id="state" role="status" aria-live="polite"></span>
     </header>
+    <p class="problem" id="problem" role="alert" hidden></p>
     <div class="site" id="site" hidden>
       <label><input type="checkbox" id="here" /> <span id="hereLabel">Filtering here</span></label>
     </div>
     <p class="empty" id="elsewhere" hidden></p>
+    <button id="add" class="add" type="button" hidden></button>
     <ul id="cats"></ul>
     <p class="empty" id="empty" hidden>No categories yet.</p>
     <footer><button id="open" type="button">Categories and settings</button></footer>

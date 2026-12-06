@@ -33,11 +33,20 @@ export interface EmbedderOptions {
   prefix?: string | undefined
 }
 
+/** Post vectors kept, by text. A rescore after a correction, a change of
+ *  slider and a preview typed letter by letter all re-read the posts on
+ *  screen, and none of them needs to run the model over those again. */
+const POST_CACHE = 3000
+/** Prototypes of topics being typed into the page's filter box. */
+const DRAFT_CACHE = 16
+
 export class Embedder {
   private pipe: FeatureExtractionPipeline | null = null
   private prototypes = new Map<string, Float32Array>()
   private negatives: Float32Array[] = []
   private examples = new Map<string, Examples>()
+  private posts = new Map<string, Float32Array>()
+  private drafts = new Map<string, Float32Array>()
 
   private prefix = ''
 
@@ -62,8 +71,15 @@ export class Embedder {
     return vecs
   }
 
-  /** One prototype per category: each comma-separated part gets its own
-   *  template ensemble, and the parts count equally. */
+  /** Each comma-separated part of a topic gets its own template ensemble,
+   *  and the parts count equally. */
+  private async prototypeOf(topic: string): Promise<Float32Array> {
+    const parts = topicParts(topic)
+    const vecs = await this.embedAll(parts.flatMap(expand))
+    const n = vecs.length / parts.length
+    return meanNormalise(parts.map((_, i) => meanNormalise(vecs.slice(i * n, (i + 1) * n))))
+  }
+
   async setCategories(
     categories: { id: string; text: string; pos?: string[]; neg?: string[] }[]
   ): Promise<void> {
@@ -71,28 +87,66 @@ export class Embedder {
     this.examples.clear()
     for (const c of categories) {
       if (!c.text.trim()) continue
-      const parts = topicParts(c.text)
-      const vecs = await this.embedAll(parts.flatMap(expand))
-      const n = vecs.length / parts.length
-      this.prototypes.set(c.id, meanNormalise(parts.map((_, i) => meanNormalise(vecs.slice(i * n, (i + 1) * n)))))
+      this.prototypes.set(c.id, this.drafts.get(c.text.trim()) ?? await this.prototypeOf(c.text))
       const pos = c.pos?.length ? await this.embedAll(c.pos) : []
       const neg = c.neg?.length ? await this.embedAll(c.neg) : []
       if (pos.length || neg.length) this.examples.set(c.id, { pos, neg })
     }
   }
 
+  /** Posts' vectors, from the cache where it has them. */
+  private async embedPosts(texts: string[]): Promise<Float32Array[]> {
+    const missing = [...new Set(texts.filter((t) => !this.posts.has(t)))]
+    if (missing.length) {
+      const vecs = await this.embedAll(missing)
+      missing.forEach((t, i) => this.posts.set(t, vecs[i]!))
+    }
+    return texts.map((t) => {
+      const v = this.posts.get(t)!
+      // Most recently used last, so the oldest go first.
+      this.posts.delete(t)
+      this.posts.set(t, v)
+      return v
+    })
+  }
+
+  private trim(): void {
+    while (this.posts.size > POST_CACHE) this.posts.delete(this.posts.keys().next().value!)
+    while (this.drafts.size > DRAFT_CACHE) this.drafts.delete(this.drafts.keys().next().value!)
+  }
+
+  /** Mean, not max: the closest single negative is whichever phrasing happens
+   *  to match the platform, which made the margin mean different things on a
+   *  headline and on a video comment. */
+  private negativeOf(post: Float32Array): number {
+    return this.negatives.reduce((sum, n) => sum + cosine(post, n), 0) / this.negatives.length
+  }
+
   async score(texts: string[]): Promise<Stage1Score[][]> {
     if (!this.prototypes.size) return texts.map(() => [])
-    const posts = await this.embedAll(texts)
+    const posts = await this.embedPosts(texts)
+    this.trim()
     return posts.map((p) => {
-      // Mean, not max: the closest single negative is whichever phrasing happens
-      // to match the platform, which made the margin mean different things on a
-      // headline and on a video comment.
-      const neg = this.negatives.reduce((sum, n) => sum + cosine(p, n), 0) / this.negatives.length
+      const neg = this.negativeOf(p)
       return [...this.prototypes].map(([categoryId, proto]) => {
         const raw = cosine(p, proto)
         return { categoryId, raw, ...adjust(p, raw - neg, this.examples.get(categoryId)) }
       })
+    })
+  }
+
+  /** Scores posts against a topic that is not one of the categories. The
+   *  topic's prototype is kept, so the category it becomes starts from it. */
+  async preview(texts: string[], topic: string): Promise<Stage1Score[]> {
+    const key = topic.trim()
+    const proto = this.drafts.get(key) ?? await this.prototypeOf(key)
+    this.drafts.delete(key)
+    this.drafts.set(key, proto)
+    const posts = await this.embedPosts(texts)
+    this.trim()
+    return posts.map((p) => {
+      const raw = cosine(p, proto)
+      return { categoryId: '', raw, margin: raw - this.negativeOf(p) }
     })
   }
 }

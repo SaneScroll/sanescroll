@@ -1,7 +1,7 @@
 {
   "name": "sift",
   "version": "0.1.0",
-  "description": "Filter your social feeds by typing what you don't want to see. Every judgement happens on your machine.",
+  "description": "Filter your social feeds by typing what you don't want to see. Posts are judged on your machine unless you choose otherwise.",
   "license": "GPL-3.0",
   "private": true,
   "type": "module",

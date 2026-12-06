@@ -1,5 +1,7 @@
-import { DEFAULT_SETTINGS, type Category, type Feedback, type Settings, type Stats } from '../shared/types.js'
-import { ADAPTERS } from '../adapters/index.js'
+import { ACTIONS, DEFAULT_SETTINGS, type Category, type EngineSettings, type Feedback, type Settings, type Stats } from '../shared/types.js'
+import { strictness } from '../shared/labels.js'
+import { SITES } from '../sites/index.js'
+import { hostOf, isLocalUrl } from '../shared/endpoint.js'
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 
@@ -21,13 +23,6 @@ function dirty(): void {
 
 /** Words, not a hit rate: the same position measures 0.41 precision on
  *  YouTube and 0.76 on X, so any single number would mislead. */
-function strictness(v: number): string {
-  return v <= 20 ? 'Strict: only clear matches'
-    : v <= 45 ? 'Careful: few false alarms'
-    : v <= 70 ? 'Balanced'
-    : v <= 90 ? 'Broad: catches more, some misfires'
-    : 'Aggressive: anything related'
-}
 
 /** Overrides are the only evidence the reader has that a slider is wrong:
  *  hiding a lot is fine, hiding a lot that gets shown again is not. */
@@ -120,7 +115,7 @@ function renderCategories(): void {
 
     const action = document.createElement('select')
     action.setAttribute('aria-label', 'How to hide')
-    for (const [value, label] of [['collapse', 'Collapse'], ['blur', 'Blur']] as const) {
+    for (const { id: value, label } of ACTIONS) {
       const opt = document.createElement('option')
       opt.value = value
       opt.textContent = label
@@ -181,15 +176,220 @@ function renderCategories(): void {
 function renderPlatforms(): void {
   const host = $('platforms')
   host.textContent = ''
-  for (const a of ADAPTERS) {
+  for (const s of SITES) {
     const label = document.createElement('label')
     const box = document.createElement('input')
     box.type = 'checkbox'
-    box.checked = settings.platforms[a.id] !== false
-    box.addEventListener('change', () => { settings.platforms[a.id] = box.checked; dirty() })
-    label.append(box, document.createTextNode(a.label))
+    box.checked = settings.platforms[s.id] !== false
+    box.addEventListener('change', () => { settings.platforms[s.id] = box.checked; dirty() })
+    label.append(box, document.createTextNode(s.label))
     host.append(label)
   }
+}
+
+/** Hosts the reader turned Sift on for from the popup, each with a way to
+ *  hand the permission back. */
+async function renderAdded(): Promise<void> {
+  const listed = new Set((chrome.runtime.getManifest().content_scripts ?? []).flatMap((c) => c.matches ?? []))
+  const { origins = [] } = await chrome.permissions.getAll()
+  const added = origins.filter((o) => !listed.has(o))
+  const host = $('added')
+  host.textContent = ''
+  for (const origin of added) {
+    const li = document.createElement('li')
+    const name = document.createElement('span')
+    name.textContent = origin === '*://*/*' || origin === '<all_urls>' ? 'Every site' : origin.replace(/^\*:\/\/|\/\*$/g, '')
+    const remove = document.createElement('button')
+    remove.type = 'button'
+    remove.className = 'link'
+    remove.textContent = 'Remove'
+    remove.setAttribute('aria-label', `Stop filtering ${name.textContent}`)
+    remove.addEventListener('click', () => { void chrome.permissions.remove({ origins: [origin] }) })
+    li.append(name, remove)
+    host.append(li)
+  }
+}
+
+/** What the model field suggests for each preset server. */
+const PLACEHOLDER: Record<string, string> = {
+  'https://openrouter.ai/api/v1': 'e.g. google/gemma-3-12b-it',
+  'http://localhost:11434/v1': 'e.g. qwen3:4b',
+  'http://localhost:1234/v1': 'The model loaded in LM Studio'
+}
+
+let hasKey = false
+/** The reader picked "Other" and is typing an address. */
+let customUrl = false
+
+function showState(text: string, ok: boolean | null): void {
+  const el = $('engineState')
+  el.textContent = text
+  if (ok === null) delete el.dataset['ok']
+  else el.dataset['ok'] = ok ? '1' : '0'
+}
+
+function renderEngine(): void {
+  const e = settings.engine
+  const url = e.llm.baseUrl
+  const host = hostOf(url)
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="backend"]')) r.checked = r.value === e.backend
+  $('llm').hidden = e.backend !== 'llm'
+
+  const preset = $<HTMLSelectElement>('preset')
+  const known = [...preset.options].some((o) => o.value && o.value === url)
+  preset.value = known && !customUrl ? url : ''
+  $('urlRow').hidden = known && !customUrl
+  $<HTMLInputElement>('baseUrl').value = url
+  const model = $<HTMLInputElement>('model')
+  model.value = e.llm.model
+  model.placeholder = PLACEHOLDER[url] ?? 'Model name'
+
+  const local = isLocalUrl(url)
+  $('keyRow').hidden = local
+  $<HTMLInputElement>('apiKey').placeholder = hasKey
+    ? 'Saved. Type a new key to replace it.'
+    : host === 'openrouter.ai' ? 'From openrouter.ai/keys' : 'If the server needs one'
+  $('clearKey').hidden = !hasKey
+
+  const where = $('where')
+  if (local) {
+    delete where.dataset['remote']
+    where.textContent = `Posts stay on this machine: ${host} is a server running on this computer.`
+  } else {
+    where.dataset['remote'] = '1'
+    where.textContent = `The posts you scroll past (their text, author and links) and your categories are sent to ${host || 'this server'} to be judged.`
+      + (host === 'openrouter.ai' ? ' Sift asks OpenRouter to use only providers that neither keep nor train on them.' : '')
+  }
+
+  const remote = e.backend === 'llm' && !local
+  $('lede').textContent = remote
+    ? `Type what you don't want to see. Posts are sent to ${host} to be judged; nothing else leaves this machine.`
+    : `Type what you don't want to see. Nothing you type, and nothing you read, leaves this machine.`
+  for (const el of document.querySelectorAll<HTMLElement>('[data-engine]')) el.hidden = el.dataset['engine'] !== e.backend
+}
+
+/** Access to the server's host lets requests skip CORS, which LM Studio and
+ *  some Ollama setups do not answer. Chrome only asks inside a click or
+ *  change, so this runs from those handlers, before anything slow. */
+async function reach(): Promise<boolean> {
+  const url = settings.engine.llm.baseUrl
+  let pattern: string
+  try {
+    const u = new URL(url)
+    pattern = `${u.protocol}//${u.hostname}/*`
+  } catch {
+    return false
+  }
+  const ok = await chrome.permissions.request({ origins: [pattern] }).catch(() => false)
+  if (!ok) showState(`Sift needs your permission to reach ${hostOf(url)}.`, false)
+  void loadModels()
+  return ok
+}
+
+let modelsFor = ''
+
+interface ListedModel {
+  id: string
+  pricing?: { prompt?: string; completion?: string }
+  supported_parameters?: string[]
+}
+
+/** Fills the model field's suggestions from the server's own list. OpenRouter
+ *  lists hundreds, so those that take a JSON schema and cost least come first,
+ *  each with its price. */
+async function loadModels(): Promise<void> {
+  const base = settings.engine.llm.baseUrl.replace(/\/+$/, '')
+  if (!base || base === modelsFor) return
+  modelsFor = base
+  const list = $('models')
+  list.textContent = ''
+  try {
+    const res = await fetch(`${base}/models`, { signal: AbortSignal.timeout(8000) })
+    if (!res.ok) throw new Error(String(res.status))
+    const data = (await res.json()) as { data?: ListedModel[] }
+    const price = (m: ListedModel) => Number(m.pricing?.prompt ?? 0) + Number(m.pricing?.completion ?? 0) / 4
+    const strict = (m: ListedModel) => (m.supported_parameters?.includes('structured_outputs') ? 0 : 1)
+    const models = (data.data ?? []).filter((m) => typeof m?.id === 'string')
+    models.sort((a, b) => strict(a) - strict(b) || price(a) - price(b) || a.id.localeCompare(b.id))
+    for (const m of models) {
+      const o = document.createElement('option')
+      o.value = m.id
+      if (m.pricing) {
+        const per = (s: string | undefined) => `$${(Number(s ?? 0) * 1e6).toFixed(2)}`
+        o.label = Number(m.pricing.prompt) === 0 ? 'free' : `${per(m.pricing.prompt)} in, ${per(m.pricing.completion)} out per million tokens`
+      }
+      list.append(o)
+    }
+  } catch {
+    modelsFor = ''
+  }
+}
+
+function wireEngine(): void {
+  const engine = (): EngineSettings => settings.engine
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="backend"]')) {
+    r.addEventListener('change', () => {
+      engine().backend = r.value as EngineSettings['backend']
+      showState('', null)
+      if (r.value === 'llm') void reach()
+      renderEngine()
+      dirty()
+    })
+  }
+  const preset = $<HTMLSelectElement>('preset')
+  preset.addEventListener('change', () => {
+    showState('', null)
+    customUrl = !preset.value
+    if (customUrl) {
+      renderEngine()
+      $('baseUrl').focus()
+      return
+    }
+    engine().llm.baseUrl = preset.value
+    void reach()
+    renderEngine()
+    dirty()
+  })
+  const baseUrl = $<HTMLInputElement>('baseUrl')
+  baseUrl.addEventListener('change', () => {
+    const v = baseUrl.value.trim().replace(/\/+$/, '')
+    if (!v) return
+    engine().llm.baseUrl = /^https?:\/\//i.test(v) ? v : `https://${v}`
+    showState('', null)
+    void reach()
+    renderEngine()
+    dirty()
+  })
+  const model = $<HTMLInputElement>('model')
+  model.addEventListener('input', () => { engine().llm.model = model.value.trim(); showState('', null); dirty() })
+  model.addEventListener('focus', () => { void loadModels() })
+  const key = $<HTMLInputElement>('apiKey')
+  key.addEventListener('change', async () => {
+    const value = key.value.trim()
+    if (!value) return
+    key.value = ''
+    const r = await chrome.runtime.sendMessage({ kind: 'setKey', key: value })
+    hasKey = r?.kind === 'key' && r.present
+    renderEngine()
+    showState(hasKey ? 'Key saved.' : 'The key was not saved.', hasKey)
+  })
+  $('clearKey').addEventListener('click', async () => {
+    await chrome.runtime.sendMessage({ kind: 'setKey', key: '' })
+    hasKey = false
+    renderEngine()
+    showState('Key removed.', null)
+  })
+  $('check').addEventListener('click', async () => {
+    const button = $<HTMLButtonElement>('check')
+    button.disabled = true
+    showState('Checking…', null)
+    await reach()
+    await save()
+    const r = await chrome.runtime.sendMessage({ kind: 'checkEngine' })
+    button.disabled = false
+    if (r?.kind !== 'checked') return showState('Sift’s engine did not answer.', false)
+    showState(r.ok ? `Working. ${hostOf(engine().llm.baseUrl)} answered in ${(r.ms / 1000).toFixed(1)} s.` : r.detail, r.ok)
+  })
 }
 
 /** Blank rows stay on screen, since one may be mid-typing, but never reach
@@ -212,10 +412,27 @@ async function init(): Promise<void> {
   if (counts?.kind === 'stats') stats = counts.stats
   const fb = await chrome.runtime.sendMessage({ kind: 'getFeedback' })
   if (fb?.kind === 'feedback') feedback = fb.feedback
+  const key = await chrome.runtime.sendMessage({ kind: 'hasKey' })
+  hasKey = key?.kind === 'key' && key.present
+  settings.engine ??= structuredClone(DEFAULT_SETTINGS.engine)
   if (!settings.categories.length) settings.categories = [newCategory()]
   ;($('hideFirst') as HTMLInputElement).checked = settings.hideFirst
   renderCategories()
   renderPlatforms()
+  void renderAdded()
+  chrome.permissions.onAdded.addListener(() => { void renderAdded() })
+  chrome.permissions.onRemoved.addListener(() => { void renderAdded() })
+  renderEngine()
+  wireEngine()
+  // The popup's per-site switch writes settings too; without this, the next
+  // save here would put back what it changed.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    const next = changes['settings']?.newValue as Settings | undefined
+    if (area !== 'local' || !next || $('saved').dataset['dirty']) return
+    if (JSON.stringify(next.platforms) === JSON.stringify(settings.platforms)) return
+    settings.platforms = { ...next.platforms }
+    renderPlatforms()
+  })
   $('add').addEventListener('click', () => {
     settings.categories.push(newCategory())
     renderCategories()
