@@ -1,0 +1,10 @@
+{{ define "main" }}
+<header class="page-head">
+  <div class="wrap-narrow">
+    {{ with .Params.kicker }}<span class="kicker">{{ . }}</span>{{ end }}
+    <h1>{{ .Title }}</h1>
+    {{ with .Description }}<p class="lede">{{ . }}</p>{{ end }}
+  </div>
+</header>
+<article class="wrap-narrow prose">{{ .Content }}</article>
+{{ end }}

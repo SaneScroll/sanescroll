@@ -1,5 +1,5 @@
 baseURL = "https://sanescroll.com/"
-languageCode = "en-us"
+locale = "en-us"
 title = "SaneScroll"
 enableRobotsTXT = true
 disableKinds = ["taxonomy", "term", "rss"]

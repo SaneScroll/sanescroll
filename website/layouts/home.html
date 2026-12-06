@@ -29,4 +29,102 @@
     </div>
   </div>
 </section>
+<section class="sec" id="how">
+  <div class="wrap">
+    <div class="s-head rv"><span class="kicker">How it works</span><h2 class="h2">Say what you're tired of. <span class="serif">That's the setup.</span></h2>
+      <p class="lede">No keyword lists to maintain. You describe a topic the way you'd tell a friend, and SaneScroll judges each post for what it means.</p></div>
+    <div class="steps">
+      <div class="card step rv"><h3>Name it</h3><p>Type a topic in plain words: <code>crypto hype</code>, <code>Succession spoilers</code>, <code>rage bait</code>. Rules handle the exact stuff: <code>@someone</code>, <code>site:example.com</code>, <code>is:ad</code>.</p></div>
+      <div class="card step rv"><h3>It reads every post</h3><p>A 34&nbsp;MB embedding model runs inside your browser and scores each post as it scrolls into view. Nothing is sent anywhere to decide.</p></div>
+      <div class="card step rv"><h3>It folds it the site's way</h3><p>A filtered post collapses into the site's own tombstone, with who posted it still in sight. Show it any time. Tell it "Not about this" and it learns.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap split">
+    <div class="rv"><span class="kicker">Native on every site</span><h2 class="h2">Looks like it <span class="serif">belongs there.</span></h2>
+      <p class="lede">SaneScroll draws a filtered post the way each site draws its own muted ones, in that site's colours, type and spacing. Nothing jumps when you show or hide a post.</p>
+      <ul class="ticks">
+        <li><span><b>Six sites, drawn natively:</b> X, Reddit, YouTube, Hacker News, Bluesky and Mastodon.</span></li>
+        <li><span><b>In the site's own menu:</b> pick "Filter posts like this" from a post's "…" on X, Bluesky and Mastodon.</span></li>
+        <li><span><b>Any other site:</b> turn it on from the toolbar and posts fold into a neutral strip.</span></li>
+        <li><span><b>Four ways to filter:</b> collapse, blur, dim or remove, per topic.</span></li>
+      </ul></div>
+    <figure class="shot rv"><img src="{{ "img/screenshot-2-native.png" | relURL }}" width="1280" height="800" alt="A filtered post on X, folded into X's own tombstone with the author still visible" loading="lazy"></figure>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap split flip">
+    <div class="rv"><span class="kicker">Private by design</span><h2 class="h2">Your feed stays <span class="serif">on your machine.</span></h2>
+      <p class="lede">What you scroll says a lot about you. SaneScroll was built so that none of it has to leave your device.</p>
+      <ul class="ticks">
+        <li><span><b>Local model.</b> Downloaded once, then runs offline in the browser.</span></li>
+        <li><span><b>No account, no analytics.</b> Your filters live in your browser's own storage.</span></li>
+        <li><span><b>Your own server, if you like.</b> Point it at Ollama or LM Studio on your machine.</span></li>
+        <li><span><b>Cloud is opt-in.</b> You can plug in your own OpenRouter key for a bigger model. It is off until you do, and the toolbar says so when it's on.</span></li>
+      </ul>
+      <p class="note"><a href="{{ "/privacy/" | relURL }}">Read the privacy policy →</a></p></div>
+    <div class="card flow rv" aria-label="Where a post goes: from the page, to the model in your browser, to a decision. Nothing goes to the network.">
+      <div class="flow-row"><span class="flow-n">1</span><div><b>A post scrolls in</b><span>x.com · reddit.com · youtube.com …</span></div></div>
+      <div class="flow-row on"><span class="flow-n">2</span><div><b>gte-small, in your browser</b><span>Scores it against your filters. Runs offline.</span></div></div>
+      <div class="flow-row"><span class="flow-n">3</span><div><b>Shown or folded</b><span>Drawn the way the site draws muted posts.</span></div></div>
+      <div class="flow-net"><span>Network requests to decide</span><b>0</b></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="s-head rv"><span class="kicker">Benchmarks</span><h2 class="h2">Measured, <span class="serif">not promised.</span></h2>
+      <p class="lede">We test models against hand-labelled feeds: tone, entities, conditional rules and posts in other languages. These are the numbers for the model that ships today.</p></div>
+    <div class="stats rv">
+      <div class="stat"><b>34<small>MB</small></b><span>The on-device model, gte-small, quantised to 8 bits.</span></div>
+      <div class="stat"><b>34<small>ms</small></b><span>Per post, warm, on the CPU (WASM). Posts are judged as they scroll in.</span></div>
+      <div class="stat"><b>.856</b><span>AUC on our labelled feed benchmark, with no examples given.</span></div>
+      <div class="stat"><b>.896</b><span>AUC after ten corrections, up from .813. "Not about this" makes it smarter.</span></div>
+    </div>
+    <p class="note">Next up: EmbeddingGemma-300m scores .926 on the same benchmark at 17&nbsp;ms per post on WebGPU. <a href="{{ "/benchmarks/" | relURL }}">See every model we tested →</a></p>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap split">
+    <div class="rv"><span class="kicker">Open source</span><h2 class="h2">Your site isn't listed? <span class="serif">Add it in 18 lines.</span></h2>
+      <p class="lede">Each site is one folder. Tell SaneScroll where the posts are and what they say, and it handles the rest: the model, the settings, the hidden-post strip and the tests.</p>
+      <p class="note"><a href="{{ "/docs/add-a-site/" | relURL }}">Read the guide →</a></p></div>
+    <pre class="code rv"><code><span class="k">export const</span> lobsters: Site = {
+  id: <span class="s">'lobsters'</span>,
+  label: <span class="s">'Lobsters'</span>,
+  hosts: [<span class="s">'https://lobste.rs/*'</span>],
+  <span class="c">// every post on the page</span>
+  posts: (root) =&gt; [...root.querySelectorAll(<span class="s">'li.story'</span>)],
+  <span class="c">// what a post says</span>
+  text: (post) =&gt; visibleText(post, [<span class="s">'.u-url'</span>]),
+  <span class="c">// an id that survives re-renders</span>
+  key: (post) =&gt; post.getAttribute(<span class="s">'data-shortid'</span>)
+}</code></pre>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="s-head center rv"><span class="kicker">Questions</span><h2 class="h2">Fair questions.</h2></div>
+    <div class="faq rv">
+      <details><summary>Does it slow down scrolling?</summary><p>Posts are judged off the main thread, in batches, as they arrive. Layout is never measured while you scroll, and a filtered post keeps the same height whether it's shown or hidden.</p></details>
+      <details><summary>Which browsers does it work in?</summary><p>Chrome and other Chromium browsers: Brave, Edge and Arc. Firefox and Safari aren't supported yet.</p></details>
+      <details><summary>What if it hides something I wanted to see?</summary><p>Every filtered post says why and has a Show button. Choose "Not about this" and SaneScroll adjusts that filter from the example. Ten corrections lift accuracy noticeably.</p></details>
+      <details><summary>Does it see my passwords or messages?</summary><p>It only runs on the feed sites it supports, plus any site you turn it on for, and it only reads posts. It never sends what it reads anywhere unless you add your own cloud key.</p></details>
+      <details><summary>Is it free?</summary><p>Yes, and the code is on GitHub. There's no account and nothing to upgrade to.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="sec final">
+  <div class="wrap rv"><h2 class="h2">Take back <span class="serif">your feed.</span></h2>
+    <p class="lede" style="margin-inline:auto">Free, private and set up in under a minute.</p>
+    <div class="ctas"><a class="btn btn-primary" href="{{ site.Params.install }}">Add to Chrome, free</a><a class="btn" href="{{ site.Params.github }}">View on GitHub</a></div>
+  </div>
+</section>
 {{ end }}
