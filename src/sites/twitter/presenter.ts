@@ -1,10 +1,13 @@
 import { ownClicks, setText, wrongButton, syncWrong, BY, filtered, credit } from '../kit/index.js'
 import type { Site, Presenter, Handlers } from '../kit/index.js'
+import type { NativeMenu } from '../types.js'
 
 const BOX = 'sanescroll-x'
 /** On the post while it is folded or veiled. */
 const FOLD = 'sanescroll-x-fold'
 const VEIL = 'sanescroll-x-veil'
+/** Veiled with no header to keep: everything but the tombstone blurs. */
+const VEIL_ALL = 'sanescroll-x-veil-all'
 /** On the header row and every node above it: what stays in sight. Whatever
  *  follows one of these is what the post says, and is hidden. */
 const KEEP = 'sanescroll-x-keep'
@@ -53,7 +56,7 @@ export function present(site: Site): Presenter {
   }
 
   function unfold(target: Element): void {
-    target.classList.remove(FOLD, VEIL, 'sanescroll-x-hid')
+    target.classList.remove(FOLD, VEIL, VEIL_ALL, 'sanescroll-x-hid')
     for (const el of target.querySelectorAll(`.${KEEP}`)) el.classList.remove(KEEP)
   }
 
@@ -82,7 +85,7 @@ export function present(site: Site): Presenter {
       } else {
         // No header to keep: the tombstone stands for the whole post.
         target.classList.toggle('sanescroll-x-hid', shut && h.action === 'collapse')
-        target.classList.toggle(VEIL, shut && h.action === 'blur')
+        target.classList.toggle(VEIL_ALL, shut && h.action === 'blur')
       }
 
       const who = row ? '' : credit(h.from, ['who'])
@@ -105,4 +108,12 @@ export function present(site: Site): Presenter {
       return !!box && (box.parentElement === target || !!box.previousElementSibling?.classList.contains(KEEP))
     }
   }
+}
+
+/** X's "…" on each post: a role=menu in #layers, items drawn by class. */
+export const menu: NativeMenu = {
+  trigger: '[data-testid="caret"]',
+  find: (doc) => doc.querySelector('#layers [role="menu"]'),
+  model: (m) => { const items = m.querySelectorAll('[role="menuitem"]'); return items[items.length - 1] ?? null },
+  after: (m) => m.querySelector('[role="menuitem"]')
 }

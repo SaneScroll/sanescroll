@@ -1,5 +1,6 @@
 import { strip, ownClicks, icon, setText, EYE_SLASH, wrongButton, syncWrong, BY, filtered } from '../kit/index.js'
 import type { Site, Presenter, Handlers } from '../kit/index.js'
+import type { NativeMenu } from '../types.js'
 
 const ROW = 'sanescroll-bsky'
 
@@ -60,4 +61,12 @@ export function present(site: Site): Presenter {
       region.classList.remove('sanescroll-bsky-hid', 'sanescroll-bsky-blur')
     }
   }
+}
+
+/** Bluesky's "…" on each post: a Radix menu in a portal. */
+export const menu: NativeMenu = {
+  trigger: '[data-testid="postDropdownBtn"]',
+  find: (doc) => doc.querySelector('[role="menu"]'),
+  model: (m) => { const items = m.querySelectorAll('[role="menuitem"]'); return items[items.length - 1] ?? null },
+  after: (m) => m.querySelector('[role="menuitem"]')
 }

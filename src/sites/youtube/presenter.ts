@@ -62,6 +62,9 @@ export function present(): Presenter {
     box.classList.toggle(`${cls}--open`, h.revealed)
     box.classList.toggle(`${cls}--veil`, veil)
     post.classList.toggle('sanescroll-yt-blur', veil)
+    // The card's host anchors its veil and its shown badge; named, not :has().
+    post.classList.toggle('sanescroll-yt-boxed', cls === CARD)
+    post.classList.toggle('sanescroll-yt-shown', cls === CARD && h.revealed)
     return box
   }
 
@@ -83,7 +86,7 @@ export function present(): Presenter {
     },
     clear(post) {
       post.querySelector(`.${ROW}, :scope > .${CARD}`)?.remove()
-      post.classList.remove('sanescroll-yt-hid', 'sanescroll-yt-fold', 'sanescroll-yt-blur', 'sanescroll-yt-upright', 'sanescroll-yt-tall')
+      post.classList.remove('sanescroll-yt-hid', 'sanescroll-yt-fold', 'sanescroll-yt-blur', 'sanescroll-yt-upright', 'sanescroll-yt-tall', 'sanescroll-yt-boxed', 'sanescroll-yt-shown')
     },
     intact(post) {
       return !!post.querySelector(`.${ROW}, :scope > .${CARD}`)

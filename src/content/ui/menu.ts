@@ -1,6 +1,8 @@
 import { labelOf } from '../../shared/modes.js'
 import type { Category } from '../../shared/types.js'
 import { h, glyph } from './dom.js'
+import { MENUS } from '../../sites/menus.js'
+import type { NativeMenu } from '../../sites/types.js'
 import type { At, Page } from './page.js'
 
 /**
@@ -172,6 +174,78 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
     }
   }
 
+  // ---------------------------------------------------------------- the site's own menu
+
+  const native: NativeMenu | undefined = MENUS[site.id]
+  /** How long after its button is clicked the site's menu may take to appear. */
+  const WAIT = 1500
+  let polling = 0
+
+  /** A click on a post's own menu button: wait for the menu it opens, then
+   *  put SaneScroll's item in it. */
+  function opened(e: Event): void {
+    if (!native || !(e.target instanceof Element)) return
+    const trigger = e.target.closest(native.trigger)
+    const at = trigger && page.at(trigger)
+    if (!trigger || !at) return
+    cancelAnimationFrame(polling)
+    const until = performance.now() + WAIT
+    const look = () => {
+      const m = native.find(document)
+      if (m && inject(native, m, trigger, at.key)) return
+      if (performance.now() < until) polling = requestAnimationFrame(look)
+    }
+    polling = requestAnimationFrame(look)
+  }
+
+  /** One of the menu's own items, cloned and retitled. The clone carries none
+   *  of the site's handlers, so picking it runs only SaneScroll's. */
+  function inject(spec: NativeMenu, m: Element, trigger: Element, key: string): boolean {
+    for (const old of document.querySelectorAll('.sanescroll-native')) old.remove()
+    const model = spec.model(m)
+    if (!model) return false
+    const copy = model.cloneNode(true) as HTMLElement
+    for (const el of [copy, ...copy.querySelectorAll('*')]) {
+      for (const a of ['id', 'data-testid', 'href', 'aria-checked', 'aria-selected', 'data-highlighted']) el.removeAttribute(a)
+    }
+    copy.classList.add('sanescroll-native')
+    copy.title = 'SaneScroll'
+    const art = copy.querySelector('svg')
+    if (art) {
+      const g = glyph()
+      g.setAttribute('class', `${art.getAttribute('class') ?? ''} sanescroll-native__glyph`.trim())
+      for (const a of ['width', 'height', 'style']) {
+        const v = art.getAttribute(a)
+        if (v) g.setAttribute(a, v)
+      }
+      art.replaceWith(g)
+    }
+    const walk = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT)
+    let first = true
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      if (!t.nodeValue?.trim()) continue
+      t.nodeValue = first ? 'Filter posts like this' : ''
+      first = false
+    }
+    if (first) copy.append('Filter posts like this')
+    const run = (e: Event) => {
+      e.preventDefault()
+      e.stopPropagation()
+      // Close the site's menu the way its own keyboard users do, then open ours
+      // at the button that opened it.
+      const esc = { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }
+      ;(document.activeElement ?? m).dispatchEvent(new KeyboardEvent('keydown', esc))
+      copy.remove()
+      if (trigger.isConnected) toggle(trigger, key)
+    }
+    copy.addEventListener('click', run)
+    copy.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') run(e) })
+    const after = spec.after?.(m) ?? m.firstElementChild
+    if (after) after.after(copy)
+    else m.prepend(copy)
+    return true
+  }
+
   // ---------------------------------------------------------------- hover button
 
   let current: At | null = null
@@ -184,17 +258,37 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
     s === 'right' ? r.right + GAP : s === 'left' ? r.left - GAP - SIZE : r.right - SIZE - INSET
   const yFor = (r: DOMRect) => Math.min(Math.max(r.top + 8, 8), r.bottom - SIZE - 4)
 
-  /** Beside the post where the page has nothing there, else inside it. A spot
-   *  is empty when what the page draws there is something the post sits in. */
-  function pick(node: Element): Side {
-    const r = box(node)
-    button.hidden = true
-    for (const s of ['right', 'left'] as const) {
-      const x = xFor(r, s)
-      if (x < 4 || x + SIZE > innerWidth - 4) continue
-      const hit = document.elementFromPoint(x + SIZE / 2, yFor(r) + SIZE / 2)
-      if (!hit || hit.contains(node)) return s
-    }
+  /** Which side suits each column of posts, by its left and right edges.
+   *  Posts in one column share a side, so the page is probed once per column,
+   *  when it is idle, never while the pointer moves. */
+  const sides = new Map<string, Side>()
+  const idle = (run: () => void) =>
+    typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 500 }) : setTimeout(run, 50)
+
+  /** Beside the post where the page has nothing there, else inside it (until
+   *  the column has been probed). A spot is empty when what the page draws
+   *  there is something the post sits in. */
+  function pick(node: Element, r: DOMRect): Side {
+    const column = `${Math.round(r.left)}:${Math.round(r.right)}:${innerWidth}`
+    const known = sides.get(column)
+    if (known) return known
+    sides.set(column, 'inside')
+    idle(() => {
+      if (!node.isConnected) return sides.delete(column)
+      const now = box(node)
+      const was = button.hidden
+      button.hidden = true
+      let found: Side = 'inside'
+      for (const s of ['right', 'left'] as const) {
+        const x = xFor(now, s)
+        if (x < 4 || x + SIZE > innerWidth - 4) continue
+        const hit = document.elementFromPoint(x + SIZE / 2, yFor(now) + SIZE / 2)
+        if (!hit || hit.contains(node)) { found = s; break }
+      }
+      button.hidden = was
+      sides.set(column, found)
+      if (current?.node === node && side !== found) { side = found; placeButton() }
+    })
     return 'inside'
   }
 
@@ -227,7 +321,7 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
     if (current?.node !== at.node) {
       current = at
       themeFrom(at.node)
-      side = pick(at.node)
+      side = pick(at.node, box(at.node))
     }
     placeButton()
   }
@@ -248,7 +342,8 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
   })
 
   addEventListener('scroll', scrolled, { passive: true, capture: true })
-  if (!site.more) {
+  if (native) document.addEventListener('click', opened, true)
+  else if (!site.more) {
     document.addEventListener('pointerover', over, { passive: true })
     document.documentElement.addEventListener('pointerleave', left)
   }
@@ -258,6 +353,9 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
     close,
     destroy() {
       close()
+      cancelAnimationFrame(polling)
+      document.removeEventListener('click', opened, true)
+      for (const item of document.querySelectorAll('.sanescroll-native')) item.remove()
       document.removeEventListener('pointerover', over)
       document.documentElement.removeEventListener('pointerleave', left)
       removeEventListener('scroll', scrolled, { capture: true })

@@ -40,6 +40,7 @@
 
 /* 4.x: the "Filtered" banner. */
 .sanescroll-masto {
+  contain: layout style;
   box-sizing: border-box;
   margin-bottom: 10px;
   border-radius: 8px;
@@ -63,3 +64,9 @@
 .sanescroll-dock .sanescroll-dock-count::before { content: "("; }
 .sanescroll-dock .sanescroll-dock-count::after { content: ")"; }
 .sanescroll-dock .sanescroll-dock-count { margin-inline-start: 0.4em; opacity: 0.7; }
+
+/* SaneScroll's item in the site's own post menu: a clone of one of its items,
+   so only the hover the site draws from script needs supplying. */
+.sanescroll-native { cursor: pointer; }
+.sanescroll-native:hover, .sanescroll-native:focus-visible { background-color: color-mix(in srgb, currentColor 7%, transparent) !important; }
+.sanescroll-native svg.sanescroll-native__glyph { fill: none; }

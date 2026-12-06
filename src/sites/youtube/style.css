@@ -2,6 +2,7 @@
    component variables change every build. 1rem is 10px here. */
 .sanescroll-yt-row {
   --sanescroll-yt-fg2: var(--yt-sys-color-baseline--text-secondary, var(--yt-spec-text-secondary, #606060));
+  contain: layout style;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -30,9 +31,7 @@ html[dark] .sanescroll-yt-row { --sanescroll-yt-fg2: var(--yt-sys-color-baseline
 }
 .sanescroll-yt-row__btn:hover { text-decoration: underline; }
 .sanescroll-yt-row__btn:focus-visible { outline: 2px solid var(--sanescroll-yt-fg2); outline-offset: 2px; border-radius: 2px; }
-.sanescroll-yt-row--open { margin-bottom: 4px; }
 .sanescroll-yt-row__wrong { margin-left: 8px; }
-.sanescroll-yt-row--open .sanescroll-yt-row__btn { font-size: 1.2rem; line-height: 1.8rem; }
 
 .sanescroll-yt-hid > :not(.sanescroll-yt-row):not(.sanescroll-yt-card) { display: none !important; }
 /* A folded comment keeps its author line; its words, actions and replies go. */
@@ -57,6 +56,7 @@ html[dark] .sanescroll-yt-row { --sanescroll-yt-fg2: var(--yt-sys-color-baseline
   --sanescroll-yt-fg2: var(--yt-sys-color-baseline--text-secondary, #606060);
   --sanescroll-yt-box: var(--yt-sys-color-baseline--additive-background, rgba(0, 0, 0, 0.05));
   --sanescroll-yt-pill: var(--yt-sys-color-baseline--tonal-background, rgba(0, 0, 0, 0.05));
+  contain: layout style;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -104,23 +104,44 @@ html[dark] .sanescroll-yt-card {
 .sanescroll-yt-card__btn:hover { background: color-mix(in srgb, var(--sanescroll-yt-pill), var(--sanescroll-yt-fg) 10%); }
 .sanescroll-yt-card__btn:focus-visible { outline: 2px solid var(--sanescroll-yt-fg); outline-offset: 2px; }
 
-/* Shown again: a line above the video, in its metadata type. */
+/* Shown again: the controls ride on the thumbnail as a badge, the way
+   YouTube draws a video's length, so the video sits exactly where it would
+   with no filter at all. Hidden, the card fills the thumbnail's slot; shown,
+   the thumbnail fills it again. Either way nothing around it moves. */
+.sanescroll-yt-boxed.sanescroll-yt-shown { position: relative !important; }
 .sanescroll-yt-card--open {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  width: auto;
+  max-width: calc(100% - 16px);
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  margin: 0;
   padding: 0;
   background: none;
   aspect-ratio: auto !important;
-  text-align: start;
 }
-.sanescroll-yt-card--open .sanescroll-yt-card__text { font-size: 1.2rem; line-height: 1.8rem; font-weight: 400; color: var(--sanescroll-yt-fg2); }
-.sanescroll-yt-card--open .sanescroll-yt-card__btn { height: auto; padding: 0; background: none; font-size: 1.2rem; line-height: 1.8rem; color: var(--sanescroll-yt-fg2); }
-.sanescroll-yt-card--open .sanescroll-yt-card__btn:hover { text-decoration: underline; }
+.sanescroll-yt-card--open .sanescroll-yt-card__actions { flex-wrap: nowrap; gap: 4px; }
+.sanescroll-yt-card--open .sanescroll-yt-card__text,
+.sanescroll-yt-card--open .sanescroll-yt-card__btn {
+  height: auto;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 1.2rem;
+  line-height: 1.8rem;
+  font-weight: 500;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+}
+.sanescroll-yt-card--open .sanescroll-yt-card__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sanescroll-yt-card--open .sanescroll-yt-card__btn:hover { background: rgba(0, 0, 0, 0.8); }
 
 /* Blurred: the card stays, under a veil drawn like a thumbnail badge. */
-.sanescroll-yt-blur:has(> .sanescroll-yt-card) { position: relative !important; }
-.sanescroll-yt-blur:has(> .sanescroll-yt-card) > :not(.sanescroll-yt-card) {
+.sanescroll-yt-boxed.sanescroll-yt-blur { position: relative !important; }
+.sanescroll-yt-boxed.sanescroll-yt-blur > :not(.sanescroll-yt-card) {
   filter: blur(16px) !important;
   pointer-events: none !important;
   user-select: none !important;

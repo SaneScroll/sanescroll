@@ -1,6 +1,7 @@
 /* Reddit (www): Reddit's design tokens live on <html> and follow its theme;
    the fallbacks are its light values. */
 .sanescroll-rd {
+  contain: layout style;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -43,31 +44,15 @@
 .sanescroll-rd__wrong + .sanescroll-rd__btn { margin-left: -0.5rem; }
 .sanescroll-rd__btn:focus-visible { outline: 2px solid var(--color-neutral-content-strong, #0f1a1c); outline-offset: 2px; }
 
-/* Shown: a quiet line above the post. */
-.sanescroll-rd--open { min-height: 2rem; background: transparent; }
-.sanescroll-rd--open .sanescroll-rd__text { font-size: 0.75rem; line-height: 1rem; color: var(--color-neutral-content-weak, #576f76); }
-.sanescroll-rd--open .sanescroll-rd__btn { height: 1.5rem; padding: 0 0.625rem; font-size: 0.75rem; background: transparent; color: var(--color-neutral-content-weak, #576f76); }
+/* Shown: the same card, quieter. Same height, same button box, so the post
+   below does not move and Hide sits where Show was. */
+.sanescroll-rd--open { background: transparent; }
+.sanescroll-rd--open .sanescroll-rd__text { color: var(--color-neutral-content-weak, #576f76); }
+.sanescroll-rd--open .sanescroll-rd__btn { background: transparent; color: var(--color-neutral-content-weak, #576f76); }
 .sanescroll-rd--open .sanescroll-rd__btn:hover { background: var(--color-neutral-background-hover, #f2f4f5); }
 
-/* Veil: Reddit's spoiler overlay, a scrimmed pill over the blurred post. */
-.sanescroll-rd-blur { position: relative !important; }
-.sanescroll-rd--veil {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  justify-content: center;
-  margin: 0;
-  background: transparent;
-}
-.sanescroll-rd--veil .sanescroll-rd__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.sanescroll-rd--veil .sanescroll-rd__btn {
-  height: 2rem;
-  padding: 0 0.75rem;
-  font-size: 0.75rem;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.6);
-}
-.sanescroll-rd--veil .sanescroll-rd__btn:hover { background: rgba(0, 0, 0, 0.75); }
+/* Blurred: the card stays at the top of the post, in the flow, as it does
+   collapsed and shown; the rest of the post is blurred where it lies. */
 .sanescroll-rd-hid > :not(.sanescroll-rd) { display: none !important; }
 .sanescroll-rd-blur > :not(.sanescroll-rd) { filter: blur(16px) !important; pointer-events: none !important; user-select: none !important; }
 shreddit-post.sanescroll-rd-hid, shreddit-ad-post.sanescroll-rd-hid { display: none !important; }

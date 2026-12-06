@@ -10,18 +10,18 @@
   display: none !important;
 }
 
-.sanescroll-anchor {
-  position: relative !important;
-}
-
-/* Veiled: the post keeps its box and its height, and the blur sits over it.
-   This is the treatment X and Bluesky use for sensitive media. */
-.sanescroll-veiled > *:not(.sanescroll-strip) {
+/* Veiled: the post keeps its box and its height, the strip sits at its top
+   as it does when collapsed or shown, and the rest is blurred in place. The
+   strip is in the flow in every state, so Show and Hide never move a pixel
+   of the post, nor the button under the pointer. */
+.sanescroll-veiled > *:not(.sanescroll-strip):not(.sanescroll-strip__cell) {
+  filter: blur(14px) saturate(0.7) !important;
   pointer-events: none !important;
   user-select: none !important;
 }
 
 .sanescroll-strip {
+  contain: layout style;
   display: flex;
   align-items: center;
   gap: 0.7em;
@@ -107,16 +107,6 @@
   outline-offset: 2px;
 }
 
-.sanescroll-strip--veil {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: auto;
-  justify-content: center;
-  background: color-mix(in srgb, var(--sanescroll-bg, Canvas) 72%, transparent);
-  backdrop-filter: blur(22px) saturate(0.7);
-  -webkit-backdrop-filter: blur(22px) saturate(0.7);
-}
 
 @media (prefers-reduced-motion: reduce) {
   .sanescroll-strip__btn { transition: none; }

@@ -66,14 +66,13 @@ function shreddit(post: Element, h: Hidden, on: Handlers): void {
   }
   toggles.set(card, on.toggle)
   wrongs.set(card, on.wrong)
-  // Without the article there is no box for the veil to cover.
+  // Without the article there is nothing to blur around the card.
   const veil = !h.revealed && h.action === 'blur' && !!box
   const where = whence(h.from)
   setText(card.querySelector('.sanescroll-rd__lead'), where ? `${where} · ` : '')
   setText(card.querySelector('.sanescroll-rd__cat'), filtered(h.label))
   const btn = card.querySelector('button:not(.sanescroll-rd__wrong)')!
-  // Reddit's spoiler and NSFW overlays read "View spoiler".
-  setText(btn, h.revealed ? 'Hide' : veil ? `View ${h.label} post` : 'Show')
+  setText(btn, h.revealed ? 'Hide' : 'Show')
   btn.setAttribute('aria-expanded', String(h.revealed))
   syncWrong(card.querySelector<HTMLElement>('.sanescroll-rd__wrong'), h.label, h.revealed)
   card.setAttribute('aria-label', `${filtered(h.label)}, by SaneScroll`)

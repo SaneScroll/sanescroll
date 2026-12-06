@@ -20,7 +20,7 @@ body[style*='rgb(21, 32, 43)'] {
    the text, media, quote and actions, gives way to the tombstone. */
 .sanescroll-x-fold .sanescroll-x-keep ~ :not(.sanescroll-x) { display: none !important; }
 .sanescroll-x-veil .sanescroll-x-keep ~ :not(.sanescroll-x),
-.sanescroll-x-veil:not(:has(.sanescroll-x-keep)) > :not(.sanescroll-x) {
+.sanescroll-x-veil-all > :not(.sanescroll-x) {
   filter: blur(16px) !important;
   pointer-events: none !important;
   user-select: none !important;
@@ -32,7 +32,7 @@ body[style*='rgb(21, 32, 43)'] {
 
 /* Padding, not margin: a margin collapses out of X's cell wrapper, which is
    the node X's virtual list measures, and the feed gets a gap. */
-.sanescroll-x { padding: 12px 16px; }
+.sanescroll-x { padding: 12px 16px; contain: layout style; }
 .sanescroll-x__card {
   display: flex;
   align-items: center;
@@ -45,7 +45,7 @@ body[style*='rgb(21, 32, 43)'] {
   font: 400 1rem/1.3333 var(--x-font-brand, TwitterChirp), TwitterChirp, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   overflow-wrap: anywhere;
 }
-.sanescroll-x__label { flex: 1; min-width: 0; }
+.sanescroll-x__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sanescroll-x__btn {
   flex: none;
   margin: -6px -8px -6px 0;
@@ -67,9 +67,12 @@ body[style*='rgb(21, 32, 43)'] {
 /* Under the header the tombstone sits in the text column, as the text did. */
 .sanescroll-x--inline { padding: 8px 0 4px; }
 .sanescroll-x--inline .sanescroll-x__card { padding: 10px 14px; font-size: 0.9375rem; line-height: 1.25rem; }
-/* Revealed: a slim line above the post instead of the full box. */
-.sanescroll-x--open { padding: 8px 16px 0; }
-.sanescroll-x--open.sanescroll-x--inline { padding: 2px 0 0; }
-.sanescroll-x--open .sanescroll-x__btn { font-size: 0.8125rem; }
-.sanescroll-x--open .sanescroll-x__card { padding: 6px 12px; border: 0; background: transparent; font-size: 0.875rem; }
-.sanescroll-x--open.sanescroll-x--inline .sanescroll-x__card { padding: 4px 0; }
+/* Revealed: the same box, unfilled. Nothing about its size changes between
+   Show and Hide, so the post never moves and Hide sits where Show was. */
+.sanescroll-x--open .sanescroll-x__card { background: transparent; }
+
+/* SaneScroll's item in the site's own post menu: a clone of one of its items,
+   so only the hover the site draws from script needs supplying. */
+.sanescroll-native { cursor: pointer; }
+.sanescroll-native:hover, .sanescroll-native:focus-visible { background-color: color-mix(in srgb, currentColor 7%, transparent) !important; }
+.sanescroll-native svg.sanescroll-native__glyph { fill: none; }

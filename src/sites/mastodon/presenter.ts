@@ -1,5 +1,6 @@
 import { strip, ownClicks, setText, wrongButton, syncWrong, WRONG_ATTR, BY, filtered } from '../kit/index.js'
 import type { Site, Presenter, Handlers, Hidden } from '../kit/index.js'
+import type { NativeMenu } from '../types.js'
 
 /** 4.x: the client's own filter banner. */
 const BANNER = 'sanescroll-masto'
@@ -138,4 +139,12 @@ export function present(site: Site): Presenter {
       fallback.clear(post)
     }
   }
+}
+
+/** Mastodon's "…" on each post: a dropdown list of plain text items. */
+export const menu: NativeMenu = {
+  trigger: '.status__action-bar__dropdown button, .detailed-status__action-bar__dropdown button',
+  find: (doc) => doc.querySelector('.dropdown-menu ul'),
+  model: (m) => { const items = m.querySelectorAll(':scope > li.dropdown-menu__item'); return items[items.length - 1] ?? null },
+  after: (m) => m.querySelector(':scope > li.dropdown-menu__item')
 }

@@ -72,6 +72,7 @@ What each field is for (the full contract, with comments, is in
 | `present(site)` | no | Step 2. |
 | `dock(doc)` | no | Step 3: where SaneScroll's control sits in the site's chrome. |
 | `more(post)` | no | Step 3: where a post's own "filter" link goes. |
+| `menu` (in presenter.ts, registered in `sites/menus.ts`) | no | The site's own per-post menu: `trigger`, `find`, `model`, `after`. SaneScroll clones one item into it as "Filter posts like this" and drops the hover button. |
 | `start()` | no | Page-level setup, such as a capture listener. Runs once, and only on this site. |
 
 #### Fields beyond the text

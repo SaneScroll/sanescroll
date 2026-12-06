@@ -1,5 +1,4 @@
 import type { Site, Presenter, Handlers } from '../types.js'
-import { hostTheme, applyTheme } from './theme.js'
 import { ownClicks, icon, setText, EYE_SLASH, wrongButton, syncWrong, BY, credit } from './dom.js'
 
 const STRIP = 'sanescroll-strip'
@@ -60,7 +59,8 @@ export function strip(site: Site): Presenter {
       if (!el) {
         el = build()
         const strip = el
-        el.querySelector('.sanescroll-strip__btn')!.before(wrongButton('sanescroll-strip__btn sanescroll-strip__wrong', () => handlers.get(strip)?.wrong()))
+        // After the toggle, so it appearing on reveal leaves the toggle in place.
+        el.querySelector('.sanescroll-strip__btn')!.after(wrongButton('sanescroll-strip__btn sanescroll-strip__wrong', () => handlers.get(strip)?.wrong()))
         if (target.tagName !== 'TR' && !crampedBox(target)) el.classList.add('sanescroll-strip--flush')
         target.prepend(hosted(target, el))
       }
@@ -79,20 +79,10 @@ export function strip(site: Site): Presenter {
       btn.setAttribute('aria-expanded', String(h.revealed))
       el.setAttribute('aria-label', `Filtered · ${h.label}, by SaneScroll`)
       const veiled = !h.revealed && action === 'blur'
-      // The veil is the one part painted rather than inherited. Its colour is
-      // read when it is drawn, and once more after the page has loaded, as a
-      // post seen early can compute before the page's stylesheets apply.
-      if (veiled && el.dataset.themed !== 'complete') {
-        applyTheme(el, hostTheme(target))
-        el.dataset.themed = document.readyState
-      }
       el.classList.toggle('sanescroll-strip--veil', veiled)
       el.classList.toggle('sanescroll-strip--open', h.revealed)
       target.classList.toggle('sanescroll-collapsed', !h.revealed && action === 'collapse')
       target.classList.toggle('sanescroll-veiled', veiled)
-      // An absolutely positioned veil needs the post as its containing block;
-      // taking over a host that already positions itself would move it.
-      if (veiled && getComputedStyle(target).position === 'static') target.classList.add('sanescroll-anchor')
       // In a row of flex children the strip would squeeze in beside the avatar.
       if (h.revealed && !target.classList.contains('sanescroll-wraps')) {
         const cs = getComputedStyle(target)
@@ -102,7 +92,7 @@ export function strip(site: Site): Presenter {
     },
     clear(node) {
       const target = targetOf(node)
-      target.classList.remove('sanescroll-collapsed', 'sanescroll-veiled', 'sanescroll-anchor', 'sanescroll-wraps')
+      target.classList.remove('sanescroll-collapsed', 'sanescroll-veiled', 'sanescroll-wraps')
       const el = target.querySelector(`.${STRIP}`)
       ;(el?.closest('.sanescroll-strip__cell') ?? el)?.remove()
       for (const c of site.companions?.(node) ?? []) c.classList.remove('sanescroll-gone')
