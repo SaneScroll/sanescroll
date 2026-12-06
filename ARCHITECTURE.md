@@ -348,6 +348,34 @@ A correction is one click from where the error shows. The collapsed bar carries
 "Not about <topic>". A post that got through has "Hide posts like this" in the
 page's right-click menu, which leaves the page itself untouched.
 
+There are four ways to hide. **Collapse** (the default) and **blur** are drawn
+by the site's presenter. **Dim** fades the post in place, and pointing at it brings it back.
+**Remove** takes the post out, with nothing left in its place, and keeps it in
+the popover's list, where Show brings it back. Remove is for the reader who has
+seen enough "Hidden:" rows. It is never the default, because a filter that
+fires silently cannot be seen to be wrong.
+
+Sift's control lives in each site's own chrome where the site declares a spot
+(`dock`), and each post gets a "filter" link or a hover button (`more`, see
+`src/sites/README.md` §3). The popover:
+
+- **Feed modes**, per site: Default (the reader's filters as set), Focus
+  (removes ads, reposts and engagement bait, and the reader's filters remove
+  instead of collapsing), Calm (removes outrage, breaking news and
+  disasters), Spoiler Shield (blurs spoilers, which the reader can name) and
+  Pause (nothing filtered on the site for an hour). A mode layers built-in
+  categories over the reader's own and may override their action while it is
+  on (`src/shared/modes.ts`). The stored filters are never rewritten.
+- **A filter with a live preview.** As the reader types, the draft category
+  goes through the same Router as a real one (rules first, then the engine) over
+  the posts already on the page. The matches are marked on the page and
+  counted: "Would hide 5 of the 30 posts here." The preview waits 350 ms for
+  the local engine and 800 ms for a language model, because a language model
+  is billed per request. A draft that compiles to an exact rule says so ("no
+  AI involved").
+- **The audit list.** Everything filtered on this page, with Go to, Show and
+  "Not about X".
+
 ## 8. Open decisions
 
 - Weights stay bundled. With the default engine the extension makes no network

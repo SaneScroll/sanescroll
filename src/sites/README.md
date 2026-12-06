@@ -70,6 +70,8 @@ What each field is for (the full contract, with comments, is in
 | `target(post)` | no | The element to collapse, if it isn't the post. Virtual lists usually need the element their own measuring code watches (see `twitter/`). |
 | `companions(post)` | no | Sibling elements that belong to the post and hide with it (Hacker News' subtext and spacer rows). |
 | `present(site)` | no | Step 2. |
+| `dock(doc)` | no | Step 3: where Sift's control sits in the site's chrome. |
+| `more(post)` | no | Step 3: where a post's own "filter" link goes. |
 | `start()` | no | Page-level setup, such as a capture listener. Runs once, and only on this site. |
 
 #### Fields beyond the text
@@ -198,11 +200,47 @@ It screenshots collapse, blur, a long label, a narrow column and the site's
 other theme, and fails if the feed leaves a seam or Show doesn't bring the
 post back. The contact sheet is `test/visual/shots/sheet.html`.
 
-### 3. Native controls (planned)
+### 3. Native controls
 
-Next come controls in the site's own interface: a filter count in the feed
-header, and a "Less like this" item in the post's menu. When the interface
-for those lands it will go in `surfaces.ts`, next to the presenter.
+Sift has one control per page and one per post. Without these hooks the page
+control is a small pill in a corner showing "N filtered", and the post control is
+a button that appears beside a post while the pointer is over it. Both open
+Sift's own popover and menu, which live in a shadow root and take the page's
+colours and font from a post. Either hook makes the control one of the site's own:
+
+```ts
+dock?(doc: Document): DockSpot | null   // { parent, before, className?, icon? }
+more?(post: Element): { parent: Element; before: Node | null } | null
+```
+
+- **`dock`** returns the element of the site's chrome that the control goes
+  in, and the child it goes before (`null` for the end). The control is
+  `a.sift-dock` with a `.sift-dock-label` ("Sift") and a `.sift-dock-count`,
+  which is empty when nothing is filtered. In a `ul` or `ol` it is wrapped in an
+  `li`. Where the site's links carry classes and an icon, name them in
+  `className` and `icon`, and the site's own stylesheet draws the control (see
+  `mastodon/`). Otherwise style `.sift-dock` in `style.css` (see
+  `hackernews/`: lowercase, a pipe, the count in brackets). The hook is asked
+  on every repaint until it answers, and again whenever the site's re-render
+  drops the control. If it throws, the pill stands in.
+- **`more`** is for sites whose posts carry a row of text links (a byline, a
+  subtext row). It returns where in that row an `a.sift-more` "filter" link
+  goes. Style it in `style.css` to match its neighbours. Sites with icon
+  action bars should leave it out: the hover button is less intrusive there
+  than one more icon.
+
+The menu either control opens has the same items everywhere: Show / Hide again
+and "Not about X" for a hidden post, then "Less like this" for each of the
+reader's filters, then rules for who or what the post is from ("Hide posts
+from @handle", "Hide links to domain", the subreddit on Reddit), and "New
+filter…". The rules use the fields `extract` returns, so a site with no
+`handle` or `linkDomain` offers none.
+
+What the popover does needs nothing from a site: the feed mode (Default,
+Focus, Calm, Spoiler Shield, Pause, stored per site in `settings.modes`), a
+filter written with a live preview on the page, the reader's filters, and the
+list of what was filtered here. Dim and remove are drawn by the kit
+(`kit/display.ts`), so a presenter only ever draws collapse and blur.
 
 ## Test data
 
@@ -259,4 +297,5 @@ say so in a comment and verify by hand.
 - [ ] If you wrote `extract`: a sample for each kind of post (a repost, a quote, a link card, an ad, a reply) checks its fields
 - [ ] `npm run build && npm test` passes. The unit suite checks the folder and registry agree, reads both the synthetic feed and the capture, and checks routing.
 - [ ] If you wrote a presenter: `node test/visual/shoot.mjs <id>` passes, and the screenshots look like the site, light and dark
+- [ ] If you wrote `dock` or `more`: the control sits among the site's own links in light and dark, and survives the site's client-side navigation
 - [ ] You loaded `dist/` unpacked and scrolled the real site
