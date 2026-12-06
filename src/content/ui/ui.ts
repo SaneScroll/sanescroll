@@ -4,7 +4,7 @@ import { makePanel } from './panel.js'
 import { makeMenu } from './menu.js'
 import type { Page } from './page.js'
 
-/** CleanScroll's control on a page. The content script calls `update` after each
+/** SaneScroll's control on a page. The content script calls `update` after each
  *  repaint, at most once a frame. */
 export interface Ui {
   update(): void
@@ -14,7 +14,7 @@ export interface Ui {
 const WIDTH = 352
 
 /**
- * Mounts CleanScroll's control. It sits in the site's own chrome where the site says
+ * Mounts SaneScroll's control. It sits in the site's own chrome where the site says
  * (`dock`), as one of its links, so it reads as part of the page; anywhere
  * else it is a small pill in a corner. The popover, the post button and its
  * menu live in a shadow root, so no site's styles reach them and none of
@@ -22,12 +22,12 @@ const WIDTH = 352
  */
 export function mountUi(page: Page): Ui {
   const site = page.site
-  const host = h('div', { id: 'cleanscroll-ui' })
+  const host = h('div', { id: 'sanescroll-ui' })
   host.style.cssText = 'all:initial;position:fixed;top:0;left:0;width:0;height:0;z-index:2147483646'
   const root = host.attachShadow({ mode: 'open' })
   const shell = h('div', { class: 'shell' })
   root.append(h('style', {}, css), shell)
-  // Keys typed in CleanScroll are CleanScroll's. Out of the shadow root they would seem to
+  // Keys typed in SaneScroll are SaneScroll's. Out of the shadow root they would seem to
   // come from this div, not a field, and a site's shortcuts (j, k, s, n…)
   // would take them.
   for (const type of ['keydown', 'keypress', 'keyup']) host.addEventListener(type, (e) => e.stopPropagation())
@@ -35,7 +35,7 @@ export function mountUi(page: Page): Ui {
   const count = h('span', { class: 'count' })
   const pill = h('button', {
     class: 'pill', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
-    title: `CleanScroll on ${site.label}`, onclick: () => toggle(pill)
+    title: `SaneScroll on ${site.label}`, onclick: () => toggle(pill)
   }, glyph(), count)
 
   const panel = makePanel(page, () => close())
@@ -55,7 +55,7 @@ export function mountUi(page: Page): Ui {
 
   let dock: HTMLAnchorElement | null = null
   let docked: Element | null = null
-  const dockCount = h('span', { class: 'cleanscroll-dock-count' })
+  const dockCount = h('span', { class: 'sanescroll-dock-count' })
 
   /** Puts the control in the site's chrome, and back there whenever the
    *  site's re-render drops it. Until that works, the pill stands in. */
@@ -70,15 +70,15 @@ export function mountUi(page: Page): Ui {
     if (!spot) return
     if (!dock) {
       const icon = spot.icon ? glyph() : null
-      icon?.setAttribute('class', `cleanscroll-dock-icon ${spot.icon}`)
+      icon?.setAttribute('class', `sanescroll-dock-icon ${spot.icon}`)
       dock = h('a', {
-        href: '#', class: `cleanscroll-dock ${spot.className ?? ''}`.trim(), role: 'button',
-        'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: 'Filter this feed with CleanScroll',
+        href: '#', class: `sanescroll-dock ${spot.className ?? ''}`.trim(), role: 'button',
+        'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: 'Filter this feed with SaneScroll',
         onclick: (e: Event) => { e.preventDefault(); toggle(dock!) }
-      }, icon, h('span', { class: 'cleanscroll-dock-label' }, 'CleanScroll'), dockCount)
+      }, icon, h('span', { class: 'sanescroll-dock-label' }, 'SaneScroll'), dockCount)
     }
     // In a list of links, the control is one more item.
-    docked = /^(UL|OL)$/.test(spot.parent.tagName) ? h('li', { class: 'cleanscroll-dock-item' }, dock) : dock
+    docked = /^(UL|OL)$/.test(spot.parent.tagName) ? h('li', { class: 'sanescroll-dock-item' }, dock) : dock
     spot.parent.insertBefore(docked, spot.before)
   }
 
@@ -162,7 +162,7 @@ export function mountUi(page: Page): Ui {
     dockCount.textContent = n ? String(n) : ''
     count.textContent = n ? `${n} filtered` : ''
     pill.classList.toggle('idle', !n)
-    pill.setAttribute('aria-label', n ? `CleanScroll: ${n} posts filtered on this page` : 'CleanScroll')
+    pill.setAttribute('aria-label', n ? `SaneScroll: ${n} posts filtered on this page` : 'SaneScroll')
     panel.update()
     menu.update()
   }

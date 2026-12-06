@@ -2,7 +2,7 @@ import type { Site, Presenter, Handlers } from '../types.js'
 import { hostTheme, applyTheme } from './theme.js'
 import { ownClicks, icon, setText, EYE_SLASH, wrongButton, syncWrong, BY, credit } from './dom.js'
 
-const STRIP = 'cleanscroll-strip'
+const STRIP = 'sanescroll-strip'
 
 function build(): HTMLElement {
   const el = document.createElement('div')
@@ -10,20 +10,20 @@ function build(): HTMLElement {
   el.setAttribute('role', 'group')
   el.title = BY
   const text = document.createElement('span')
-  text.className = 'cleanscroll-strip__text'
+  text.className = 'sanescroll-strip__text'
   const lead = document.createElement('span')
-  lead.className = 'cleanscroll-strip__lead'
+  lead.className = 'sanescroll-strip__lead'
   const from = document.createElement('span')
-  from.className = 'cleanscroll-strip__from'
+  from.className = 'sanescroll-strip__from'
   lead.textContent = 'Filtered · '
   text.append(from, lead)
   const cat = document.createElement('span')
-  cat.className = 'cleanscroll-strip__cat'
+  cat.className = 'sanescroll-strip__cat'
   text.append(cat)
   const btn = document.createElement('button')
   btn.type = 'button'
-  btn.className = 'cleanscroll-strip__btn'
-  el.append(icon(EYE_SLASH, 'cleanscroll-strip__icon'), text, btn)
+  btn.className = 'sanescroll-strip__btn'
+  el.append(icon(EYE_SLASH, 'sanescroll-strip__icon'), text, btn)
   return el
 }
 
@@ -32,7 +32,7 @@ function hosted(target: Element, el: HTMLElement): Element {
   if (target.tagName !== 'TR') return el
   const td = document.createElement('td')
   td.colSpan = 99
-  td.className = 'cleanscroll-strip__cell'
+  td.className = 'sanescroll-strip__cell'
   td.append(el)
   return td
 }
@@ -60,24 +60,24 @@ export function strip(site: Site): Presenter {
       if (!el) {
         el = build()
         const strip = el
-        el.querySelector('.cleanscroll-strip__btn')!.before(wrongButton('cleanscroll-strip__btn cleanscroll-strip__wrong', () => handlers.get(strip)?.wrong()))
-        if (target.tagName !== 'TR' && !crampedBox(target)) el.classList.add('cleanscroll-strip--flush')
+        el.querySelector('.sanescroll-strip__btn')!.before(wrongButton('sanescroll-strip__btn sanescroll-strip__wrong', () => handlers.get(strip)?.wrong()))
+        if (target.tagName !== 'TR' && !crampedBox(target)) el.classList.add('sanescroll-strip--flush')
         target.prepend(hosted(target, el))
       }
       handlers.set(el, on)
-      const btn = el.querySelector<HTMLButtonElement>('.cleanscroll-strip__btn:not(.cleanscroll-strip__wrong)')!
+      const btn = el.querySelector<HTMLButtonElement>('.sanescroll-strip__btn:not(.sanescroll-strip__wrong)')!
       if (!btn.dataset.wired) {
         btn.dataset.wired = '1'
         const strip = el
         ownClicks(btn, () => handlers.get(strip)?.toggle())
       }
       const who = credit(h.from, ['who', 'community', 'domain'])
-      setText(el.querySelector('.cleanscroll-strip__from'), who ? `${who} · ` : '')
-      setText(el.querySelector('.cleanscroll-strip__cat'), h.label)
+      setText(el.querySelector('.sanescroll-strip__from'), who ? `${who} · ` : '')
+      setText(el.querySelector('.sanescroll-strip__cat'), h.label)
       setText(btn, h.revealed ? 'Hide' : 'Show')
-      syncWrong(el.querySelector<HTMLElement>('.cleanscroll-strip__wrong'), h.label, h.revealed)
+      syncWrong(el.querySelector<HTMLElement>('.sanescroll-strip__wrong'), h.label, h.revealed)
       btn.setAttribute('aria-expanded', String(h.revealed))
-      el.setAttribute('aria-label', `Filtered · ${h.label}, by CleanScroll`)
+      el.setAttribute('aria-label', `Filtered · ${h.label}, by SaneScroll`)
       const veiled = !h.revealed && action === 'blur'
       // The veil is the one part painted rather than inherited. Its colour is
       // read when it is drawn, and once more after the page has loaded, as a
@@ -86,26 +86,26 @@ export function strip(site: Site): Presenter {
         applyTheme(el, hostTheme(target))
         el.dataset.themed = document.readyState
       }
-      el.classList.toggle('cleanscroll-strip--veil', veiled)
-      el.classList.toggle('cleanscroll-strip--open', h.revealed)
-      target.classList.toggle('cleanscroll-collapsed', !h.revealed && action === 'collapse')
-      target.classList.toggle('cleanscroll-veiled', veiled)
+      el.classList.toggle('sanescroll-strip--veil', veiled)
+      el.classList.toggle('sanescroll-strip--open', h.revealed)
+      target.classList.toggle('sanescroll-collapsed', !h.revealed && action === 'collapse')
+      target.classList.toggle('sanescroll-veiled', veiled)
       // An absolutely positioned veil needs the post as its containing block;
       // taking over a host that already positions itself would move it.
-      if (veiled && getComputedStyle(target).position === 'static') target.classList.add('cleanscroll-anchor')
+      if (veiled && getComputedStyle(target).position === 'static') target.classList.add('sanescroll-anchor')
       // In a row of flex children the strip would squeeze in beside the avatar.
-      if (h.revealed && !target.classList.contains('cleanscroll-wraps')) {
+      if (h.revealed && !target.classList.contains('sanescroll-wraps')) {
         const cs = getComputedStyle(target)
-        if (cs.display.endsWith('flex') && cs.flexDirection.startsWith('row')) target.classList.add('cleanscroll-wraps')
+        if (cs.display.endsWith('flex') && cs.flexDirection.startsWith('row')) target.classList.add('sanescroll-wraps')
       }
-      for (const c of site.companions?.(node) ?? []) c.classList.toggle('cleanscroll-gone', !h.revealed)
+      for (const c of site.companions?.(node) ?? []) c.classList.toggle('sanescroll-gone', !h.revealed)
     },
     clear(node) {
       const target = targetOf(node)
-      target.classList.remove('cleanscroll-collapsed', 'cleanscroll-veiled', 'cleanscroll-anchor', 'cleanscroll-wraps')
+      target.classList.remove('sanescroll-collapsed', 'sanescroll-veiled', 'sanescroll-anchor', 'sanescroll-wraps')
       const el = target.querySelector(`.${STRIP}`)
-      ;(el?.closest('.cleanscroll-strip__cell') ?? el)?.remove()
-      for (const c of site.companions?.(node) ?? []) c.classList.remove('cleanscroll-gone')
+      ;(el?.closest('.sanescroll-strip__cell') ?? el)?.remove()
+      for (const c of site.companions?.(node) ?? []) c.classList.remove('sanescroll-gone')
     },
     intact(node) {
       return !!targetOf(node).querySelector(`.${STRIP}`)

@@ -1,6 +1,6 @@
 /* Reddit (www): Reddit's design tokens live on <html> and follow its theme;
    the fallbacks are its light values. */
-.cleanscroll-rd {
+.sanescroll-rd {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -13,7 +13,7 @@
   background: var(--color-neutral-background, #fff);
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
 }
-.cleanscroll-rd__text {
+.sanescroll-rd__text {
   margin: 0;
   min-width: 0;
   overflow: hidden;
@@ -24,8 +24,8 @@
   font-weight: 600;
   color: var(--color-neutral-content-strong, #0f1a1c);
 }
-.cleanscroll-rd__cat { font-weight: 400; color: var(--color-neutral-content-weak, #576f76); }
-.cleanscroll-rd__btn {
+.sanescroll-rd__cat { font-weight: 400; color: var(--color-neutral-content-weak, #576f76); }
+.sanescroll-rd__btn {
   flex: none;
   height: 2.5rem;
   padding: 0 1rem;
@@ -38,20 +38,20 @@
   background: var(--color-secondary-background, #eaedef);
   cursor: pointer;
 }
-.cleanscroll-rd__btn:hover { background: var(--color-secondary-background-hover, #e2e7e9); }
-.cleanscroll-rd__wrong { margin-left: auto; }
-.cleanscroll-rd__wrong + .cleanscroll-rd__btn { margin-left: -0.5rem; }
-.cleanscroll-rd__btn:focus-visible { outline: 2px solid var(--color-neutral-content-strong, #0f1a1c); outline-offset: 2px; }
+.sanescroll-rd__btn:hover { background: var(--color-secondary-background-hover, #e2e7e9); }
+.sanescroll-rd__wrong { margin-left: auto; }
+.sanescroll-rd__wrong + .sanescroll-rd__btn { margin-left: -0.5rem; }
+.sanescroll-rd__btn:focus-visible { outline: 2px solid var(--color-neutral-content-strong, #0f1a1c); outline-offset: 2px; }
 
 /* Shown: a quiet line above the post. */
-.cleanscroll-rd--open { min-height: 2rem; background: transparent; }
-.cleanscroll-rd--open .cleanscroll-rd__text { font-size: 0.75rem; line-height: 1rem; color: var(--color-neutral-content-weak, #576f76); }
-.cleanscroll-rd--open .cleanscroll-rd__btn { height: 1.5rem; padding: 0 0.625rem; font-size: 0.75rem; background: transparent; color: var(--color-neutral-content-weak, #576f76); }
-.cleanscroll-rd--open .cleanscroll-rd__btn:hover { background: var(--color-neutral-background-hover, #f2f4f5); }
+.sanescroll-rd--open { min-height: 2rem; background: transparent; }
+.sanescroll-rd--open .sanescroll-rd__text { font-size: 0.75rem; line-height: 1rem; color: var(--color-neutral-content-weak, #576f76); }
+.sanescroll-rd--open .sanescroll-rd__btn { height: 1.5rem; padding: 0 0.625rem; font-size: 0.75rem; background: transparent; color: var(--color-neutral-content-weak, #576f76); }
+.sanescroll-rd--open .sanescroll-rd__btn:hover { background: var(--color-neutral-background-hover, #f2f4f5); }
 
 /* Veil: Reddit's spoiler overlay, a scrimmed pill over the blurred post. */
-.cleanscroll-rd-blur { position: relative !important; }
-.cleanscroll-rd--veil {
+.sanescroll-rd-blur { position: relative !important; }
+.sanescroll-rd--veil {
   position: absolute;
   inset: 0;
   z-index: 2;
@@ -59,22 +59,22 @@
   margin: 0;
   background: transparent;
 }
-.cleanscroll-rd--veil .cleanscroll-rd__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.cleanscroll-rd--veil .cleanscroll-rd__btn {
+.sanescroll-rd--veil .sanescroll-rd__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sanescroll-rd--veil .sanescroll-rd__btn {
   height: 2rem;
   padding: 0 0.75rem;
   font-size: 0.75rem;
   color: #fff;
   background: rgba(0, 0, 0, 0.6);
 }
-.cleanscroll-rd--veil .cleanscroll-rd__btn:hover { background: rgba(0, 0, 0, 0.75); }
-.cleanscroll-rd-hid > :not(.cleanscroll-rd) { display: none !important; }
-.cleanscroll-rd-blur > :not(.cleanscroll-rd) { filter: blur(16px) !important; pointer-events: none !important; user-select: none !important; }
-shreddit-post.cleanscroll-rd-hid, shreddit-ad-post.cleanscroll-rd-hid { display: none !important; }
+.sanescroll-rd--veil .sanescroll-rd__btn:hover { background: rgba(0, 0, 0, 0.75); }
+.sanescroll-rd-hid > :not(.sanescroll-rd) { display: none !important; }
+.sanescroll-rd-blur > :not(.sanescroll-rd) { filter: blur(16px) !important; pointer-events: none !important; user-select: none !important; }
+shreddit-post.sanescroll-rd-hid, shreddit-ad-post.sanescroll-rd-hid { display: none !important; }
 
 /* Old reddit: its own .hidden-post-placeholder rules apply; these restate
    them for users on whom the flag that ships that CSS is off. */
-.cleanscroll-placeholder { overflow: hidden; margin-bottom: 8px; border: 1px dashed #ccccca; padding: 12px 16px; }
-.cleanscroll-placeholder .text { font-size: 14px; }
-.cleanscroll-placeholder a { color: #888; font-weight: bold; font-size: 10px; }
-.thing .cleanscroll-reason { margin-left: 0.5em; color: #888; font-style: italic; }
+.sanescroll-placeholder { overflow: hidden; margin-bottom: 8px; border: 1px dashed #ccccca; padding: 12px 16px; }
+.sanescroll-placeholder .text { font-size: 14px; }
+.sanescroll-placeholder a { color: #888; font-weight: bold; font-size: 10px; }
+.thing .sanescroll-reason { margin-left: 0.5em; color: #888; font-style: italic; }

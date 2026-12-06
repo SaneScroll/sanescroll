@@ -1,23 +1,23 @@
 /* Hacker News: its own subtext and comhead styles, so no theming of ours. */
-.cleanscroll-hn-story > td:nth-child(n+3):not(.cleanscroll-hn-cell) { display: none !important; }
+.sanescroll-hn-story > td:nth-child(n+3):not(.sanescroll-hn-cell) { display: none !important; }
 /* The vote column keeps its width, so the line starts where titles do. */
-.cleanscroll-hn-story > td:nth-child(2):not(.cleanscroll-hn-cell) { visibility: hidden; }
-tr:not(.cleanscroll-hn-story) > .cleanscroll-hn-cell { display: none !important; }
-.cleanscroll-hn-cell { padding: 2px 0; }
-.cleanscroll-hn-line, .cleanscroll-hn-line a { color: #828282; font-size: 7pt; }
-.cleanscroll-hn-line a:hover, .cleanscroll-hn-again a:hover { text-decoration: underline; }
+.sanescroll-hn-story > td:nth-child(2):not(.sanescroll-hn-cell) { visibility: hidden; }
+tr:not(.sanescroll-hn-story) > .sanescroll-hn-cell { display: none !important; }
+.sanescroll-hn-cell { padding: 2px 0; }
+.sanescroll-hn-line, .sanescroll-hn-line a { color: #828282; font-size: 7pt; }
+.sanescroll-hn-line a:hover, .sanescroll-hn-again a:hover { text-decoration: underline; }
 @media only screen and (min-width: 300px) and (max-width: 750px) {
-  .cleanscroll-hn-line, .cleanscroll-hn-line a { font-size: 9pt; }
+  .sanescroll-hn-line, .sanescroll-hn-line a { font-size: 9pt; }
 }
-tr[data-cleanscroll-kid] { display: none !important; }
+tr[data-sanescroll-kid] { display: none !important; }
 
-/* CleanScroll's own links, written the way HN writes its own: lowercase, a pipe
+/* SaneScroll's own links, written the way HN writes its own: lowercase, a pipe
    before, the count in brackets. They inherit the bar's and the subtext's
    colours and sizes. */
-.cleanscroll-dock, .cleanscroll-more { text-transform: lowercase; }
-.cleanscroll-dock::before, .cleanscroll-more::before { content: "| "; }
-.cleanscroll-dock, .subtext .cleanscroll-more, .subline .cleanscroll-more { margin-left: 0.3em; }
-.cleanscroll-dock-count::before { content: " ("; }
-.cleanscroll-dock-count::after { content: ")"; }
-.cleanscroll-more:hover { text-decoration: underline; }
-.navs .cleanscroll-more { margin-right: 0.3em; }
+.sanescroll-dock, .sanescroll-more { text-transform: lowercase; }
+.sanescroll-dock::before, .sanescroll-more::before { content: "| "; }
+.sanescroll-dock, .subtext .sanescroll-more, .subline .sanescroll-more { margin-left: 0.3em; }
+.sanescroll-dock-count::before { content: " ("; }
+.sanescroll-dock-count::after { content: ")"; }
+.sanescroll-more:hover { text-decoration: underline; }
+.navs .sanescroll-more { margin-right: 0.3em; }

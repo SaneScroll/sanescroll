@@ -43,6 +43,6 @@ export function hostTheme(post: Element): HostTheme {
 }
 
 export function applyTheme(el: HTMLElement, t: HostTheme): void {
-  el.style.setProperty('--cleanscroll-bg', t.bg)
-  el.style.setProperty('--cleanscroll-radius', t.radius)
+  el.style.setProperty('--sanescroll-bg', t.bg)
+  el.style.setProperty('--sanescroll-radius', t.radius)
 }

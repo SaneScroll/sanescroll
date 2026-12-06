@@ -1,7 +1,7 @@
 import type { Credit } from '../types.js'
 
 /** Marks every control that shows or re-hides a post, whichever site drew it. */
-export const TOGGLE_ATTR = 'data-cleanscroll-toggle'
+export const TOGGLE_ATTR = 'data-sanescroll-toggle'
 
 /** Feeds put a navigation handler on the whole card, so a bare click on our
  *  control would also open the post the reader was trying to peek at. */
@@ -25,7 +25,7 @@ export function ownClicks(el: HTMLElement, onClick: () => void, mark = TOGGLE_AT
 }
 
 /** Marks the "Not about <topic>" control, offered once a hidden post is open. */
-export const WRONG_ATTR = 'data-cleanscroll-wrong'
+export const WRONG_ATTR = 'data-sanescroll-wrong'
 
 export function wrongButton(cls: string, onClick: () => void): HTMLButtonElement {
   const b = document.createElement('button')
@@ -78,8 +78,8 @@ export function setText(el: Element | null, text: string): void {
   if (el && el.textContent !== text) el.textContent = text
 }
 
-/** Where CleanScroll's name appears on a post: in a tooltip, never on the card. */
-export const BY = 'Filtered by CleanScroll'
+/** Where SaneScroll's name appears on a post: in a tooltip, never on the card. */
+export const BY = 'Filtered by SaneScroll'
 
 /** The words on a hidden post, the same on every site: quiet, and in the
  *  site's own casing where it has one. */

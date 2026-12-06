@@ -91,7 +91,7 @@ function renderCategories(): void {
     text.setAttribute('aria-label', 'Category')
     const hint = document.createElement('p')
     hint.className = 'hint'
-    hint.textContent = 'Type this topic in English. CleanScroll reads Chinese, Japanese and Korean topics poorly: on Japanese posts, “baseball” finds what “野球” misses.'
+    hint.textContent = 'Type this topic in English. SaneScroll reads Chinese, Japanese and Korean topics poorly: on Japanese posts, “baseball” finds what “野球” misses.'
     hint.hidden = !CJK.test(cat.text)
     text.addEventListener('input', () => { cat.text = text.value; hint.hidden = !CJK.test(cat.text); renderPresets(); dirty() })
 
@@ -195,7 +195,7 @@ function renderPlatforms(): void {
   }
 }
 
-/** Hosts the reader turned CleanScroll on for from the popup, each with a way to
+/** Hosts the reader turned SaneScroll on for from the popup, each with a way to
  *  hand the permission back. */
 async function renderAdded(): Promise<void> {
   const listed = new Set((chrome.runtime.getManifest().content_scripts ?? []).flatMap((c) => c.matches ?? []))
@@ -266,7 +266,7 @@ function renderEngine(): void {
   } else {
     where.dataset['remote'] = '1'
     where.textContent = `The posts you scroll past (their text, author and links) and your categories are sent to ${host || 'this server'} to be judged.`
-      + (host === 'openrouter.ai' ? ' CleanScroll asks OpenRouter to use only providers that neither keep nor train on them.' : '')
+      + (host === 'openrouter.ai' ? ' SaneScroll asks OpenRouter to use only providers that neither keep nor train on them.' : '')
   }
 
   const remote = e.backend === 'llm' && !local
@@ -289,7 +289,7 @@ async function reach(): Promise<boolean> {
     return false
   }
   const ok = await chrome.permissions.request({ origins: [pattern] }).catch(() => false)
-  if (!ok) showState(`CleanScroll needs your permission to reach ${hostOf(url)}.`, false)
+  if (!ok) showState(`SaneScroll needs your permission to reach ${hostOf(url)}.`, false)
   void loadModels()
   return ok
 }
@@ -395,7 +395,7 @@ function wireEngine(): void {
     await save()
     const r = await chrome.runtime.sendMessage({ kind: 'checkEngine' })
     button.disabled = false
-    if (r?.kind !== 'checked') return showState('CleanScroll’s engine did not answer.', false)
+    if (r?.kind !== 'checked') return showState('SaneScroll’s engine did not answer.', false)
     showState(r.ok ? `Working. ${hostOf(engine().llm.baseUrl)} answered in ${(r.ms / 1000).toFixed(1)} s.` : r.detail, r.ok)
   })
 }

@@ -1,7 +1,7 @@
 /** Test data for this site; never shipped. See src/sites/README.md.
  *  feeds     synthetic pages, served at the real origin by the end-to-end
  *            suite; html(posts) gets { id, n, text }, text already escaped.
- *            `granted` serves one on a host the reader turned CleanScroll on for
+ *            `granted` serves one on a host the reader turned SaneScroll on for
  *  samples   hand-written pages, and what extract() must read from each
  *
  * This site has no host of its own, so every feed is `granted`. The pages are

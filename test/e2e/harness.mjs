@@ -26,7 +26,7 @@ export async function launch() {
   return { browser, id }
 }
 
-/** The extension as it is once the reader has turned CleanScroll on for every
+/** The extension as it is once the reader has turned SaneScroll on for every
  *  feed marked `granted`: a reader grants a host from the popup, through a
  *  prompt a test cannot answer, so the grant is written into a copy of the
  *  manifest instead. The background worker cannot tell the difference, and
@@ -106,7 +106,7 @@ export async function waitForVerdicts(page, selector, timeoutMs = 90000) {
   await page.waitForFunction(
     (sel) => {
       const nodes = [...document.querySelectorAll(sel)]
-      return nodes.length > 0 && nodes.every((n) => n.hasAttribute('data-cleanscroll-judged') && !n.hasAttribute('data-cleanscroll-pending'))
+      return nodes.length > 0 && nodes.every((n) => n.hasAttribute('data-sanescroll-judged') && !n.hasAttribute('data-sanescroll-pending'))
     },
     { timeout: timeoutMs, polling: 500 },
     selector
@@ -133,7 +133,7 @@ export async function showControl(post) {
   const handle = await post.evaluateHandle((el) => {
     const scopes = [el, el.closest('article'), el.closest('li'), el.previousElementSibling].filter(Boolean)
     for (const s of scopes) {
-      for (const c of s.querySelectorAll('[data-cleanscroll-toggle]')) if (c.getClientRects().length) return c
+      for (const c of s.querySelectorAll('[data-sanescroll-toggle]')) if (c.getClientRects().length) return c
     }
     return null
   })

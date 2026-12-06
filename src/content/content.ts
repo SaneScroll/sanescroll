@@ -9,14 +9,14 @@ import { Lru, LruSet } from '../shared/lru.js'
 import { mountUi, type Ui } from './ui/ui.js'
 import type { Page, Entry, PreviewResult } from './ui/page.js'
 
-const PENDING_ATTR = 'data-cleanscroll-pending'
-/** Set on every post CleanScroll is hiding, whatever the site's presenter draws. */
-const HIDDEN_ATTR = 'data-cleanscroll-hidden'
-const KEY_ATTR = 'data-cleanscroll-key'
+const PENDING_ATTR = 'data-sanescroll-pending'
+/** Set on every post SaneScroll is hiding, whatever the site's presenter draws. */
+const HIDDEN_ATTR = 'data-sanescroll-hidden'
+const KEY_ATTR = 'data-sanescroll-key'
 /** Set once a post has its verdict, whichever way it went. */
-const JUDGED_ATTR = 'data-cleanscroll-judged'
+const JUDGED_ATTR = 'data-sanescroll-judged'
 /** Set on a post hidden only by the filter the reader is still writing. */
-const PREVIEW_ATTR = 'data-cleanscroll-preview'
+const PREVIEW_ATTR = 'data-sanescroll-preview'
 
 /** How long a post may stay invisible while the engine judges it. Past this
  *  it is shown unjudged, and a late verdict collapses it where it stands: a
@@ -52,12 +52,12 @@ const posts = new Lru<string, Post>()
  *  rather than after a rescore. */
 const cleared = new Lru<string, Set<string>>()
 
-/** What CleanScroll filtered on this page, and under which category: what its own
+/** What SaneScroll filtered on this page, and under which category: what its own
  *  control counts and lists. Kept after a virtual feed drops the node, so a
  *  removed post can still be found and brought back. */
 const hits = new Lru<string, Category>()
 
-/** The filter the reader is typing into CleanScroll's control, and the posts on the
+/** The filter the reader is typing into SaneScroll's control, and the posts on the
  *  page it would hide. Drawn like any other filter until it is added or
  *  dropped, and never counted. */
 let draft: Category | null = null
@@ -121,7 +121,7 @@ function refresh(): void {
   }
 }
 
-/** Whether CleanScroll runs on this site at all. */
+/** Whether SaneScroll runs on this site at all. */
 function on(): boolean {
   return !!site && !!settings && settings.platforms[site.id] !== false
 }
@@ -384,7 +384,7 @@ function sweep(): void {
   if (waiting || due.length) sweeping = setTimeout(sweep, BUDGET_MS / 3)
 }
 
-/** Drops everything CleanScroll drew. Used when the page has nothing left to filter. */
+/** Drops everything SaneScroll drew. Used when the page has nothing left to filter. */
 function reset(): void {
   generation++
   verdicts.clear()
@@ -405,7 +405,7 @@ function reset(): void {
   changed()
 }
 
-/** Tells CleanScroll's control the page changed, at most once a frame. */
+/** Tells SaneScroll's control the page changed, at most once a frame. */
 let changing = false
 function changed(): void {
   if (changing || !ui) return
@@ -426,7 +426,7 @@ function begin(): void {
   site.start?.()
 }
 
-/** CleanScroll's control on the page: shown wherever CleanScroll runs, filters or not, as
+/** SaneScroll's control on the page: shown wherever SaneScroll runs, filters or not, as
  *  it is where the first filter can be written. */
 function syncUi(): void {
   if (on() && site && !ui) ui = mountUi(page(site))
@@ -434,9 +434,9 @@ function syncUi(): void {
   else ui?.update()
 }
 
-/** The site this page is. A host CleanScroll ships for is known from the address,
+/** The site this page is. A host SaneScroll ships for is known from the address,
  *  before the page exists. Anywhere else the script runs only because the
- *  reader turned CleanScroll on there, and the page has to be read to tell. */
+ *  reader turned SaneScroll on there, and the page has to be read to tell. */
 async function recognise(): Promise<Site | null> {
   const url = new URL(location.href)
   const listed = siteFor(url)
@@ -483,7 +483,7 @@ async function start(): Promise<void> {
   // Live feeds change hundreds of times a second (timers, counters, video
   // progress). All of it is coalesced into one repaint per frame, before the
   // frame is drawn, so a new post is never seen unjudged; a background tab
-  // that draws no frames falls back to a timer. CleanScroll's own nodes
+  // that draws no frames falls back to a timer. SaneScroll's own nodes
   // changing is not news.
   const schedule = () => {
     if (queued) return
@@ -512,7 +512,7 @@ async function start(): Promise<void> {
 }
 
 /** The observer on the page, connected only while there is something to
- *  filter here, so a page CleanScroll is idle on pays nothing for it. */
+ *  filter here, so a page SaneScroll is idle on pays nothing for it. */
 let domWatcher: MutationObserver | null = null
 let domWatched = false
 
@@ -524,7 +524,7 @@ function watchDom(): void {
   else domWatcher.disconnect()
 }
 
-/** Whether a change to the page could be a post: anything but CleanScroll's
+/** Whether a change to the page could be a post: anything but SaneScroll's
  *  own nodes coming and going, or their text changing. A miss here costs a
  *  repaint that draws nothing, so it errs that way. */
 function news(r: MutationRecord): boolean {
@@ -534,12 +534,12 @@ function news(r: MutationRecord): boolean {
   return false
 }
 
-/** CleanScroll's own elements carry its class first; a post it marked keeps
+/** SaneScroll's own elements carry its class first; a post it marked keeps
  *  the host's classes first, and its key. */
 function ours(n: Node): boolean {
   if (n.nodeType === Node.TEXT_NODE) return !!n.parentElement && ours(n.parentElement)
   if (!(n instanceof Element)) return false
-  return n.id === 'cleanscroll-ui' || (n.classList[0]?.startsWith('cleanscroll-') === true && !n.hasAttribute(KEY_ATTR))
+  return n.id === 'sanescroll-ui' || (n.classList[0]?.startsWith('sanescroll-') === true && !n.hasAttribute(KEY_ATTR))
 }
 
 /** The control needs a body to measure the page's colours from. */
@@ -708,7 +708,7 @@ function entries(): Entry[] {
   })
 }
 
-/** What CleanScroll's control can see and do on this page. */
+/** What SaneScroll's control can see and do on this page. */
 function page(s: Site): Page {
   return {
     site: s,
@@ -779,16 +779,16 @@ function listen(): void {
 
 declare global {
   /** Set by the copy of this script already running in the page. */
-  var cleanscrollAgain: (() => void) | undefined
+  var sanescrollAgain: (() => void) | undefined
 }
 
 // The script can arrive twice: from its registration, and from the reader
-// turning CleanScroll back on in a tab that already has it. The second copy only
+// turning SaneScroll back on in a tab that already has it. The second copy only
 // wakes the first.
-if (globalThis.cleanscrollAgain) {
-  globalThis.cleanscrollAgain()
+if (globalThis.sanescrollAgain) {
+  globalThis.sanescrollAgain()
 } else {
-  globalThis.cleanscrollAgain = () => { if (!site) void start() }
+  globalThis.sanescrollAgain = () => { if (!site) void start() }
   listen()
   void start()
 }

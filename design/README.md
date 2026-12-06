@@ -1,6 +1,6 @@
 # Design
 
-Everything visual about CleanScroll is drawn here in SVG, HTML and CSS, and
+Everything visual about SaneScroll is drawn here in SVG, HTML and CSS, and
 rendered to PNG by a headless browser, so it can be changed in a text
 editor and rebuilt with one command.
 

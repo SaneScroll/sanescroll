@@ -1,9 +1,9 @@
 /**
- * Every site CleanScroll runs on. Adding one is a folder under `src/sites/` and a
+ * Every site SaneScroll runs on. Adding one is a folder under `src/sites/` and a
  * line here; the manifest, the popup, the options page and the test suites
  * all read this list. See `src/sites/README.md`.
  *
- * Order matters only on hosts the reader turned CleanScroll on for, where the first
+ * Order matters only on hosts the reader turned SaneScroll on for, where the first
  * site whose `detect` accepts the page takes it: `generic` accepts any page,
  * so it stays last.
  */
@@ -28,12 +28,12 @@ export function matches(site: Site, url: URL): boolean {
 
 /** The site for a page. A listed host decides by URL alone; elsewhere, given
  *  the parsed page, the first site that recognises it. Only pass `doc` on a
- *  host the reader turned CleanScroll on for: `generic` accepts any page. */
+ *  host the reader turned SaneScroll on for: `generic` accepts any page. */
 export function siteFor(url: URL, doc?: Document): Site | null {
   return SITES.find((s) => matches(s, url)) ?? (doc && SITES.find((s) => s.detect?.(doc))) ?? null
 }
 
-/** The sites CleanScroll runs on without being asked, for the popup and the options
+/** The sites SaneScroll runs on without being asked, for the popup and the options
  *  page to name. */
 export function listed(): Site[] {
   return SITES.filter((s) => s.hosts.length > 0)

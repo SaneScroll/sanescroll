@@ -2,9 +2,9 @@ import { strip, ownClicks, setText, wrongButton, syncWrong, WRONG_ATTR, BY, filt
 import type { Site, Presenter, Handlers, Hidden } from '../kit/index.js'
 
 /** 4.x: the client's own filter banner. */
-const BANNER = 'cleanscroll-masto'
+const BANNER = 'sanescroll-masto'
 /** 5.0: the callout the client draws for a content warning. */
-const CALLOUT = 'cleanscroll-masto5'
+const CALLOUT = 'sanescroll-masto5'
 
 /**
  * A hidden post looks like one Mastodon hid itself, in whichever client the
@@ -35,7 +35,7 @@ export function present(site: Site): Presenter {
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'link-button'
-    box.append(p, btn, wrongButton('link-button cleanscroll-masto__wrong', () => handlers.get(box)?.wrong()))
+    box.append(p, btn, wrongButton('link-button sanescroll-masto__wrong', () => handlers.get(box)?.wrong()))
     // Mastodon forwards a click anywhere on the banner to its button.
     ownClicks(box, () => handlers.get(box)?.toggle())
     return box
@@ -103,10 +103,10 @@ export function present(site: Site): Presenter {
     }
     handlers.set(box, on)
     setText(box.querySelector('.filter-name'), h.label)
-    const btn = box.querySelector('button:not(.cleanscroll-masto__wrong)')!
+    const btn = box.querySelector('button:not(.sanescroll-masto__wrong)')!
     setText(btn, h.revealed ? 'Hide post' : 'Show anyway')
     btn.setAttribute('aria-expanded', String(h.revealed))
-    syncWrong(box.querySelector<HTMLElement>('.cleanscroll-masto__wrong'), h.label, h.revealed)
+    syncWrong(box.querySelector<HTMLElement>('.sanescroll-masto__wrong'), h.label, h.revealed)
     status.classList.toggle(`${BANNER}-hid`, !h.revealed && h.action === 'collapse')
     status.classList.toggle(`${BANNER}-blur`, !h.revealed && h.action === 'blur')
   }

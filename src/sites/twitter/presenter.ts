@@ -1,13 +1,13 @@
 import { ownClicks, setText, wrongButton, syncWrong, BY, filtered, credit } from '../kit/index.js'
 import type { Site, Presenter, Handlers } from '../kit/index.js'
 
-const BOX = 'cleanscroll-x'
+const BOX = 'sanescroll-x'
 /** On the post while it is folded or veiled. */
-const FOLD = 'cleanscroll-x-fold'
-const VEIL = 'cleanscroll-x-veil'
+const FOLD = 'sanescroll-x-fold'
+const VEIL = 'sanescroll-x-veil'
 /** On the header row and every node above it: what stays in sight. Whatever
  *  follows one of these is what the post says, and is hidden. */
-const KEEP = 'cleanscroll-x-keep'
+const KEEP = 'sanescroll-x-keep'
 
 const HEAD = '[data-testid="User-Name"]'
 const BODY = '[data-testid="tweetText"], [data-testid="tweetPhoto"], [role="group"], div[lang]'
@@ -29,13 +29,13 @@ export function present(site: Site): Presenter {
     box.className = BOX
     box.title = BY
     const card = document.createElement('div')
-    card.className = 'cleanscroll-x__card'
+    card.className = 'sanescroll-x__card'
     const label = document.createElement('span')
-    label.className = 'cleanscroll-x__label'
+    label.className = 'sanescroll-x__label'
     const btn = document.createElement('button')
     btn.type = 'button'
-    btn.className = 'cleanscroll-x__btn'
-    card.append(label, wrongButton('cleanscroll-x__btn cleanscroll-x__wrong', () => handlers.get(box)?.wrong()), btn)
+    btn.className = 'sanescroll-x__btn'
+    card.append(label, wrongButton('sanescroll-x__btn sanescroll-x__wrong', () => handlers.get(box)?.wrong()), btn)
     box.append(card)
     ownClicks(btn, () => handlers.get(box)?.toggle())
     return box
@@ -53,7 +53,7 @@ export function present(site: Site): Presenter {
   }
 
   function unfold(target: Element): void {
-    target.classList.remove(FOLD, VEIL, 'cleanscroll-x-hid')
+    target.classList.remove(FOLD, VEIL, 'sanescroll-x-hid')
     for (const el of target.querySelectorAll(`.${KEEP}`)) el.classList.remove(KEEP)
   }
 
@@ -81,18 +81,18 @@ export function present(site: Site): Presenter {
         target.classList.toggle(VEIL, shut && h.action === 'blur')
       } else {
         // No header to keep: the tombstone stands for the whole post.
-        target.classList.toggle('cleanscroll-x-hid', shut && h.action === 'collapse')
+        target.classList.toggle('sanescroll-x-hid', shut && h.action === 'collapse')
         target.classList.toggle(VEIL, shut && h.action === 'blur')
       }
 
       const who = row ? '' : credit(h.from, ['who'])
-      setText(box.querySelector('.cleanscroll-x__label'), who ? `${who} · ${filtered(h.label)}` : filtered(h.label))
-      const btn = box.querySelector('button:not(.cleanscroll-x__wrong)')!
+      setText(box.querySelector('.sanescroll-x__label'), who ? `${who} · ${filtered(h.label)}` : filtered(h.label))
+      const btn = box.querySelector('button:not(.sanescroll-x__wrong)')!
       setText(btn, h.revealed ? 'Hide' : 'Show')
       btn.setAttribute('aria-expanded', String(h.revealed))
-      syncWrong(box.querySelector<HTMLElement>('.cleanscroll-x__wrong'), h.label, h.revealed)
-      box.classList.toggle('cleanscroll-x--open', h.revealed)
-      box.classList.toggle('cleanscroll-x--inline', !!row)
+      syncWrong(box.querySelector<HTMLElement>('.sanescroll-x__wrong'), h.label, h.revealed)
+      box.classList.toggle('sanescroll-x--open', h.revealed)
+      box.classList.toggle('sanescroll-x--inline', !!row)
     },
     clear(post) {
       const target = targetOf(post)

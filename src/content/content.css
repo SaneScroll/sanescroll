@@ -1,57 +1,57 @@
 /* Hide-first. Injected at document_start so a post is never painted before it
    has been judged. Opacity rather than visibility: visibility inherits, and the
    extension's own text extraction reads computed style to skip hidden nodes. */
-[data-cleanscroll-pending='1'] {
+[data-sanescroll-pending='1'] {
   opacity: 0 !important;
   pointer-events: none !important;
 }
 
 /* A post can span more than one element -- Hacker News splits a story across a
    title row and a subtext row -- and every part has to go. */
-.cleanscroll-gone {
+.sanescroll-gone {
   display: none !important;
 }
 
 /* "Not about <topic>" is offered only once a hidden post is open; every
    presenter hides it with the attribute, and a site's own button styles must
    not bring it back. */
-[data-cleanscroll-wrong][hidden] { display: none !important; }
+[data-sanescroll-wrong][hidden] { display: none !important; }
 
 /* Dim: the post stays where it is, faded, and comes back while the pointer
    is on it or focus is inside it. Every part of a post that spans rows dims
    with it, so Hacker News' subtext fades with its title. */
-.cleanscroll-dimmed {
+.sanescroll-dimmed {
   opacity: 0.3 !important;
   filter: saturate(0.4);
   transition: opacity 160ms ease, filter 160ms ease;
 }
 
-.cleanscroll-dimmed:hover,
-.cleanscroll-dimmed:focus-within {
+.sanescroll-dimmed:hover,
+.sanescroll-dimmed:focus-within {
   opacity: 1 !important;
   filter: none;
 }
 
-/* Remove: gone, counted only in CleanScroll's own control. */
-.cleanscroll-vanished {
+/* Remove: gone, counted only in SaneScroll's own control. */
+.sanescroll-vanished {
   display: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cleanscroll-dimmed { transition: none; }
+  .sanescroll-dimmed { transition: none; }
 }
 
-/* A post the reader went to from CleanScroll's list: marked for a moment. */
-.cleanscroll-flash { animation: cleanscroll-flash 1.6s ease-out; }
-@keyframes cleanscroll-flash {
+/* A post the reader went to from SaneScroll's list: marked for a moment. */
+.sanescroll-flash { animation: sanescroll-flash 1.6s ease-out; }
+@keyframes sanescroll-flash {
   0%, 35% { outline: 2px solid color-mix(in srgb, currentColor 55%, transparent); outline-offset: 3px; }
   100% { outline: 2px solid transparent; outline-offset: 3px; }
 }
 
-/* CleanScroll's link in a site's chrome and on its posts: the site's style.css
+/* SaneScroll's link in a site's chrome and on its posts: the site's style.css
    makes them look like its own; these only keep an empty count out. */
-.cleanscroll-dock-count:empty { display: none; }
-.cleanscroll-more, .cleanscroll-dock { cursor: pointer; }
+.sanescroll-dock-count:empty { display: none; }
+.sanescroll-more, .sanescroll-dock { cursor: pointer; }
 
 /* A dock icon has the size of the site's own when its classes give one. */
-:where(.cleanscroll-dock-icon) { width: 1.5em; height: 1.5em; flex: none; }
+:where(.sanescroll-dock-icon) { width: 1.5em; height: 1.5em; flex: none; }

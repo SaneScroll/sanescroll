@@ -68,7 +68,7 @@ for (const site of SITES) for (const feed of site.feeds) {
   test(`${label}: every post is released from pending`, async () => {
     const page = await openFeed(browser, feed)
     await waitForVerdicts(page, sel)
-    const pending = await page.$$eval(sel, (ns) => ns.filter((n) => n.hasAttribute('data-cleanscroll-pending')).length)
+    const pending = await page.$$eval(sel, (ns) => ns.filter((n) => n.hasAttribute('data-sanescroll-pending')).length)
     assert.equal(pending, 0, 'a post left hidden forever is worse than an unfiltered feed')
     await page.close()
   })
@@ -79,7 +79,7 @@ for (const site of SITES) for (const feed of site.feeds) {
     const state = await page.$$eval(sel, (ns) =>
       ns.map((n) => ({
         text: n.textContent ?? '',
-        hidden: n.hasAttribute('data-cleanscroll-hidden')
+        hidden: n.hasAttribute('data-sanescroll-hidden')
       }))
     )
     assert.equal(state.length, POSTS.length, 'adapter did not see every post')
@@ -108,12 +108,12 @@ for (const site of SITES) for (const feed of site.feeds) {
   test(`${label}: a hidden post offers a way back`, async () => {
     const page = await openFeed(browser, feed)
     await waitForVerdicts(page, sel)
-    const hidden = await page.$(`${sel}[data-cleanscroll-hidden]`)
+    const hidden = await page.$(`${sel}[data-sanescroll-hidden]`)
     if (!hidden) return // nothing matched at this threshold; covered above
     const bar = await showControl(hidden)
     assert.ok(bar, 'a hidden post must always expose "Show"')
     await bar.click()
-    const stillHidden = await page.evaluate((el) => el.hasAttribute('data-cleanscroll-hidden'), hidden)
+    const stillHidden = await page.evaluate((el) => el.hasAttribute('data-sanescroll-hidden'), hidden)
     assert.equal(stillHidden, false, '"Show" did not reveal the post')
     await page.close()
   })
@@ -124,7 +124,7 @@ test('no categories configured means nothing is touched', async () => {
   const page = await openFeed(browser, HOME)
   await new Promise((r) => setTimeout(r, 2500))
   const touched = await page.$$eval(HOME.posts, (ns) =>
-    ns.filter((n) => n.hasAttribute('data-cleanscroll-pending') || n.hasAttribute('data-cleanscroll-hidden')).length
+    ns.filter((n) => n.hasAttribute('data-sanescroll-pending') || n.hasAttribute('data-sanescroll-hidden')).length
   )
   assert.equal(touched, 0, 'an empty filter list must be a no-op')
   await page.close()
@@ -142,14 +142,14 @@ test('the first category added filters a tab that is already open', async () => 
   await opts.close()
 
   await waitForVerdicts(page, HOME.posts)
-  const hidden = await page.$$eval(HOME.posts, (ns) => ns.filter((n) => n.hasAttribute('data-cleanscroll-hidden')).length)
+  const hidden = await page.$$eval(HOME.posts, (ns) => ns.filter((n) => n.hasAttribute('data-sanescroll-hidden')).length)
   assert.ok(hidden > 0, 'the open tab ignored the new category until a reload')
 
   // The page's observers have to be live too, not just the one repaint.
   const crypto = POSTS.find((p) => p.crypto)
   await appendPost(page, HOME, { id: 'late0', n: 90, text: crypto.text })
   await page.waitForFunction((sel, n) => document.querySelectorAll(sel).length === n &&
-    [...document.querySelectorAll(sel)].at(-1).hasAttribute('data-cleanscroll-judged'), { timeout: 20000 }, HOME.posts, POSTS.length + 1)
+    [...document.querySelectorAll(sel)].at(-1).hasAttribute('data-sanescroll-judged'), { timeout: 20000 }, HOME.posts, POSTS.length + 1)
   await page.close()
 })
 
@@ -158,7 +158,7 @@ test('a disabled platform is left alone', async () => {
   const page = await openFeed(browser, HOME)
   await new Promise((r) => setTimeout(r, 2500))
   const touched = await page.$$eval(HOME.posts, (ns) =>
-    ns.filter((n) => n.hasAttribute('data-cleanscroll-pending') || n.hasAttribute('data-cleanscroll-hidden')).length
+    ns.filter((n) => n.hasAttribute('data-sanescroll-pending') || n.hasAttribute('data-sanescroll-hidden')).length
   )
   assert.equal(touched, 0, 'per-platform kill switch did not hold')
   await page.close()
@@ -185,7 +185,7 @@ test('the options page is how a category actually gets created', async () => {
   const page = await openFeed(browser, HOME)
   await waitForVerdicts(page, HOME.posts)
   const hidden = await page.$$eval(HOME.posts, (ns) =>
-    ns.filter((n) => n.hasAttribute('data-cleanscroll-hidden')).length
+    ns.filter((n) => n.hasAttribute('data-sanescroll-hidden')).length
   )
   assert.ok(hidden > 0, 'a category created through the UI had no effect on the feed')
   await page.close()
@@ -217,7 +217,7 @@ test('editing settings updates an open feed without a reload', async () => {
   const page = await openFeed(browser, HOME)
   await waitForVerdicts(page, HOME.posts)
   const before = await page.$$eval(HOME.posts, (ns) =>
-    ns.filter((n) => n.hasAttribute('data-cleanscroll-hidden')).length
+    ns.filter((n) => n.hasAttribute('data-sanescroll-hidden')).length
   )
   assert.ok(before > 0, 'nothing was hidden to begin with')
 
@@ -231,7 +231,7 @@ test('editing settings updates an open feed without a reload', async () => {
   await opts.close()
 
   await page.waitForFunction(
-    (sel) => [...document.querySelectorAll(sel)].every((n) => !n.hasAttribute('data-cleanscroll-hidden')),
+    (sel) => [...document.querySelectorAll(sel)].every((n) => !n.hasAttribute('data-sanescroll-hidden')),
     { timeout: 20000, polling: 300 },
     HOME.posts
   )
@@ -246,7 +246,7 @@ test('the counts record what was hidden and what the reader overrode', async () 
 
   const page = await openFeed(browser, HOME)
   await waitForVerdicts(page, HOME.posts)
-  const hidden = await page.$(`${HOME.posts}[data-cleanscroll-hidden]`)
+  const hidden = await page.$(`${HOME.posts}[data-sanescroll-hidden]`)
   assert.ok(hidden, 'nothing was hidden, so there is nothing to count')
   await (await showControl(hidden)).click()
 
@@ -284,19 +284,19 @@ test('"Not about" reopens the post, teaches the engine, and survives a reload', 
   const sel = HOME.posts
   let page = await openFeed(browser, HOME)
   await waitForVerdicts(page, sel)
-  const hidden = await page.$(`${sel}[data-cleanscroll-hidden]`)
+  const hidden = await page.$(`${sel}[data-sanescroll-hidden]`)
   assert.ok(hidden, 'nothing was hidden, so there is nothing to correct')
-  const key = await page.evaluate((el) => el.getAttribute('data-cleanscroll-key'), hidden)
+  const key = await page.evaluate((el) => el.getAttribute('data-sanescroll-key'), hidden)
   await (await showControl(hidden)).click()
   const wrong = await page.waitForFunction(
-    (el) => [...el.querySelectorAll('[data-cleanscroll-wrong]')].find((b) => b.getClientRects().length),
+    (el) => [...el.querySelectorAll('[data-sanescroll-wrong]')].find((b) => b.getClientRects().length),
     { timeout: 5000 },
     hidden
   )
   assert.match(await page.evaluate((b) => b.textContent, wrong), /^Not about cryptocurrency hype$/)
   await wrong.asElement().click()
-  assert.equal(await page.evaluate((el) => el.hasAttribute('data-cleanscroll-hidden') || !!el.querySelector('[data-cleanscroll-toggle]'), hidden), false,
-    'the post still carries CleanScroll UI after "Not about"')
+  assert.equal(await page.evaluate((el) => el.hasAttribute('data-sanescroll-hidden') || !!el.querySelector('[data-sanescroll-toggle]'), hidden), false,
+    'the post still carries SaneScroll UI after "Not about"')
 
   const fb = await opts.evaluate(
     () =>
@@ -317,7 +317,7 @@ test('"Not about" reopens the post, teaches the engine, and survives a reload', 
   await page.close()
   page = await openFeed(browser, HOME)
   await waitForVerdicts(page, sel)
-  const again = await page.$eval(`${sel}[data-cleanscroll-key="${key}"]`, (el) => el.hasAttribute('data-cleanscroll-hidden'))
+  const again = await page.$eval(`${sel}[data-sanescroll-key="${key}"]`, (el) => el.hasAttribute('data-sanescroll-hidden'))
   assert.equal(again, false, 'the corrected post was hidden again on reload')
 
   await opts.evaluate(() => chrome.runtime.sendMessage({ kind: 'forget', categoryId: 'cat-crypto' }))
@@ -331,22 +331,22 @@ test('"Hide posts like this" from the right-click menu hides that post and teach
   await opts.evaluate((s) => chrome.runtime.sendMessage({ kind: 'setSettings', settings: s }), SETTINGS)
   await opts.evaluate(() => chrome.runtime.sendMessage({ kind: 'forget', categoryId: 'cat-crypto' }))
   const title = await opts.evaluate(() => new Promise((resolve) =>
-    chrome.contextMenus.update('cleanscroll-like:cat-crypto', {}, () => resolve(chrome.runtime.lastError?.message ?? 'ok'))))
+    chrome.contextMenus.update('sanescroll-like:cat-crypto', {}, () => resolve(chrome.runtime.lastError?.message ?? 'ok'))))
   assert.equal(title, 'ok', 'the menu item for the one category was not created')
 
   const sel = HOME.posts
   const page = await openFeed(browser, HOME)
   await waitForVerdicts(page, sel)
-  const shown = await page.$(`${sel}[data-cleanscroll-key]:not([data-cleanscroll-hidden])`)
+  const shown = await page.$(`${sel}[data-sanescroll-key]:not([data-sanescroll-hidden])`)
   assert.ok(shown, 'every post was hidden, so there is nothing to teach')
-  const key = await page.evaluate((el) => el.getAttribute('data-cleanscroll-key'), shown)
+  const key = await page.evaluate((el) => el.getAttribute('data-sanescroll-key'), shown)
   await page.evaluate((el) => el.querySelector('*')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true })), shown)
   await opts.evaluate(async (cat, origin) => {
     const [tab] = await chrome.tabs.query({ url: `${origin}/*` })
     await chrome.tabs.sendMessage(tab.id, { kind: 'hideLike', categoryId: cat })
   }, 'cat-crypto', new URL(HOME.url).origin)
 
-  await page.waitForFunction((k) => document.querySelector(`[data-cleanscroll-key="${k}"]`)?.hasAttribute('data-cleanscroll-hidden'),
+  await page.waitForFunction((k) => document.querySelector(`[data-sanescroll-key="${k}"]`)?.hasAttribute('data-sanescroll-hidden'),
     { timeout: 30000 }, key)
   const fb = await opts.evaluate(() => chrome.runtime.sendMessage({ kind: 'getFeedback' }))
   assert.equal(fb.feedback['cat-crypto'].pos.length, 1)

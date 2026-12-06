@@ -67,7 +67,7 @@ async function ask(msg) {
 }
 
 async function hiddenTexts(page) {
-  return page.$$eval(HOME.posts, (ns) => ns.filter((n) => n.hasAttribute('data-cleanscroll-hidden')).map((n) => n.textContent ?? ''))
+  return page.$$eval(HOME.posts, (ns) => ns.filter((n) => n.hasAttribute('data-sanescroll-hidden')).map((n) => n.textContent ?? ''))
 }
 
 before(async () => {

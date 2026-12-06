@@ -1,8 +1,8 @@
 import { ownClicks, setText, wrongButton, syncWrong, BY, filtered, credit } from '../kit/index.js'
 import type { Presenter, Handlers, Hidden } from '../kit/index.js'
 
-const ROW = 'cleanscroll-yt-row'
-const CARD = 'cleanscroll-yt-card'
+const ROW = 'sanescroll-yt-row'
+const CARD = 'sanescroll-yt-card'
 
 /** Cards that stand in a grid, where the stand-in keeps the thumbnail's
  *  shape so the row does not jump; everywhere else a card is a list row. */
@@ -58,10 +58,10 @@ export function present(): Presenter {
     setText(btn, h.revealed ? 'Hide' : 'Show')
     btn.setAttribute('aria-expanded', String(h.revealed))
     syncWrong(box.querySelector<HTMLElement>(`.${cls}__wrong`), h.label, h.revealed)
-    box.setAttribute('aria-label', `${filtered(h.label)}, by CleanScroll`)
+    box.setAttribute('aria-label', `${filtered(h.label)}, by SaneScroll`)
     box.classList.toggle(`${cls}--open`, h.revealed)
     box.classList.toggle(`${cls}--veil`, veil)
-    post.classList.toggle('cleanscroll-yt-blur', veil)
+    post.classList.toggle('sanescroll-yt-blur', veil)
     return box
   }
 
@@ -71,19 +71,19 @@ export function present(): Presenter {
         // The commenter and the time stay; the words, actions and replies fold.
         const head = post.querySelector(':scope > #comment #header')
         draw(post, head ?? post, ROW, h, on, '')
-        post.classList.toggle('cleanscroll-yt-fold', !!head && !h.revealed && h.action !== 'blur')
-        post.classList.toggle('cleanscroll-yt-hid', !head && !h.revealed && h.action !== 'blur')
+        post.classList.toggle('sanescroll-yt-fold', !!head && !h.revealed && h.action !== 'blur')
+        post.classList.toggle('sanescroll-yt-hid', !head && !h.revealed && h.action !== 'blur')
         return
       }
       const short = !!post.querySelector('ytm-shorts-lockup-view-model, a[href^="/shorts/"]') || post.tagName.startsWith('YTM-SHORTS')
-      post.classList.toggle('cleanscroll-yt-upright', UPRIGHT.has(post.tagName))
-      post.classList.toggle('cleanscroll-yt-tall', short)
+      post.classList.toggle('sanescroll-yt-upright', UPRIGHT.has(post.tagName))
+      post.classList.toggle('sanescroll-yt-tall', short)
       draw(post, post, CARD, h, on, credit(h.from, ['who']))
-      post.classList.toggle('cleanscroll-yt-hid', !h.revealed && h.action !== 'blur')
+      post.classList.toggle('sanescroll-yt-hid', !h.revealed && h.action !== 'blur')
     },
     clear(post) {
       post.querySelector(`.${ROW}, :scope > .${CARD}`)?.remove()
-      post.classList.remove('cleanscroll-yt-hid', 'cleanscroll-yt-fold', 'cleanscroll-yt-blur', 'cleanscroll-yt-upright', 'cleanscroll-yt-tall')
+      post.classList.remove('sanescroll-yt-hid', 'sanescroll-yt-fold', 'sanescroll-yt-blur', 'sanescroll-yt-upright', 'sanescroll-yt-tall')
     },
     intact(post) {
       return !!post.querySelector(`.${ROW}, :scope > .${CARD}`)

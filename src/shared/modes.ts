@@ -3,7 +3,7 @@ import { topicName } from '../engine/prompts.js'
 
 /**
  * Feed modes: a lens the reader puts over one site at a time, on top of their
- * own filters. A mode is a few categories CleanScroll writes for the reader, and at
+ * own filters. A mode is a few categories SaneScroll writes for the reader, and at
  * most a change to how their own filters hide. Nothing about a mode is stored
  * beyond which one is on, so improving a mode's wording improves it for
  * everyone already using it.

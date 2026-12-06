@@ -21,7 +21,7 @@ export type ToBackground =
   /** What a category the reader is still writing would hide among these
    *  posts. Answered with `classified`. */
   | { kind: 'preview'; posts: Post[]; category: Category; platform?: string }
-  /** A page's own CleanScroll control has no way to open the options page itself. */
+  /** A page's own SaneScroll control has no way to open the options page itself. */
   | { kind: 'openOptions' }
 
 export type ToOffscreen =
@@ -60,8 +60,8 @@ export type EngineState = 'idle' | 'loading' | 'ready' | 'error'
 export type ToPage =
   /** Which site the page was recognised as. */
   | { kind: 'which' }
-  /** The reader turned CleanScroll off for this host: put the page back as it was. */
+  /** The reader turned SaneScroll off for this host: put the page back as it was. */
   | { kind: 'off' }
 
-/** The answer to `which`: none when the page is not one CleanScroll reads. */
+/** The answer to `which`: none when the page is not one SaneScroll reads. */
 export type PageSite = { kind: 'site'; id: string; label: string } | { kind: 'none' }

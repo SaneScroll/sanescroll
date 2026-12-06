@@ -2,7 +2,7 @@
    these only restate the box, for forks whose stylesheet lacks the class. */
 
 /* 5.0: the content-warning callout. */
-.cleanscroll-masto5 {
+.sanescroll-masto5 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -14,17 +14,17 @@
   background-color: var(--color-bg-highlight, rgba(127, 127, 127, 0.12));
   cursor: auto;
 }
-.cleanscroll-masto5 ._comp_callout_redesign__content { display: flex; flex-grow: 1; align-items: center; }
-.cleanscroll-masto5 ._comp_callout_redesign__actions { display: flex; gap: var(--space-1, 4px); align-items: center; }
-.cleanscroll-masto5 [hidden] { display: none !important; }
+.sanescroll-masto5 ._comp_callout_redesign__content { display: flex; flex-grow: 1; align-items: center; }
+.sanescroll-masto5 ._comp_callout_redesign__actions { display: flex; gap: var(--space-1, 4px); align-items: center; }
+.sanescroll-masto5 [hidden] { display: none !important; }
 
 /* Hidden: the body goes, as the client's own filter hides it. */
-.cleanscroll-masto5-hid ._comp_status__mainWrapper > :not(.cleanscroll-masto5, footer) { display: none !important; }
+.sanescroll-masto5-hid ._comp_status__mainWrapper > :not(.sanescroll-masto5, footer) { display: none !important; }
 
 /* Veiled: the client's content-warning veil, kept up until the reader opens it. */
-.cleanscroll-masto5-blur ._comp_status__mainWrapper > ._comp_status__spoiler { display: none !important; }
-.cleanscroll-masto5-blur ._comp_status__contentWrapper { position: relative; pointer-events: none; user-select: none; }
-.cleanscroll-masto5-blur ._comp_status__contentWrapper::after {
+.sanescroll-masto5-blur ._comp_status__mainWrapper > ._comp_status__spoiler { display: none !important; }
+.sanescroll-masto5-blur ._comp_status__contentWrapper { position: relative; pointer-events: none; user-select: none; }
+.sanescroll-masto5-blur ._comp_status__contentWrapper::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -39,7 +39,7 @@
 }
 
 /* 4.x: the "Filtered" banner. */
-.cleanscroll-masto {
+.sanescroll-masto {
   box-sizing: border-box;
   margin-bottom: 10px;
   border-radius: 8px;
@@ -48,18 +48,18 @@
   line-height: 22px;
   cursor: pointer;
 }
-.cleanscroll-masto p { margin: 0 0 8px; }
-.cleanscroll-masto .link-button { display: inline-block; padding: 0; border: 0; background: transparent; cursor: pointer; }
-.cleanscroll-masto .cleanscroll-masto__wrong { margin-left: 16px; }
+.sanescroll-masto p { margin: 0 0 8px; }
+.sanescroll-masto .link-button { display: inline-block; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.sanescroll-masto .sanescroll-masto__wrong { margin-left: 16px; }
 
-.cleanscroll-masto-hid > :not(.status__info, .cleanscroll-masto, .status__action-bar, .status__prepend) { display: none !important; }
-.cleanscroll-masto-blur > :not(.status__info, .cleanscroll-masto, .status__action-bar, .status__prepend) {
+.sanescroll-masto-hid > :not(.status__info, .sanescroll-masto, .status__action-bar, .status__prepend) { display: none !important; }
+.sanescroll-masto-blur > :not(.status__info, .sanescroll-masto, .status__action-bar, .status__prepend) {
   filter: blur(14px) !important;
   pointer-events: none !important;
   user-select: none !important;
 }
 
-/* The dock is a column link; only the filtered count is CleanScroll's. */
-.cleanscroll-dock .cleanscroll-dock-count::before { content: "("; }
-.cleanscroll-dock .cleanscroll-dock-count::after { content: ")"; }
-.cleanscroll-dock .cleanscroll-dock-count { margin-inline-start: 0.4em; opacity: 0.7; }
+/* The dock is a column link; only the filtered count is SaneScroll's. */
+.sanescroll-dock .sanescroll-dock-count::before { content: "("; }
+.sanescroll-dock .sanescroll-dock-count::after { content: ")"; }
+.sanescroll-dock .sanescroll-dock-count { margin-inline-start: 0.4em; opacity: 0.7; }

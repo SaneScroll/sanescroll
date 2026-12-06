@@ -1,5 +1,5 @@
-/* Lobsters: CleanScroll's links take the header menu's and the byline's own
+/* Lobsters: SaneScroll's links take the header menu's and the byline's own
    styles; only the separator and the count's brackets are written here. */
-.cleanscroll-dock-count::before { content: " ("; }
-.cleanscroll-dock-count::after { content: ")"; }
-.byline .cleanscroll-more::before { content: "| "; }
+.sanescroll-dock-count::before { content: " ("; }
+.sanescroll-dock-count::after { content: ")"; }
+.byline .sanescroll-more::before { content: "| "; }

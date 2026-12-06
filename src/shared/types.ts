@@ -2,7 +2,7 @@
  *  collapse  the site's own tombstone, or a one-line strip
  *  blur      a veil over the post, keeping its height
  *  dim       faded in place; pointing at it brings it back
- *  vanish    removed, counted only in CleanScroll's own control: for filters that
+ *  vanish    removed, counted only in SaneScroll's own control: for filters that
  *            would otherwise leave a column of tombstones */
 export type Action = 'collapse' | 'blur' | 'dim' | 'vanish'
 

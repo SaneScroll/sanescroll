@@ -1,9 +1,9 @@
 import type { Site, Presenter, Display } from '../types.js'
 
 /** Faded in place. Pointing at the post, or tabbing into it, brings it back. */
-export const DIMMED = 'cleanscroll-dimmed'
-/** Gone from the page; CleanScroll's own control counts it and can bring it back. */
-export const VANISHED = 'cleanscroll-vanished'
+export const DIMMED = 'sanescroll-dimmed'
+/** Gone from the page; SaneScroll's own control counts it and can bring it back. */
+export const VANISHED = 'sanescroll-vanished'
 
 /**
  * Wraps a site's presenter with the two actions that look the same on every

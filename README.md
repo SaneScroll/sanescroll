@@ -1,8 +1,8 @@
-# CleanScroll
+# SaneScroll
 
 **Local AI feed filter for every site you scroll.**
 
-![CleanScroll hides a post about football on X and keeps who posted it](design/out/hero.png)
+![SaneScroll hides a post about football on X and keeps who posted it](design/out/hero.png)
 
 A browser extension that hides posts matching topics you type yourself. By
 default the model runs in the extension, and nothing about what you read or

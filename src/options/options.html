@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CleanScroll</title>
+    <title>SaneScroll</title>
     <link rel="icon" href="icons/icon32.png">
     <style>
       :root {
@@ -115,7 +115,7 @@
   <body>
     <main>
       <div class="masthead">
-        <h1><img src="icons/icon32.png" width="30" height="30" alt="">CleanScroll</h1>
+        <h1><img src="icons/icon32.png" width="30" height="30" alt="">SaneScroll</h1>
         <span id="saved" role="status" aria-live="polite"></span>
       </div>
       <p class="lede" id="lede">Type what you don't want to see. Nothing you type, and nothing you read, leaves this machine.</p>
@@ -134,7 +134,7 @@
           <p data-engine="local">Concrete topics work best: &ldquo;crypto hype&rdquo;, &ldquo;football&rdquo;, &ldquo;diet talk&rdquo;. A few related words after a comma catch more: &ldquo;rage bait, outrage, clickbait, drama&rdquo; beats &ldquo;rage bait&rdquo; alone. Hidden posts are labelled with the first item. Vague ones like &ldquo;random stuff&rdquo; work poorly, and negations and comparisons don&rsquo;t work at all.</p>
           <p data-engine="llm" hidden>Write rules the way you would say them: &ldquo;AI news, except research papers&rdquo;, &ldquo;posts that just dunk on someone&rdquo;, &ldquo;low-effort engagement bait&rdquo;. Hidden posts are labelled with the first few words.</p>
           <p>Some rules need no model and match exactly: <code>@handle</code> <code>r/subreddit</code> <code>site:example.com</code> <code>flair:meme</code> <code>&quot;exact phrase&quot;</code> <code>#hashtag</code> <code>ads</code> <code>reposts</code>.</p>
-          <p>The counts show how often each filter hid a post and how often you showed it anyway. More shown than hidden means it is too strict. When a hidden post isn&rsquo;t about the topic, open it and choose &ldquo;Not about &hellip;&rdquo;, and CleanScroll learns from it. When a post gets through that shouldn&rsquo;t have, use its CleanScroll menu and choose the filter under &ldquo;Less like this&rdquo;.</p>
+          <p>The counts show how often each filter hid a post and how often you showed it anyway. More shown than hidden means it is too strict. When a hidden post isn&rsquo;t about the topic, open it and choose &ldquo;Not about &hellip;&rdquo;, and SaneScroll learns from it. When a post gets through that shouldn&rsquo;t have, use its SaneScroll menu and choose the filter under &ldquo;Less like this&rdquo;.</p>
         </details>
       </section>
 
@@ -143,7 +143,7 @@
         <p class="desc">What reads each post and decides.</p>
         <div class="choices">
           <label class="choice"><input type="radio" name="backend" value="local" />
-            <span><strong>On this device <span class="badge">Private</span></strong><span class="note">A small open model built into CleanScroll. Nothing leaves this machine. Best on concrete topics.</span></span></label>
+            <span><strong>On this device <span class="badge">Private</span></strong><span class="note">A small open model built into SaneScroll. Nothing leaves this machine. Best on concrete topics.</span></span></label>
           <label class="choice"><input type="radio" name="backend" value="llm" />
             <span><strong>A language model you choose</strong><span class="note">Understands rules as written, including tone and exceptions. Use OpenRouter with your own key, or Ollama or LM Studio on this machine.</span></span></label>
         </div>
@@ -166,7 +166,7 @@
 
       <section class="card" aria-labelledby="h-sites">
         <h2 id="h-sites">Sites</h2>
-        <p class="desc">Where CleanScroll filters. To add another site, open it and click CleanScroll&rsquo;s toolbar button: a Mastodon server is read as Mastodon, and any other site as its list of posts.</p>
+        <p class="desc">Where SaneScroll filters. To add another site, open it and click SaneScroll&rsquo;s toolbar button: a Mastodon server is read as Mastodon, and any other site as its list of posts.</p>
         <div class="platforms" id="platforms"></div>
         <h3 class="sub">Sites you added</h3>
         <ul class="added" id="added"></ul>

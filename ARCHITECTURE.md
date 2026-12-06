@@ -1,4 +1,4 @@
-# CleanScroll — architecture (draft, 2026-09-19)
+# SaneScroll — architecture (draft, 2026-09-19)
 
 Filter your social feeds by typing what you don't want to see. Posts are judged
 on your machine unless you choose a model somewhere else.
@@ -355,7 +355,7 @@ the popover's list, where Show brings it back. Remove is for the reader who has
 seen enough "Hidden:" rows. It is never the default, because a filter that
 fires silently cannot be seen to be wrong.
 
-CleanScroll's control lives in each site's own chrome where the site declares a spot
+SaneScroll's control lives in each site's own chrome where the site declares a spot
 (`dock`), and each post gets a "filter" link or a hover button (`more`, see
 `src/sites/README.md` §3). The popover:
 

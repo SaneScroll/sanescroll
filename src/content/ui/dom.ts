@@ -18,7 +18,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
 
 const SVG = 'http://www.w3.org/2000/svg'
 
-/** CleanScroll's mark in currentColor, for controls drawn in a site's own colours. */
+/** SaneScroll's mark in currentColor, for controls drawn in a site's own colours. */
 export function glyph(): SVGSVGElement {
   const svg = document.createElementNS(SVG, 'svg')
   svg.setAttribute('viewBox', '0 0 16 16')
@@ -48,7 +48,7 @@ function luminance([r, g, b]: [number, number, number]): number {
 }
 
 /**
- * CleanScroll's control in the page's own colours and type, read off a post: the
+ * SaneScroll's control in the page's own colours and type, read off a post: the
  * same reasoning as the hidden-post strip (kit/theme.ts). The text colour is
  * the post's when it reads well on that background; sites often set it on an
  * inner element only, which leaves the post's own colour unreadable.
@@ -80,8 +80,8 @@ export function applyVars(el: HTMLElement, vars: Record<string, string>): void {
 /** Brings a post into view and marks it for a moment, so the eye finds it. */
 export function flash(el: Element): void {
   el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  el.classList.remove('cleanscroll-flash')
+  el.classList.remove('sanescroll-flash')
   void (el as HTMLElement).offsetWidth
-  el.classList.add('cleanscroll-flash')
-  setTimeout(() => el.classList.remove('cleanscroll-flash'), 1600)
+  el.classList.add('sanescroll-flash')
+  setTimeout(() => el.classList.remove('sanescroll-flash'), 1600)
 }

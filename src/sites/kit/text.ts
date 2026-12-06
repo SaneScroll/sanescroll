@@ -32,7 +32,7 @@ function isHidden(el: Element): boolean {
 
 /** The content script marks every post it is holding back or hiding, whatever
  *  the site draws, so no site has to register its own classes here. */
-const OURS = '[data-cleanscroll-pending], [data-cleanscroll-hidden], .cleanscroll-gone'
+const OURS = '[data-sanescroll-pending], [data-sanescroll-hidden], .sanescroll-gone'
 
 /** Collapse whitespace and cap length: feeds contain long posts and the
  *  models we run truncate anyway, so pay tokenisation cost only for what counts. */

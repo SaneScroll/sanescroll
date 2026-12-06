@@ -3,57 +3,57 @@
    through it. The new client publishes its theme as --x-* variables, which
    the light defaults defer to, so its dark mode needs no selector here. */
 body {
-  --cleanscroll-x-fg: var(--x-fg-primary, rgb(15, 20, 25)); --cleanscroll-x-muted: var(--x-fg-secondary, rgb(83, 100, 113));
-  --cleanscroll-x-line: var(--x-border-divider, rgb(239, 243, 244)); --cleanscroll-x-tint: var(--x-fg-alpha-05, rgb(247, 249, 249));
-  --cleanscroll-x-hover: var(--x-fg-alpha-10, rgb(239, 243, 244));
+  --sanescroll-x-fg: var(--x-fg-primary, rgb(15, 20, 25)); --sanescroll-x-muted: var(--x-fg-secondary, rgb(83, 100, 113));
+  --sanescroll-x-line: var(--x-border-divider, rgb(239, 243, 244)); --sanescroll-x-tint: var(--x-fg-alpha-05, rgb(247, 249, 249));
+  --sanescroll-x-hover: var(--x-fg-alpha-10, rgb(239, 243, 244));
 }
 body[style*='rgb(0, 0, 0)'], body[style*='rgb(5, 5, 5)'] {
-  --cleanscroll-x-fg: rgb(231, 233, 234); --cleanscroll-x-muted: rgb(113, 118, 123);
-  --cleanscroll-x-line: rgb(47, 51, 54); --cleanscroll-x-tint: rgb(22, 24, 28); --cleanscroll-x-hover: rgb(32, 35, 39);
+  --sanescroll-x-fg: rgb(231, 233, 234); --sanescroll-x-muted: rgb(113, 118, 123);
+  --sanescroll-x-line: rgb(47, 51, 54); --sanescroll-x-tint: rgb(22, 24, 28); --sanescroll-x-hover: rgb(32, 35, 39);
 }
 body[style*='rgb(21, 32, 43)'] {
-  --cleanscroll-x-fg: rgb(247, 249, 249); --cleanscroll-x-muted: rgb(139, 152, 165);
-  --cleanscroll-x-line: rgb(56, 68, 77); --cleanscroll-x-tint: rgb(30, 39, 50); --cleanscroll-x-hover: rgb(40, 50, 61);
+  --sanescroll-x-fg: rgb(247, 249, 249); --sanescroll-x-muted: rgb(139, 152, 165);
+  --sanescroll-x-line: rgb(56, 68, 77); --sanescroll-x-tint: rgb(30, 39, 50); --sanescroll-x-hover: rgb(40, 50, 61);
 }
 
 /* Folded: the header row and everything above it stay; what follows them,
    the text, media, quote and actions, gives way to the tombstone. */
-.cleanscroll-x-fold .cleanscroll-x-keep ~ :not(.cleanscroll-x) { display: none !important; }
-.cleanscroll-x-veil .cleanscroll-x-keep ~ :not(.cleanscroll-x),
-.cleanscroll-x-veil:not(:has(.cleanscroll-x-keep)) > :not(.cleanscroll-x) {
+.sanescroll-x-fold .sanescroll-x-keep ~ :not(.sanescroll-x) { display: none !important; }
+.sanescroll-x-veil .sanescroll-x-keep ~ :not(.sanescroll-x),
+.sanescroll-x-veil:not(:has(.sanescroll-x-keep)) > :not(.sanescroll-x) {
   filter: blur(16px) !important;
   pointer-events: none !important;
   user-select: none !important;
 }
 /* With no header to keep, the tombstone stands for the whole post. */
-.cleanscroll-x-hid > :not(.cleanscroll-x) { display: none !important; }
+.sanescroll-x-hid > :not(.sanescroll-x) { display: none !important; }
 /* The hidden cell keeps X's hairline under it, so the timeline reads the same. */
-.cleanscroll-x-hid { border-bottom: 1px solid var(--cleanscroll-x-line) !important; }
+.sanescroll-x-hid { border-bottom: 1px solid var(--sanescroll-x-line) !important; }
 
 /* Padding, not margin: a margin collapses out of X's cell wrapper, which is
    the node X's virtual list measures, and the feed gets a gap. */
-.cleanscroll-x { padding: 12px 16px; }
-.cleanscroll-x__card {
+.sanescroll-x { padding: 12px 16px; }
+.sanescroll-x__card {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border: 1px solid var(--cleanscroll-x-line);
+  border: 1px solid var(--sanescroll-x-line);
   border-radius: 16px;
-  background: var(--cleanscroll-x-tint);
-  color: var(--cleanscroll-x-muted);
+  background: var(--sanescroll-x-tint);
+  color: var(--sanescroll-x-muted);
   font: 400 1rem/1.3333 var(--x-font-brand, TwitterChirp), TwitterChirp, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   overflow-wrap: anywhere;
 }
-.cleanscroll-x__label { flex: 1; min-width: 0; }
-.cleanscroll-x__btn {
+.sanescroll-x__label { flex: 1; min-width: 0; }
+.sanescroll-x__btn {
   flex: none;
   margin: -6px -8px -6px 0;
   padding: 6px 12px;
   border: 0;
   border-radius: 9999px;
   background: transparent;
-  color: var(--cleanscroll-x-fg);
+  color: var(--sanescroll-x-fg);
   font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.25;
@@ -61,15 +61,15 @@ body[style*='rgb(21, 32, 43)'] {
   cursor: pointer;
   transition: background-color 0.2s;
 }
-.cleanscroll-x__btn:hover { background: var(--cleanscroll-x-hover); }
-.cleanscroll-x__wrong { color: var(--cleanscroll-x-muted); font-weight: 400; }
-.cleanscroll-x__btn:focus-visible { outline: 2px solid rgb(29, 155, 240); outline-offset: 1px; }
+.sanescroll-x__btn:hover { background: var(--sanescroll-x-hover); }
+.sanescroll-x__wrong { color: var(--sanescroll-x-muted); font-weight: 400; }
+.sanescroll-x__btn:focus-visible { outline: 2px solid rgb(29, 155, 240); outline-offset: 1px; }
 /* Under the header the tombstone sits in the text column, as the text did. */
-.cleanscroll-x--inline { padding: 8px 0 4px; }
-.cleanscroll-x--inline .cleanscroll-x__card { padding: 10px 14px; font-size: 0.9375rem; line-height: 1.25rem; }
+.sanescroll-x--inline { padding: 8px 0 4px; }
+.sanescroll-x--inline .sanescroll-x__card { padding: 10px 14px; font-size: 0.9375rem; line-height: 1.25rem; }
 /* Revealed: a slim line above the post instead of the full box. */
-.cleanscroll-x--open { padding: 8px 16px 0; }
-.cleanscroll-x--open.cleanscroll-x--inline { padding: 2px 0 0; }
-.cleanscroll-x--open .cleanscroll-x__btn { font-size: 0.8125rem; }
-.cleanscroll-x--open .cleanscroll-x__card { padding: 6px 12px; border: 0; background: transparent; font-size: 0.875rem; }
-.cleanscroll-x--open.cleanscroll-x--inline .cleanscroll-x__card { padding: 4px 0; }
+.sanescroll-x--open { padding: 8px 16px 0; }
+.sanescroll-x--open.sanescroll-x--inline { padding: 2px 0 0; }
+.sanescroll-x--open .sanescroll-x__btn { font-size: 0.8125rem; }
+.sanescroll-x--open .sanescroll-x__card { padding: 6px 12px; border: 0; background: transparent; font-size: 0.875rem; }
+.sanescroll-x--open.sanescroll-x--inline .sanescroll-x__card { padding: 4px 0; }
