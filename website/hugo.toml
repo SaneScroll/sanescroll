@@ -1,0 +1,25 @@
+baseURL = "https://sanescroll.com/"
+languageCode = "en-us"
+title = "SaneScroll"
+enableRobotsTXT = true
+disableKinds = ["taxonomy", "term", "rss"]
+
+[params]
+  description = "A local AI feed filter for every site you scroll. Hide the topic, keep the people. Nothing leaves your machine."
+  tagline = "Local AI feed filter for every site you scroll"
+  github = "https://github.com/sanescroll/sanescroll"
+  # Swap for the Chrome Web Store listing once it is live.
+  install = "https://github.com/sanescroll/sanescroll#install"
+  version = "0.1.0"
+
+[markup.goldmark.renderer]
+  unsafe = true
+[markup.highlight]
+  noClasses = false
+  style = "github"
+
+[minify.tdewolff.html]
+  keepWhitespace = false
+
+[sitemap]
+  changefreq = "monthly"

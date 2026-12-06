@@ -1,0 +1,19 @@
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="{{ "/" | relURL }}" aria-label="SaneScroll home">{{ partial "logo.html" . }}<span>SaneScroll</span></a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="{{ "/#how" | relURL }}">How it works</a>
+      <a href="{{ "/benchmarks/" | relURL }}">Benchmarks</a>
+      <a href="{{ "/docs/add-a-site/" | relURL }}">Add a site</a>
+      <a href="{{ "/privacy/" | relURL }}">Privacy</a>
+    </nav>
+    <div class="nav-end">
+      <button class="icon-btn" id="theme" type="button" aria-label="Toggle dark mode">
+        <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.4 14.6A8.5 8.5 0 0 1 9.4 3.6a8.5 8.5 0 1 0 11 11Z"/></svg>
+      </button>
+      <a class="icon-btn" href="{{ site.Params.github }}" aria-label="SaneScroll on GitHub">{{ partial "github.html" . }}</a>
+      <a class="btn btn-sm btn-primary" href="{{ site.Params.install }}">Install free</a>
+    </div>
+  </div>
+</header>

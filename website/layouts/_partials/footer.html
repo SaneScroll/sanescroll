@@ -1,0 +1,16 @@
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <a class="brand" href="{{ "/" | relURL }}">{{ partial "logo.html" . }}<span>SaneScroll</span></a>
+      <p>{{ site.Params.tagline }}.<br>Open source. No account. No tracking, including on this site.</p>
+    </div>
+    <nav class="foot-links" aria-label="Footer">
+      <a href="{{ site.Params.github }}">GitHub</a>
+      <a href="{{ "/benchmarks/" | relURL }}">Benchmarks</a>
+      <a href="{{ "/docs/add-a-site/" | relURL }}">Add a site</a>
+      <a href="{{ "/privacy/" | relURL }}">Privacy</a>
+      <a href="{{ "/changelog/" | relURL }}">Changelog</a>
+      <a href="{{ site.Params.github }}/blob/main/LICENSE">License</a>
+    </nav>
+  </div>
+</footer>

@@ -1,0 +1,32 @@
+{{ define "main" }}
+<section class="hero">
+  <div class="wrap hero-in">
+    <div>
+      <span class="eyebrow">Free · open source · runs on your device</span>
+      <h1>Scroll the feed you <span class="serif">meant</span> to see.</h1>
+      <p class="lede">SaneScroll reads each post with a small AI model inside your browser and quietly folds away the topics you're done with. Rage bait, crypto hype, spoilers, whatever you name. Your feed never leaves your machine.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="{{ site.Params.install }}">Add to Chrome, free</a>
+        <a class="btn" href="#how">How it works</a>
+      </div>
+      <div class="compat">
+        <span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>X, Reddit, YouTube, Hacker News, Bluesky, Mastodon</span>
+        <span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Chrome, Brave, Edge, Arc</span>
+      </div>
+    </div>
+    <div class="sbx" id="sandbox" aria-label="Try SaneScroll: an interactive demo feed">
+      <div class="sbx-bar" role="tablist" aria-label="Site">
+        <div class="sbx-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+      <div class="sbx-ctl">
+        <div class="sbx-row" id="sbx-chips"><span class="sbx-lbl">Filters</span></div>
+        <div class="sbx-row"><span class="sbx-lbl">Action</span>
+          <div class="seg" role="radiogroup" aria-label="What happens to a filtered post" id="sbx-act"></div>
+        </div>
+      </div>
+      <div class="sbx-feed" id="sbx-feed" tabindex="0" aria-live="polite"></div>
+      <div class="sbx-foot"><span><b id="sbx-n">0</b> of <b id="sbx-of">0</b> posts filtered</span><span class="hint">This demo matches words. The extension uses a local model that reads for meaning.</span></div>
+    </div>
+  </div>
+</section>
+{{ end }}
