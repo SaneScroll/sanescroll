@@ -1,8 +1,8 @@
 import { ownClicks, setText, wrongButton, syncWrong } from '../kit/index.js'
 import type { Presenter, Handlers, Hidden } from '../kit/index.js'
 
-const ROW = 'sift-yt-row'
-const CARD = 'sift-yt-card'
+const ROW = 'cleanscroll-yt-row'
+const CARD = 'cleanscroll-yt-card'
 
 /** Cards that stand in a grid, where the stand-in keeps the thumbnail's
  *  shape so the row does not jump; everywhere else a card is a list row. */
@@ -50,24 +50,24 @@ export function present(): Presenter {
     setText(btn, h.revealed ? 'Hide' : 'Show')
     btn.setAttribute('aria-expanded', String(h.revealed))
     syncWrong(box.querySelector<HTMLElement>(`.${cls}__wrong`), h.label, h.revealed)
-    box.setAttribute('aria-label', `Hidden by Sift: ${h.label}`)
+    box.setAttribute('aria-label', `Hidden by CleanScroll: ${h.label}`)
     box.classList.toggle(`${cls}--open`, h.revealed)
     box.classList.toggle(`${cls}--veil`, veil)
-    post.classList.toggle('sift-yt-hid', !h.revealed && !veil)
-    post.classList.toggle('sift-yt-blur', veil)
+    post.classList.toggle('cleanscroll-yt-hid', !h.revealed && !veil)
+    post.classList.toggle('cleanscroll-yt-blur', veil)
   }
 
   return {
     render(post, h, on) {
       if (post.tagName === 'YTD-COMMENT-THREAD-RENDERER') return draw(post, ROW, h, on, 'Comment hidden')
       const short = !!post.querySelector('ytm-shorts-lockup-view-model, a[href^="/shorts/"]') || post.tagName.startsWith('YTM-SHORTS')
-      post.classList.toggle('sift-yt-upright', UPRIGHT.has(post.tagName))
-      post.classList.toggle('sift-yt-tall', short)
+      post.classList.toggle('cleanscroll-yt-upright', UPRIGHT.has(post.tagName))
+      post.classList.toggle('cleanscroll-yt-tall', short)
       draw(post, CARD, h, on, short ? 'Short hidden' : 'Video hidden')
     },
     clear(post) {
       post.querySelector(`:scope > .${ROW}, :scope > .${CARD}`)?.remove()
-      post.classList.remove('sift-yt-hid', 'sift-yt-blur', 'sift-yt-upright', 'sift-yt-tall')
+      post.classList.remove('cleanscroll-yt-hid', 'cleanscroll-yt-blur', 'cleanscroll-yt-upright', 'cleanscroll-yt-tall')
     }
   }
 }

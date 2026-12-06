@@ -1,7 +1,7 @@
 import { strip, ownClicks, icon, setText, EYE_SLASH, wrongButton, syncWrong } from '../kit/index.js'
 import type { Site, Presenter, Handlers } from '../kit/index.js'
 
-const ROW = 'sift-bsky'
+const ROW = 'cleanscroll-bsky'
 
 /**
  * Bluesky's ContentHider: header and action bar stay, and only the body is
@@ -18,10 +18,10 @@ export function present(site: Site): Presenter {
     row.setAttribute('role', 'button')
     row.tabIndex = 0
     const label = document.createElement('span')
-    label.className = 'sift-bsky__label'
+    label.className = 'cleanscroll-bsky__label'
     const toggle = document.createElement('span')
-    toggle.className = 'sift-bsky__toggle'
-    row.append(icon(EYE_SLASH, 'sift-bsky__icon'), label, toggle)
+    toggle.className = 'cleanscroll-bsky__toggle'
+    row.append(icon(EYE_SLASH, 'cleanscroll-bsky__icon'), label, toggle)
     ownClicks(row, () => handlers.get(row)?.toggle())
     return row
   }
@@ -37,26 +37,26 @@ export function present(site: Site): Presenter {
       }
       handlers.set(row, on)
       // A sibling, not a child: the row is itself a button.
-      let wrong = region.querySelector<HTMLElement>(':scope > .sift-bsky__wrong')
+      let wrong = region.querySelector<HTMLElement>(':scope > .cleanscroll-bsky__wrong')
       if (!wrong) {
         const r = row
-        wrong = wrongButton('sift-bsky__wrong', () => handlers.get(r)?.wrong())
+        wrong = wrongButton('cleanscroll-bsky__wrong', () => handlers.get(r)?.wrong())
         row.after(wrong)
       }
       syncWrong(wrong, h.label, h.revealed)
-      setText(row.querySelector('.sift-bsky__label'), `Hidden: ${h.label}`)
-      setText(row.querySelector('.sift-bsky__toggle'), h.revealed ? 'Hide' : 'Show')
+      setText(row.querySelector('.cleanscroll-bsky__label'), `Hidden: ${h.label}`)
+      setText(row.querySelector('.cleanscroll-bsky__toggle'), h.revealed ? 'Hide' : 'Show')
       row.setAttribute('aria-expanded', String(h.revealed))
-      row.setAttribute('aria-label', `${h.revealed ? 'Hide' : 'Show'} post hidden by Sift: ${h.label}`)
-      region.classList.toggle('sift-bsky-hid', !h.revealed && h.action === 'collapse')
-      region.classList.toggle('sift-bsky-blur', !h.revealed && h.action === 'blur')
+      row.setAttribute('aria-label', `${h.revealed ? 'Hide' : 'Show'} post hidden by CleanScroll: ${h.label}`)
+      region.classList.toggle('cleanscroll-bsky-hid', !h.revealed && h.action === 'collapse')
+      region.classList.toggle('cleanscroll-bsky-blur', !h.revealed && h.action === 'blur')
     },
     clear(post) {
       const region = post.querySelector('[data-testid="contentHider-post"]')
       if (!region) return fallback.clear(post)
       region.querySelector(`:scope > .${ROW}`)?.remove()
-      region.querySelector(':scope > .sift-bsky__wrong')?.remove()
-      region.classList.remove('sift-bsky-hid', 'sift-bsky-blur')
+      region.querySelector(':scope > .cleanscroll-bsky__wrong')?.remove()
+      region.classList.remove('cleanscroll-bsky-hid', 'cleanscroll-bsky-blur')
     }
   }
 }

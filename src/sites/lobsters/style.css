@@ -1,5 +1,5 @@
-/* Lobsters: Sift's links take the header menu's and the byline's own
+/* Lobsters: CleanScroll's links take the header menu's and the byline's own
    styles; only the separator and the count's brackets are written here. */
-.sift-dock-count::before { content: " ("; }
-.sift-dock-count::after { content: ")"; }
-.byline .sift-more::before { content: "| "; }
+.cleanscroll-dock-count::before { content: " ("; }
+.cleanscroll-dock-count::after { content: ")"; }
+.byline .cleanscroll-more::before { content: "| "; }

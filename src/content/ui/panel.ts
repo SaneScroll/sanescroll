@@ -6,7 +6,7 @@ import { compile } from '../../engine/rules.js'
 import { h, glyph, flash } from './dom.js'
 import type { Entry, Page } from './page.js'
 
-/** The popover Sift's control opens: the site's feed mode, a filter written
+/** The popover CleanScroll's control opens: the site's feed mode, a filter written
  *  with a live preview on the page, the reader's filters, and what was
  *  filtered here. */
 export interface Panel {
@@ -29,7 +29,7 @@ export function makePanel(page: Page, close: () => void): Panel {
 
   // Header
   const header = h('header', {},
-    h('span', { class: 'title' }, glyph(), 'Sift', h('span', { class: 'where' }, site.label)),
+    h('span', { class: 'title' }, glyph(), 'CleanScroll', h('span', { class: 'where' }, site.label)),
     h('button', { class: 'icon', type: 'button', 'aria-label': 'Close', onclick: close }, '✕'))
 
   // Feed mode
@@ -73,7 +73,7 @@ export function makePanel(page: Page, close: () => void): Panel {
   const footer = h('footer', {}, engine,
     h('button', { type: 'button', class: 'link', onclick: () => page.openOptions() }, 'All settings'))
 
-  const el = h('div', { class: 'panel', role: 'dialog', 'aria-label': `Sift on ${site.label}`, hidden: true },
+  const el = h('div', { class: 'panel', role: 'dialog', 'aria-label': `CleanScroll on ${site.label}`, hidden: true },
     header, modes, composer, filters, auditSection, footer)
 
   // ---------------------------------------------------------------- modes
@@ -155,7 +155,7 @@ export function makePanel(page: Page, close: () => void): Panel {
     const r = await page.preview(d)
     if (!r) return
     const exact = rule?.exclusive ? ' Exact match, no AI involved.' : ''
-    if (!r.answered) say('Sift could not check these posts just now. You can still add it.')
+    if (!r.answered) say('CleanScroll could not check these posts just now. You can still add it.')
     else if (r.hits) say(`Would hide ${r.hits} of the ${r.of} posts here.${exact}`, true)
     else say(`Nothing among the ${r.of} posts here matches yet.${exact}`)
   }

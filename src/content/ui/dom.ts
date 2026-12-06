@@ -18,18 +18,22 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
 
 const SVG = 'http://www.w3.org/2000/svg'
 
-/** Sift's mark: three lines narrowing, the shape every filter control uses. */
+/** CleanScroll's mark in currentColor, for controls drawn in a site's own colours. */
 export function glyph(): SVGSVGElement {
   const svg = document.createElementNS(SVG, 'svg')
   svg.setAttribute('viewBox', '0 0 16 16')
   svg.setAttribute('class', 'glyph')
   svg.setAttribute('aria-hidden', 'true')
-  const path = document.createElementNS(SVG, 'path')
-  path.setAttribute('d', 'M2.5 4.5h11M4.5 8h7M6.5 11.5h3')
-  path.setAttribute('stroke', 'currentColor')
-  path.setAttribute('stroke-width', '1.7')
-  path.setAttribute('stroke-linecap', 'round')
-  svg.append(path)
+  // A feed of three lines, the middle one filtered out.
+  for (const [d, opacity] of [['M3 4.5h10M3 11.5h10', '1'], ['M3 8h5.5', '0.45']] as const) {
+    const path = document.createElementNS(SVG, 'path')
+    path.setAttribute('d', d)
+    path.setAttribute('stroke', 'currentColor')
+    path.setAttribute('stroke-width', '2')
+    path.setAttribute('stroke-linecap', 'round')
+    path.setAttribute('opacity', opacity)
+    svg.append(path)
+  }
   return svg
 }
 
@@ -44,7 +48,7 @@ function luminance([r, g, b]: [number, number, number]): number {
 }
 
 /**
- * Sift's control in the page's own colours and type, read off a post: the
+ * CleanScroll's control in the page's own colours and type, read off a post: the
  * same reasoning as the hidden-post strip (kit/theme.ts). The text colour is
  * the post's when it reads well on that background; sites often set it on an
  * inner element only, which leaves the post's own colour unreadable.
@@ -76,8 +80,8 @@ export function applyVars(el: HTMLElement, vars: Record<string, string>): void {
 /** Brings a post into view and marks it for a moment, so the eye finds it. */
 export function flash(el: Element): void {
   el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  el.classList.remove('sift-flash')
+  el.classList.remove('cleanscroll-flash')
   void (el as HTMLElement).offsetWidth
-  el.classList.add('sift-flash')
-  setTimeout(() => el.classList.remove('sift-flash'), 1600)
+  el.classList.add('cleanscroll-flash')
+  setTimeout(() => el.classList.remove('cleanscroll-flash'), 1600)
 }

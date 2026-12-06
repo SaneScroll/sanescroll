@@ -1,23 +1,23 @@
 /* Hacker News: its own subtext and comhead styles, so no theming of ours. */
-.sift-hn-story > td:nth-child(n+3):not(.sift-hn-cell) { display: none !important; }
+.cleanscroll-hn-story > td:nth-child(n+3):not(.cleanscroll-hn-cell) { display: none !important; }
 /* The vote column keeps its width, so the line starts where titles do. */
-.sift-hn-story > td:nth-child(2):not(.sift-hn-cell) { visibility: hidden; }
-tr:not(.sift-hn-story) > .sift-hn-cell { display: none !important; }
-.sift-hn-cell { padding: 2px 0; }
-.sift-hn-line, .sift-hn-line a { color: #828282; font-size: 7pt; }
-.sift-hn-line a:hover, .sift-hn-again a:hover { text-decoration: underline; }
+.cleanscroll-hn-story > td:nth-child(2):not(.cleanscroll-hn-cell) { visibility: hidden; }
+tr:not(.cleanscroll-hn-story) > .cleanscroll-hn-cell { display: none !important; }
+.cleanscroll-hn-cell { padding: 2px 0; }
+.cleanscroll-hn-line, .cleanscroll-hn-line a { color: #828282; font-size: 7pt; }
+.cleanscroll-hn-line a:hover, .cleanscroll-hn-again a:hover { text-decoration: underline; }
 @media only screen and (min-width: 300px) and (max-width: 750px) {
-  .sift-hn-line, .sift-hn-line a { font-size: 9pt; }
+  .cleanscroll-hn-line, .cleanscroll-hn-line a { font-size: 9pt; }
 }
-tr[data-sift-kid] { display: none !important; }
+tr[data-cleanscroll-kid] { display: none !important; }
 
-/* Sift's own links, written the way HN writes its own: lowercase, a pipe
+/* CleanScroll's own links, written the way HN writes its own: lowercase, a pipe
    before, the count in brackets. They inherit the bar's and the subtext's
    colours and sizes. */
-.sift-dock, .sift-more { text-transform: lowercase; }
-.sift-dock::before, .sift-more::before { content: "| "; }
-.sift-dock, .subtext .sift-more, .subline .sift-more { margin-left: 0.3em; }
-.sift-dock-count::before { content: " ("; }
-.sift-dock-count::after { content: ")"; }
-.sift-more:hover { text-decoration: underline; }
-.navs .sift-more { margin-right: 0.3em; }
+.cleanscroll-dock, .cleanscroll-more { text-transform: lowercase; }
+.cleanscroll-dock::before, .cleanscroll-more::before { content: "| "; }
+.cleanscroll-dock, .subtext .cleanscroll-more, .subline .cleanscroll-more { margin-left: 0.3em; }
+.cleanscroll-dock-count::before { content: " ("; }
+.cleanscroll-dock-count::after { content: ")"; }
+.cleanscroll-more:hover { text-decoration: underline; }
+.navs .cleanscroll-more { margin-right: 0.3em; }

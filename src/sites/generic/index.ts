@@ -2,7 +2,7 @@ import { leafTexts, linkDomain, normalise } from '../kit/index.js'
 import type { Site, PostFields } from '../kit/index.js'
 
 /**
- * Any other site, once the reader turns Sift on for it: a forum, a news
+ * Any other site, once the reader turns CleanScroll on for it: a forum, a news
  * front page, a blog's index, a link aggregator. Nothing here knows the page.
  * It finds the page's feed, the run of items built alike, and reads each as a
  * post; with no presenter, a hidden one gets the kit's strip in the page's own
@@ -31,7 +31,7 @@ export const generic: Site = {
   id: 'generic',
   label: 'Other sites',
   hosts: [],
-  // The last site asked: any page the reader turned Sift on for is worth a look.
+  // The last site asked: any page the reader turned CleanScroll on for is worth a look.
   detect: () => true,
   posts,
   // The heading and the byline are read as fields, not as what the card says.
@@ -100,7 +100,7 @@ function detect(root: ParentNode): string | null {
 function signature(el: Element): string | null {
   const tag = el.tagName.toLowerCase()
   if (['script', 'style', 'template', 'link', 'meta', 'br', 'hr'].includes(tag)) return null
-  const classes = [...el.classList].filter((c) => !c.startsWith('sift-')).slice(0, 2)
+  const classes = [...el.classList].filter((c) => !c.startsWith('cleanscroll-')).slice(0, 2)
   return tag + classes.map((c) => `.${CSS.escape(c)}`).join('')
 }
 

@@ -4,7 +4,7 @@ import { present } from './presenter.js'
 
 /**
  * Mastodon, on mastodon.social and on any other instance the reader turns
- * Sift on for. Every instance serves the same web client, and two markups of
+ * CleanScroll on for. Every instance serves the same web client, and two markups of
  * it are live at once:
  *
  *   5.0 (December 2026)   CSS-module classes, `_comp_status__root` and the
@@ -29,7 +29,7 @@ const BODY = ['._comp_status_content__text', '.status__content__text']
  *  links the booster with the same 4.x class, outside `.status__info`. */
 const AUTHOR = '._comp_status_header__nameLink, .status__info a.status__display-name'
 /** A content warning: 5.0's callout, 4.x's banner. A filter's banner,
- *  the client's or Sift's, is not one. */
+ *  the client's or CleanScroll's, is not one. */
 const CW = '._comp_status__spoiler ._comp_callout_redesign__textWrapper, .content-warning:not(.content-warning--filter) p, .spoiler-text'
 const BOOST = '._comp_status_prepend__reblogIcon, .status__prepend .icon-retweet'
 /** 5.0 heads a quoted reply with a "Continued thread" line; its words are in

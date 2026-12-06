@@ -9,24 +9,24 @@ import { textOf } from '../src/engine/engine.js'
 
 declare global {
   interface Window {
-    __sift: { SITES: typeof SITES; siteFor: typeof siteFor; textOf: typeof textOf }
-    siftDemo(id: string, label: string, action: Action, revealed?: boolean): void
+    __cleanscroll: { SITES: typeof SITES; siteFor: typeof siteFor; textOf: typeof textOf }
+    cleanscrollDemo(id: string, label: string, action: Action, revealed?: boolean): void
   }
 }
 
 // textOf is what the engine reads: the text and every field extract() found.
-window.__sift = { SITES, siteFor, textOf }
+window.__cleanscroll = { SITES, siteFor, textOf }
 
-/** Hides every `[data-sift-demo]` node with the presenter of site `id`. */
-window.siftDemo = (id, label, action, revealed = false) => {
+/** Hides every `[data-cleanscroll-demo]` node with the presenter of site `id`. */
+window.cleanscrollDemo = (id, label, action, revealed = false) => {
   const a = SITES.find((s) => s.id === id)
   if (!a) return
   const p = displayFor(a)
-  for (const node of document.querySelectorAll('[data-sift-demo]')) {
+  for (const node of document.querySelectorAll('[data-cleanscroll-demo]')) {
     let open = revealed
     const draw = (): void => {
-      node.toggleAttribute('data-sift-hidden', !open)
-      p.render(node, { label, action, revealed: open }, { toggle: () => { open = !open; draw() }, wrong: () => { node.removeAttribute('data-sift-hidden'); p.clear(node); node.setAttribute('data-sift-cleared', '') } })
+      node.toggleAttribute('data-cleanscroll-hidden', !open)
+      p.render(node, { label, action, revealed: open }, { toggle: () => { open = !open; draw() }, wrong: () => { node.removeAttribute('data-cleanscroll-hidden'); p.clear(node); node.setAttribute('data-cleanscroll-cleared', '') } })
     }
     draw()
   }
@@ -34,12 +34,12 @@ window.siftDemo = (id, label, action, revealed = false) => {
 
 declare global {
   interface Window {
-    siftLive(label: string, action: Action, picks: number[], open: number[], host?: string): number
+    cleanscrollLive(label: string, action: Action, picks: number[], open: number[], host?: string): number
   }
 }
 
 /** Live-page variant: hides posts the site adapter itself finds, by index. */
-window.siftLive = (label, action, picks, open, host) => {
+window.cleanscrollLive = (label, action, picks, open, host) => {
   const a = siteFor(new URL(host ? `https://${host}/` : location.href))
   if (!a) return 0
   const p = displayFor(a)
@@ -47,7 +47,7 @@ window.siftLive = (label, action, picks, open, host) => {
   for (const i of [...picks, ...open]) {
     const node = nodes[i]
     if (!node) continue
-    node.setAttribute('data-sift-shot', String(i))
+    node.setAttribute('data-cleanscroll-shot', String(i))
     let revealed = open.includes(i)
     const draw = (): void =>
       p.render(node, { label, action, revealed }, { toggle: () => { revealed = !revealed; draw() }, wrong: () => p.clear(node) })

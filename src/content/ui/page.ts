@@ -2,7 +2,7 @@ import type { Site } from '../../sites/index.js'
 import type { Action, Category, Post, Settings } from '../../shared/types.js'
 import type { Mode } from '../../shared/modes.js'
 
-/** One post Sift filtered on this page, as its control lists it. */
+/** One post CleanScroll filtered on this page, as its control lists it. */
 export interface Entry {
   key: string
   categoryId: string
@@ -26,7 +26,7 @@ export interface PreviewResult {
   answered: boolean
 }
 
-/** A post under the pointer: its node, its key, and whether Sift hides it. */
+/** A post under the pointer: its node, its key, and whether CleanScroll hides it. */
 export interface At {
   node: Element
   key: string
@@ -34,7 +34,7 @@ export interface At {
 }
 
 /**
- * What Sift's control can see and do on the page. The content script owns
+ * What CleanScroll's control can see and do on the page. The content script owns
  * every post and verdict; the control only asks and tells through this, so it
  * can be rebuilt or replaced without touching how posts are judged.
  */
@@ -47,7 +47,7 @@ export interface Page {
   mode(): Mode | null
   /** Applies new settings at once and saves them. */
   save(next: Settings): void
-  /** How many posts Sift filtered here: cheaper than entries().length. */
+  /** How many posts CleanScroll filtered here: cheaper than entries().length. */
   count(): number
   entries(): Entry[]
   reveal(key: string, open: boolean): void

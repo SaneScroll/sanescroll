@@ -180,7 +180,7 @@ export class LlmEngine implements Engine {
   async load(): Promise<void> {}
 
   status(): { state: EngineState; detail: string } {
-    if (!this.config.model.trim()) return { state: 'error', detail: 'Choose a model in Sift’s options.' }
+    if (!this.config.model.trim()) return { state: 'error', detail: 'Choose a model in CleanScroll’s options.' }
     if (this.problem) return { state: 'error', detail: this.problem }
     return { state: 'ready', detail: '' }
   }
@@ -192,13 +192,13 @@ export class LlmEngine implements Engine {
     const categories: Category[] = this.categories.length
       ? this.categories
       : [{ id: 'check', text: 'cryptocurrency', enabled: true, sensitivity: 50, action: 'collapse' }]
-    const post: Post = { key: 'sift-check', text: 'Bitcoin just broke $200k. Get in before it is too late.' }
+    const post: Post = { key: 'cleanscroll-check', text: 'Bitcoin just broke $200k. Get in before it is too late.' }
     const start = performance.now()
     try {
       const answer = await this.request([{ post, platform: undefined, resolve: () => {} }], categories, systemPrompt(categories))
       const ms = Math.round(performance.now() - start)
       if (!answer.has('p0')) {
-        this.problem = `${hostOf(this.config.baseUrl)} answered, but not in the form Sift asks for. Try a larger model.`
+        this.problem = `${hostOf(this.config.baseUrl)} answered, but not in the form CleanScroll asks for. Try a larger model.`
         return { ok: false, detail: this.problem, ms }
       }
       this.problem = ''
@@ -318,7 +318,7 @@ export class LlmEngine implements Engine {
     }
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (this.config.apiKey) headers['Authorization'] = `Bearer ${this.config.apiKey}`
-    if (openrouter) headers['X-Title'] = 'Sift'
+    if (openrouter) headers['X-Title'] = 'CleanScroll'
 
     const ctl = new AbortController()
     const timeout = setTimeout(() => ctl.abort(), TIMEOUT_MS)

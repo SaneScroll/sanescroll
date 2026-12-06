@@ -15,10 +15,10 @@ test('the content script and shared CSS reach every site, at document_start', ()
   assert.deepEqual([...main.matches].sort(), [...new Set(hosts)].sort())
   assert.deepEqual([...manifest.host_permissions].sort(), [...new Set(hosts)].sort())
   assert.deepEqual(main.js, ['content.js'])
-  assert.deepEqual(main.css, ['css/sift.css'])
+  assert.deepEqual(main.css, ['css/cleanscroll.css'])
   // Hide-first only works if the rule is in place before the host paints.
   assert.equal(main.run_at, 'document_start')
-  assert.match(readFileSync('dist/css/sift.css', 'utf8'), /\[data-sift-pending='1'\]/)
+  assert.match(readFileSync('dist/css/cleanscroll.css', 'utf8'), /\[data-cleanscroll-pending='1'\]/)
 })
 
 test('a site stylesheet is injected on its own hosts only', () => {

@@ -2,9 +2,9 @@ import { strip, ownClicks, setText, wrongButton, syncWrong, WRONG_ATTR } from '.
 import type { Site, Presenter, Handlers, Hidden } from '../kit/index.js'
 
 /** 4.x: the client's own filter banner. */
-const BANNER = 'sift-masto'
+const BANNER = 'cleanscroll-masto'
 /** 5.0: the callout the client draws for a content warning. */
-const CALLOUT = 'sift-masto5'
+const CALLOUT = 'cleanscroll-masto5'
 
 /**
  * A hidden post looks like one Mastodon hid itself, in whichever client the
@@ -27,14 +27,14 @@ export function present(site: Site): Presenter {
     const box = document.createElement('div')
     box.className = `content-warning content-warning--filter ${BANNER}`
     const p = document.createElement('p')
-    p.append('Hidden by Sift: “')
+    p.append('Hidden by CleanScroll: “')
     const name = document.createElement('span')
     name.className = 'filter-name'
     p.append(name, '”')
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'link-button'
-    box.append(p, btn, wrongButton('link-button sift-masto__wrong', () => handlers.get(box)?.wrong()))
+    box.append(p, btn, wrongButton('link-button cleanscroll-masto__wrong', () => handlers.get(box)?.wrong()))
     // Mastodon forwards a click anywhere on the banner to its button.
     ownClicks(box, () => handlers.get(box)?.toggle())
     return box
@@ -84,7 +84,7 @@ export function present(site: Site): Presenter {
     }
     handlers.set(box, on)
     const veil = !h.revealed && h.action === 'blur'
-    setText(box.querySelector('._comp_callout_redesign__textWrapper > div'), `${h.revealed ? 'Filtered by Sift' : 'Hidden by Sift'}: “${h.label}”`)
+    setText(box.querySelector('._comp_callout_redesign__textWrapper > div'), `${h.revealed ? 'Filtered by CleanScroll' : 'Hidden by CleanScroll'}: “${h.label}”`)
     const [show, wrong] = box.querySelectorAll<HTMLElement>('._comp_callout_redesign__actions > button')
     setText(show!.firstElementChild, h.revealed ? 'Hide post' : 'Show post')
     show!.setAttribute('aria-expanded', String(h.revealed))
@@ -102,10 +102,10 @@ export function present(site: Site): Presenter {
     }
     handlers.set(box, on)
     setText(box.querySelector('.filter-name'), h.label)
-    const btn = box.querySelector('button:not(.sift-masto__wrong)')!
+    const btn = box.querySelector('button:not(.cleanscroll-masto__wrong)')!
     setText(btn, h.revealed ? 'Hide post' : 'Show anyway')
     btn.setAttribute('aria-expanded', String(h.revealed))
-    syncWrong(box.querySelector<HTMLElement>('.sift-masto__wrong'), h.label, h.revealed)
+    syncWrong(box.querySelector<HTMLElement>('.cleanscroll-masto__wrong'), h.label, h.revealed)
     status.classList.toggle(`${BANNER}-hid`, !h.revealed && h.action === 'collapse')
     status.classList.toggle(`${BANNER}-blur`, !h.revealed && h.action === 'blur')
   }

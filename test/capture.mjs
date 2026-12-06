@@ -33,7 +33,7 @@ for (const t of TARGETS) {
     // than added as a script tag, which the page's CSP may refuse.
     await page.evaluate(BUNDLE)
     const probe = await page.evaluate((id) => {
-      const site = window.__sift.SITES.find((s) => s.id === id)
+      const site = window.__cleanscroll.SITES.find((s) => s.id === id)
       const posts = site.posts(document)
       const texts = posts.map((p) => site.text(p))
       return { posts: posts.length, withText: texts.filter(Boolean).length, keys: new Set(posts.map((p) => site.key(p))).size, first: texts[0]?.slice(0, 80) }

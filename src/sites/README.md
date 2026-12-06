@@ -1,6 +1,6 @@
 # Sites
 
-Each site Sift runs on is one folder here. The folder says how to read the
+Each site CleanScroll runs on is one folder here. The folder says how to read the
 site's feed and, if someone has done the work, how to hide a post the way the
 site itself would. Everything else (the manifest, the popup, the options page,
 the test suites) reads the list in `index.ts` and picks the site up from there.
@@ -10,7 +10,7 @@ src/sites/
   index.ts              the registry: one import and one entry per site
   types.ts              the Site and Presenter contracts
   kit/                  shared helpers, and the strip any site gets by default
-  generic/              any other site, once the reader turns Sift on for it
+  generic/              any other site, once the reader turns CleanScroll on for it
   lobsters/             a site that only reads the page
     index.ts
     test/
@@ -70,7 +70,7 @@ What each field is for (the full contract, with comments, is in
 | `target(post)` | no | The element to collapse, if it isn't the post. Virtual lists usually need the element their own measuring code watches (see `twitter/`). |
 | `companions(post)` | no | Sibling elements that belong to the post and hide with it (Hacker News' subtext and spacer rows). |
 | `present(site)` | no | Step 2. |
-| `dock(doc)` | no | Step 3: where Sift's control sits in the site's chrome. |
+| `dock(doc)` | no | Step 3: where CleanScroll's control sits in the site's chrome. |
 | `more(post)` | no | Step 3: where a post's own "filter" link goes. |
 | `start()` | no | Page-level setup, such as a capture listener. Runs once, and only on this site. |
 
@@ -121,7 +121,7 @@ parsed page whether it is one of yours:
 detect: (doc) => !!doc.querySelector('#mastodon[data-props]') && !!doc.querySelector('script#initial-state')
 ```
 
-The reader turns Sift on for a host from the popup. Chrome asks them to let Sift
+The reader turns CleanScroll on for a host from the popup. Chrome asks them to let CleanScroll
 read that site, the background worker registers the content script there, and
 the first site in `SITES` whose `detect` accepts the page takes it. Keep
 `hosts` for the domains you can name (`mastodon.social`), so the common case
@@ -167,13 +167,13 @@ rather than draw a second copy. Fall back to `strip(site)` for layouts you
 haven't matched (see `bluesky/presenter.ts`).
 
 Use the kit for controls: `ownClicks` stops the click from opening the post
-underneath and marks the control with `data-sift-toggle`. `wrongButton` and
+underneath and marks the control with `data-cleanscroll-toggle`. `wrongButton` and
 `syncWrong` give the "Not about <topic>" correction, marked
-`data-sift-wrong`. The test suites find controls by those two attributes.
+`data-cleanscroll-wrong`. The test suites find controls by those two attributes.
 
 Styles go in `style.css` next to it. The build injects that file on this
 site's hosts only, so rules can't reach another site. Prefix your classes
-(`sift-rd-`, `sift-hn-`) anyway, so they can't collide with the host's own.
+(`cleanscroll-rd-`, `cleanscroll-hn-`) anyway, so they can't collide with the host's own.
 Prefer the host's own theme variables and classes to copied colours:
 Mastodon's banner reuses Mastodon's classes, so every instance theme styles it.
 
@@ -187,14 +187,14 @@ What makes a hidden post feel native:
 3. **One tap to Show, then let them re-hide.** Put the action where the site
    puts its own (usually on the right, in its link colour), and leave a way
    back once the post is open.
-4. **Look native, say Sift.** Borrow the site's look, but put Sift's name on
+4. **Look native, say CleanScroll.** Borrow the site's look, but put CleanScroll's name on
    the row or its tooltip, so nobody reports the site for hiding posts.
 5. **Match the strength to the place.** In a thread, always leave a
    placeholder, because a missing reply breaks the conversation. In a feed, a
    single line is enough.
 
 Check it with a replica: save a trimmed copy of the site's feed as
-`test/replica.html`, put `data-sift-demo` on the post to hide, add a
+`test/replica.html`, put `data-cleanscroll-demo` on the post to hide, add a
 `replica` entry to `fixtures.mjs`, and run `node test/visual/shoot.mjs <id>`.
 It screenshots collapse, blur, a long label, a narrow column and the site's
 other theme, and fails if the feed leaves a seam or Show doesn't bring the
@@ -202,10 +202,10 @@ post back. The contact sheet is `test/visual/shots/sheet.html`.
 
 ### 3. Native controls
 
-Sift has one control per page and one per post. Without these hooks the page
+CleanScroll has one control per page and one per post. Without these hooks the page
 control is a small pill in a corner showing "N filtered", and the post control is
 a button that appears beside a post while the pointer is over it. Both open
-Sift's own popover and menu, which live in a shadow root and take the page's
+CleanScroll's own popover and menu, which live in a shadow root and take the page's
 colours and font from a post. Either hook makes the control one of the site's own:
 
 ```ts
@@ -215,16 +215,16 @@ more?(post: Element): { parent: Element; before: Node | null } | null
 
 - **`dock`** returns the element of the site's chrome that the control goes
   in, and the child it goes before (`null` for the end). The control is
-  `a.sift-dock` with a `.sift-dock-label` ("Sift") and a `.sift-dock-count`,
+  `a.cleanscroll-dock` with a `.cleanscroll-dock-label` ("CleanScroll") and a `.cleanscroll-dock-count`,
   which is empty when nothing is filtered. In a `ul` or `ol` it is wrapped in an
   `li`. Where the site's links carry classes and an icon, name them in
   `className` and `icon`, and the site's own stylesheet draws the control (see
-  `mastodon/`). Otherwise style `.sift-dock` in `style.css` (see
+  `mastodon/`). Otherwise style `.cleanscroll-dock` in `style.css` (see
   `hackernews/`: lowercase, a pipe, the count in brackets). The hook is asked
   on every repaint until it answers, and again whenever the site's re-render
   drops the control. If it throws, the pill stands in.
 - **`more`** is for sites whose posts carry a row of text links (a byline, a
-  subtext row). It returns where in that row an `a.sift-more` "filter" link
+  subtext row). It returns where in that row an `a.cleanscroll-more` "filter" link
   goes. Style it in `style.css` to match its neighbours. Sites with icon
   action bars should leave it out: the hover button is less intrusive there
   than one more icon.
@@ -280,7 +280,7 @@ export const replica = { w: 700, h: 950, alt: 'body{background:#000!important}' 
 A site with more than one markup (an old and a new client) gives each feed a
 `name`. A feed on a host outside `hosts`, which only `detect` can claim, sets
 `granted: true`: the unit suite checks that its page is recognised, and the
-end-to-end suite loads the extension as if the reader had turned Sift on there.
+end-to-end suite loads the extension as if the reader had turned CleanScroll on there.
 Use invented names, handles and words in samples, even when the markup is
 copied from the real site.
 

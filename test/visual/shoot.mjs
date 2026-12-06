@@ -9,7 +9,7 @@ import { sites } from '../sites.mjs'
 
 const JS = readFileSync('test/.build/sites.js', 'utf8')
 /** The CSS the manifest gives a page of this site: shared, then its own. */
-const css = (id) => ['dist/css/sift.css', `dist/css/${id}.css`]
+const css = (id) => ['dist/css/cleanscroll.css', `dist/css/${id}.css`]
   .filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('\n')
 
 const only = process.argv.slice(2)
@@ -51,11 +51,11 @@ for (const f of FEEDS) {
     if (c.root) await page.evaluate((k) => { document.documentElement.className = k }, c.root)
     await page.addStyleTag({ content: css(f.id) })
     await page.addScriptTag({ content: JS })
-    await page.evaluate((id, l, a) => window.siftDemo(id, l, a), f.id, c.label, c.action)
+    await page.evaluate((id, l, a) => window.cleanscrollDemo(id, l, a), f.id, c.label, c.action)
     await new Promise(r => setTimeout(r, 400))
     await page.screenshot({ path: `test/visual/shots/${f.id}.${action}.png` })
     const box = await page.evaluate(() => {
-      const r = document.querySelector('[data-sift-demo]').getBoundingClientRect()
+      const r = document.querySelector('[data-cleanscroll-demo]').getBoundingClientRect()
       return { x: 0, y: Math.max(0, r.top - 130), w: document.documentElement.clientWidth,
                h: Math.min(r.height + 260, document.documentElement.clientHeight) }
     })
@@ -63,14 +63,14 @@ for (const f of FEEDS) {
                             clip: { x: box.x, y: box.y, width: box.w, height: box.h } })
     shots.push({ id: f.id, case: action, file: `crop/${f.id}.${action}.png` })
     const probe = await page.evaluate(() => {
-      const post = document.querySelector('[data-sift-demo]')
+      const post = document.querySelector('[data-cleanscroll-demo]')
       const scopes = [post, post.closest('article'), post.previousElementSibling].filter(Boolean)
-      const btn = scopes.flatMap((x) => [...x.querySelectorAll('[data-sift-toggle]')])
+      const btn = scopes.flatMap((x) => [...x.querySelectorAll('[data-cleanscroll-toggle]')])
         .find((c) => c.getClientRects().length)
       if (!btn) return { strip: false }
       btn.setAttribute('data-shot-btn', '')
       // The row the control lives in is what the reader sees in place of the post.
-      const s = btn.closest('.sift-rd, .sift-yt-row, .sift-hn-line, [class*="sift-"]:not(button):not(a)') ?? btn.parentElement
+      const s = btn.closest('.cleanscroll-rd, .cleanscroll-yt-row, .cleanscroll-hn-line, [class*="cleanscroll-"]:not(button):not(a)') ?? btn.parentElement
       const r = s.getBoundingClientRect()
       const cs = getComputedStyle(s)
       // A feed must stay contiguous: a hidden post that leaves a hole or
@@ -92,30 +92,30 @@ for (const f of FEEDS) {
     if (probe.strip) await page.click('[data-shot-btn]')
     await new Promise(r => setTimeout(r, 200))
     const back = await page.evaluate(() => {
-      const post = document.querySelector('[data-sift-demo]')
-      return { strip: post?.hasAttribute('data-sift-hidden'), text: (post?.textContent ?? '').trim().length }
+      const post = document.querySelector('[data-cleanscroll-demo]')
+      return { strip: post?.hasAttribute('data-cleanscroll-hidden'), text: (post?.textContent ?? '').trim().length }
     })
 
     await page.screenshot({ path: `test/visual/shots/crop/${f.id}.${action}.open.png`,
                             clip: { x: box.x, y: box.y, width: box.w, height: box.h } })
     shots.push({ id: f.id, case: `${action} open`, file: `crop/${f.id}.${action}.open.png` })
     const wrong = await page.evaluate(() => {
-      const post = document.querySelector('[data-sift-demo]')
+      const post = document.querySelector('[data-cleanscroll-demo]')
       // HN puts it in the story's subline, the next row down.
       const scopes = [post, post.closest('article'), post.previousElementSibling, post.nextElementSibling].filter(Boolean)
       const find = (sel) => scopes.flatMap((x) => [...x.querySelectorAll(sel)]).find((c) => c.getClientRects().length)
-      const w = find('[data-sift-wrong]')
+      const w = find('[data-cleanscroll-wrong]')
       if (!w) return { found: false }
       const label = w.textContent
       w.click()
-      return { found: true, label, cleared: post.hasAttribute('data-sift-cleared'), left: !!find('[data-sift-toggle], [data-sift-wrong]') }
+      return { found: true, label, cleared: post.hasAttribute('data-cleanscroll-cleared'), left: !!find('[data-cleanscroll-toggle], [data-cleanscroll-wrong]') }
     })
 
     const bad = []
     // Comments collapse in the host's own idiom, which has nowhere for it.
     if (!wrong.found && !f.noWrong) bad.push('no "Not about" control once shown')
     if (wrong.found && !wrong.cleared) bad.push('"Not about" did not clear the post')
-    if (wrong.found && wrong.left) bad.push('"Not about" left Sift controls behind')
+    if (wrong.found && wrong.left) bad.push('"Not about" left CleanScroll controls behind')
     if (!probe.strip || !probe.vis) bad.push('no visible Show control')
     if (!probe.fits) bad.push('Show control overflows the row')
     if (probe.seam > 1) bad.push(`feed left a ${probe.seam}px seam`)

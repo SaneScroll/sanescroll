@@ -2,25 +2,25 @@ import type { Site, Presenter, Handlers } from '../types.js'
 import { hostTheme, applyTheme } from './theme.js'
 import { ownClicks, icon, setText, EYE_SLASH, wrongButton, syncWrong } from './dom.js'
 
-const STRIP = 'sift-strip'
+const STRIP = 'cleanscroll-strip'
 
 function build(): HTMLElement {
   const el = document.createElement('div')
   el.className = STRIP
   el.setAttribute('role', 'group')
   const text = document.createElement('span')
-  text.className = 'sift-strip__text'
+  text.className = 'cleanscroll-strip__text'
   const lead = document.createElement('span')
-  lead.className = 'sift-strip__lead'
+  lead.className = 'cleanscroll-strip__lead'
   lead.textContent = 'Hidden: '
   text.append(lead)
   const cat = document.createElement('span')
-  cat.className = 'sift-strip__cat'
+  cat.className = 'cleanscroll-strip__cat'
   text.append(cat)
   const btn = document.createElement('button')
   btn.type = 'button'
-  btn.className = 'sift-strip__btn'
-  el.append(icon(EYE_SLASH, 'sift-strip__icon'), text, btn)
+  btn.className = 'cleanscroll-strip__btn'
+  el.append(icon(EYE_SLASH, 'cleanscroll-strip__icon'), text, btn)
   return el
 }
 
@@ -29,7 +29,7 @@ function hosted(target: Element, el: HTMLElement): Element {
   if (target.tagName !== 'TR') return el
   const td = document.createElement('td')
   td.colSpan = 99
-  td.className = 'sift-strip__cell'
+  td.className = 'cleanscroll-strip__cell'
   td.append(el)
   return td
 }
@@ -57,22 +57,22 @@ export function strip(site: Site): Presenter {
       if (!el) {
         el = build()
         const strip = el
-        el.querySelector('.sift-strip__btn')!.before(wrongButton('sift-strip__btn sift-strip__wrong', () => handlers.get(strip)?.wrong()))
-        if (target.tagName !== 'TR' && !crampedBox(target)) el.classList.add('sift-strip--flush')
+        el.querySelector('.cleanscroll-strip__btn')!.before(wrongButton('cleanscroll-strip__btn cleanscroll-strip__wrong', () => handlers.get(strip)?.wrong()))
+        if (target.tagName !== 'TR' && !crampedBox(target)) el.classList.add('cleanscroll-strip--flush')
         target.prepend(hosted(target, el))
       }
       handlers.set(el, on)
-      const btn = el.querySelector<HTMLButtonElement>('.sift-strip__btn:not(.sift-strip__wrong)')!
+      const btn = el.querySelector<HTMLButtonElement>('.cleanscroll-strip__btn:not(.cleanscroll-strip__wrong)')!
       if (!btn.dataset.wired) {
         btn.dataset.wired = '1'
         const strip = el
         ownClicks(btn, () => handlers.get(strip)?.toggle())
       }
-      setText(el.querySelector('.sift-strip__cat'), h.label)
+      setText(el.querySelector('.cleanscroll-strip__cat'), h.label)
       setText(btn, h.revealed ? 'Hide' : 'Show')
-      syncWrong(el.querySelector<HTMLElement>('.sift-strip__wrong'), h.label, h.revealed)
+      syncWrong(el.querySelector<HTMLElement>('.cleanscroll-strip__wrong'), h.label, h.revealed)
       btn.setAttribute('aria-expanded', String(h.revealed))
-      el.setAttribute('aria-label', `Hidden by Sift: ${h.label}`)
+      el.setAttribute('aria-label', `Hidden by CleanScroll: ${h.label}`)
       const veiled = !h.revealed && action === 'blur'
       // The veil is the one part painted rather than inherited. Its colour is
       // read when it is drawn, and once more after the page has loaded, as a
@@ -81,26 +81,26 @@ export function strip(site: Site): Presenter {
         applyTheme(el, hostTheme(target))
         el.dataset.themed = document.readyState
       }
-      el.classList.toggle('sift-strip--veil', veiled)
-      el.classList.toggle('sift-strip--open', h.revealed)
-      target.classList.toggle('sift-collapsed', !h.revealed && action === 'collapse')
-      target.classList.toggle('sift-veiled', veiled)
+      el.classList.toggle('cleanscroll-strip--veil', veiled)
+      el.classList.toggle('cleanscroll-strip--open', h.revealed)
+      target.classList.toggle('cleanscroll-collapsed', !h.revealed && action === 'collapse')
+      target.classList.toggle('cleanscroll-veiled', veiled)
       // An absolutely positioned veil needs the post as its containing block;
       // taking over a host that already positions itself would move it.
-      if (veiled && getComputedStyle(target).position === 'static') target.classList.add('sift-anchor')
+      if (veiled && getComputedStyle(target).position === 'static') target.classList.add('cleanscroll-anchor')
       // In a row of flex children the strip would squeeze in beside the avatar.
-      if (h.revealed && !target.classList.contains('sift-wraps')) {
+      if (h.revealed && !target.classList.contains('cleanscroll-wraps')) {
         const cs = getComputedStyle(target)
-        if (cs.display.endsWith('flex') && cs.flexDirection.startsWith('row')) target.classList.add('sift-wraps')
+        if (cs.display.endsWith('flex') && cs.flexDirection.startsWith('row')) target.classList.add('cleanscroll-wraps')
       }
-      for (const c of site.companions?.(node) ?? []) c.classList.toggle('sift-gone', !h.revealed)
+      for (const c of site.companions?.(node) ?? []) c.classList.toggle('cleanscroll-gone', !h.revealed)
     },
     clear(node) {
       const target = targetOf(node)
-      target.classList.remove('sift-collapsed', 'sift-veiled', 'sift-anchor', 'sift-wraps')
+      target.classList.remove('cleanscroll-collapsed', 'cleanscroll-veiled', 'cleanscroll-anchor', 'cleanscroll-wraps')
       const el = target.querySelector(`.${STRIP}`)
-      ;(el?.closest('.sift-strip__cell') ?? el)?.remove()
-      for (const c of site.companions?.(node) ?? []) c.classList.remove('sift-gone')
+      ;(el?.closest('.cleanscroll-strip__cell') ?? el)?.remove()
+      for (const c of site.companions?.(node) ?? []) c.classList.remove('cleanscroll-gone')
     }
   }
 }

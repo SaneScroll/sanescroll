@@ -1,4 +1,8 @@
-# sift
+<p align="center"><img src="design/logo.svg" width="72" height="72" alt=""></p>
+
+# CleanScroll
+
+**Local AI feed filter for every site you scroll.**
 
 A browser extension that hides posts matching topics you type yourself. By
 default the model runs in the extension, and nothing about what you read or

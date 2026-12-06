@@ -98,15 +98,15 @@ async function getStats(): Promise<Stats> {
 }
 
 /**
- * Sites the reader turned Sift on for, beyond the ones it ships for. The
- * manifest's content scripts cover those; every other host Sift may read gets
+ * Sites the reader turned CleanScroll on for, beyond the ones it ships for. The
+ * manifest's content scripts cover those; every other host CleanScroll may read gets
  * the same script registered here, and the page works out which site it is
  * (`detect` in src/sites/). The registration persists across sessions, but
  * Chrome drops it when the extension updates or reloads, so the worker checks
  * it each time it starts, as well as when the permissions change.
  */
-const GRANTED = 'sift-granted'
-const GRANTED_CSS = ['css/sift.css', 'css/granted.css']
+const GRANTED = 'cleanscroll-granted'
+const GRANTED_CSS = ['css/cleanscroll.css', 'css/granted.css']
 
 function listedHosts(): string[] {
   return [...new Set((chrome.runtime.getManifest().content_scripts ?? []).flatMap((c) => c.matches ?? []))]
@@ -122,7 +122,7 @@ async function grantedHosts(): Promise<string[]> {
  *  and two registrations under one id fail. */
 let granting: Promise<void> = Promise.resolve()
 function syncGranted(): Promise<void> {
-  granting = granting.then(registerGranted).catch((err) => console.warn('Sift: sites you added', err))
+  granting = granting.then(registerGranted).catch((err) => console.warn('CleanScroll: sites you added', err))
   return granting
 }
 
@@ -150,7 +150,7 @@ async function registerGranted(): Promise<void> {
 }
 
 /** A registration reaches pages loaded after it. The tab the reader turned
- *  Sift on from is already open, so it gets the script now. */
+ *  CleanScroll on from is already open, so it gets the script now. */
 async function startIn(origins: string[]): Promise<void> {
   const listed = new Set(listedHosts())
   const url = origins.filter((o) => !listed.has(o))
@@ -173,7 +173,7 @@ chrome.permissions.onRemoved.addListener(() => {
 })
 void syncGranted()
 
-const MENU = 'sift-like'
+const MENU = 'cleanscroll-like'
 
 async function syncMenus(settings: Settings): Promise<void> {
   await chrome.contextMenus.removeAll()
@@ -284,7 +284,7 @@ chrome.runtime.onMessage.addListener((msg: ToBackground, sender, respond) => {
       case 'checkEngine': {
         await syncCategories(await getSettings())
         const res = await toOffscreen<{ ok: boolean; error?: string; check?: { ok: boolean; detail: string; ms: number } }>({ kind: 'check' })
-        const check = res?.check ?? { ok: false, detail: res?.error ?? 'Sift’s engine did not answer.', ms: 0 }
+        const check = res?.check ?? { ok: false, detail: res?.error ?? 'CleanScroll’s engine did not answer.', ms: 0 }
         respond({ kind: 'checked', ...check })
         return
       }

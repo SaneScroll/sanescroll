@@ -1,4 +1,4 @@
-/* Sift's control, inside its shadow root. Colours and type come from the
+/* CleanScroll's control, inside its shadow root. Colours and type come from the
    page through the variables ui.ts sets on .shell (dom.ts themeOf). */
 :host { all: initial; }
 .shell {

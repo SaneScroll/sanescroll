@@ -105,7 +105,7 @@ export const feeds = [{
   url: 'https://www.youtube.com/feed/subscriptions',
   posts: 'ytd-rich-item-renderer',
   html: (posts) => page(`<ytd-rich-grid-renderer><div id="contents">${posts.map((p) =>
-    richItem(lockup({ id: vid(`sift${p.id}`), title: p.text, channel: 'Some Channel', handle: 'somechannel' }))).join('\n')}</div></ytd-rich-grid-renderer>`)
+    richItem(lockup({ id: vid(`cs${p.id}`), title: p.text, channel: 'Some Channel', handle: 'somechannel' }))).join('\n')}</div></ytd-rich-grid-renderer>`)
 }]
 
 export const samples = [{

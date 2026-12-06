@@ -1,5 +1,5 @@
 /**
- * Everything Sift knows about one site. A site is one folder under
+ * Everything CleanScroll knows about one site. A site is one folder under
  * `src/sites/`, and this object is the whole contract between it and the rest
  * of the extension: the build reads `hosts` to write the manifest, the content
  * script uses the rest. See `src/sites/README.md`.
@@ -21,14 +21,14 @@ export interface Site {
   label: string
   /** Chrome match patterns. The build turns these into the manifest's host
    *  permissions and content-script matches; nothing else lists them. Empty
-   *  for a site that runs only where the reader turns Sift on (`detect`). */
+   *  for a site that runs only where the reader turns CleanScroll on (`detect`). */
   hosts: string[]
   /** Narrower than `hosts`, for a site that shares a host with pages it does
    *  not handle. Defaults to matching `hosts`. */
   matches?(url: URL): boolean
   /** Recognises the site on a host `hosts` cannot list: software anyone can
    *  run on their own domain, such as a Mastodon instance. Asked only on hosts
-   *  the reader turned Sift on for, once the page has parsed, so it may read
+   *  the reader turned CleanScroll on for, once the page has parsed, so it may read
    *  the document; sites are asked in registry order. */
   detect?(doc: Document): boolean
   /** Every post container currently in the DOM. */
@@ -55,13 +55,13 @@ export interface Site {
   /** How a hidden post is drawn: in the site's own idiom for hidden, muted or
    *  filtered content. Omit it and the generic strip from `kit` is used. */
   present?(site: Site): Presenter
-  /** One-time page setup, run once Sift is active on the page: capture
+  /** One-time page setup, run once CleanScroll is active on the page: capture
    *  listeners, a bridge to the page's own scripts. */
   start?(): void
-  /** Where Sift's own control sits in the site's chrome, as one of the
+  /** Where CleanScroll's own control sits in the site's chrome, as one of the
    *  site's links or buttons: an element to put it in, and the child to put
    *  it before (null for the end). The site's style.css styles
-   *  `.sift-dock`. Without it, the control floats in a corner of the page.
+   *  `.cleanscroll-dock`. Without it, the control floats in a corner of the page.
    *  Asked on every repaint until it answers, and again if the site's
    *  re-render drops the control. A site whose nav links carry classes and
    *  an icon names them, and the control takes their look from the site's
@@ -69,7 +69,7 @@ export interface Site {
   dock?(doc: Document): DockSpot | null
   /** Where a post's own "less like this" link goes, for a site whose posts
    *  carry a row of text links (a byline, a subtext row). Same shape as
-   *  `dock`; the site's style.css styles `.sift-more`. Without it, the
+   *  `dock`; the site's style.css styles `.cleanscroll-more`. Without it, the
    *  control appears beside the post while the pointer is over it. */
   more?(post: Element): { parent: Element; before: Node | null } | null
 }
@@ -80,7 +80,7 @@ export interface DockSpot {
   before: Node | null
   /** The classes the site's links there carry, put on the control. */
   className?: string
-  /** For links with an icon: the classes of their icon, put on Sift's. */
+  /** For links with an icon: the classes of their icon, put on CleanScroll's. */
   icon?: string
 }
 

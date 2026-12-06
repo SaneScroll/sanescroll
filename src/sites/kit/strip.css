@@ -6,22 +6,22 @@
    Height changes, which every virtualised feed here handles -- they measure
    with a ResizeObserver -- as long as the collapse happens on the element the
    feed measures. That element is the adapter's business, not this file's. */
-.sift-collapsed > *:not(.sift-strip):not(.sift-strip__cell) {
+.cleanscroll-collapsed > *:not(.cleanscroll-strip):not(.cleanscroll-strip__cell) {
   display: none !important;
 }
 
-.sift-anchor {
+.cleanscroll-anchor {
   position: relative !important;
 }
 
 /* Veiled: the post keeps its box and its height, and the blur sits over it.
    This is the treatment X and Bluesky use for sensitive media. */
-.sift-veiled > *:not(.sift-strip) {
+.cleanscroll-veiled > *:not(.cleanscroll-strip) {
   pointer-events: none !important;
   user-select: none !important;
 }
 
-.sift-strip {
+.cleanscroll-strip {
   display: flex;
   align-items: center;
   gap: 0.7em;
@@ -40,17 +40,17 @@
   /* The strip sits inside the post, so the post's own background shows
      through, hover and all. */
   background: transparent;
-  border-radius: var(--sift-radius, 0px);
+  border-radius: var(--cleanscroll-radius, 0px);
 }
 
 /* The strip's own padding is for a post drawn as a box that leaves no room
    inside its edge. In one that pads itself, or one with no edge at all, a
    row in a list, it would push the label in past the post's text. */
-.sift-strip--flush {
+.cleanscroll-strip--flush {
   padding-inline: 0;
 }
 
-.sift-strip__icon {
+.cleanscroll-strip__icon {
   flex: none;
   width: 1.2em;
   height: 1.2em;
@@ -58,15 +58,15 @@
   opacity: 0.5;
 }
 
-.sift-strip__lead,
-.sift-strip__wrong {
+.cleanscroll-strip__lead,
+.cleanscroll-strip__wrong {
   color: color-mix(in srgb, currentColor 62%, transparent);
 }
 
 /* The controls follow the label, not the far edge: feeds run from a 560px
    card to a forum's 1600px row, and a button that far from its label stops
    reading as part of the same line. */
-.sift-strip__text {
+.cleanscroll-strip__text {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -74,7 +74,7 @@
   white-space: nowrap;
 }
 
-.sift-strip__cat {
+.cleanscroll-strip__cat {
   font-weight: 600;
 }
 
@@ -82,7 +82,7 @@
    bordered button; the border is what reads as a third-party CTA dropped into
    someone else's feed. It stays a real <button> for keyboard and screen
    readers, with padding carrying the hit target instead of chrome. */
-.sift-strip__btn {
+.cleanscroll-strip__btn {
   flex: none;
   margin: 0;
   padding: 0.35em 0.6em;
@@ -97,34 +97,34 @@
   transition: background-color 120ms ease;
 }
 
-.sift-strip__btn:hover {
+.cleanscroll-strip__btn:hover {
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
-.sift-strip__btn:focus-visible {
+.cleanscroll-strip__btn:focus-visible {
   outline: 2px solid color-mix(in srgb, currentColor 60%, transparent);
   outline-offset: 2px;
 }
 
-.sift-strip--veil {
+.cleanscroll-strip--veil {
   position: absolute;
   inset: 0;
   z-index: 2;
   width: auto;
   justify-content: center;
-  background: color-mix(in srgb, var(--sift-bg, Canvas) 72%, transparent);
+  background: color-mix(in srgb, var(--cleanscroll-bg, Canvas) 72%, transparent);
   backdrop-filter: blur(22px) saturate(0.7);
   -webkit-backdrop-filter: blur(22px) saturate(0.7);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sift-strip__btn { transition: none; }
+  .cleanscroll-strip__btn { transition: none; }
 }
 
-.sift-strip__cell {
+.cleanscroll-strip__cell {
   padding: 0 !important;
 }
 
-.sift-wraps { flex-wrap: wrap !important; }
-.sift-wraps > .sift-strip { flex: 0 0 100%; }
-.sift-strip__wrong { font-weight: 400; }
+.cleanscroll-wraps { flex-wrap: wrap !important; }
+.cleanscroll-wraps > .cleanscroll-strip { flex: 0 0 100%; }
+.cleanscroll-strip__wrong { font-weight: 400; }

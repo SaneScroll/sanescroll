@@ -1,5 +1,5 @@
 /** Marks every control that shows or re-hides a post, whichever site drew it. */
-export const TOGGLE_ATTR = 'data-sift-toggle'
+export const TOGGLE_ATTR = 'data-cleanscroll-toggle'
 
 /** Feeds put a navigation handler on the whole card, so a bare click on our
  *  control would also open the post the reader was trying to peek at. */
@@ -23,7 +23,7 @@ export function ownClicks(el: HTMLElement, onClick: () => void, mark = TOGGLE_AT
 }
 
 /** Marks the "Not about <topic>" control, offered once a hidden post is open. */
-export const WRONG_ATTR = 'data-sift-wrong'
+export const WRONG_ATTR = 'data-cleanscroll-wrong'
 
 export function wrongButton(cls: string, onClick: () => void): HTMLButtonElement {
   const b = document.createElement('button')

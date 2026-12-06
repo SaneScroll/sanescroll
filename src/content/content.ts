@@ -8,14 +8,14 @@ import { compile } from '../engine/rules.js'
 import { mountUi, type Ui } from './ui/ui.js'
 import type { Page, Entry, PreviewResult } from './ui/page.js'
 
-const PENDING_ATTR = 'data-sift-pending'
-/** Set on every post Sift is hiding, whatever the site's presenter draws. */
-const HIDDEN_ATTR = 'data-sift-hidden'
-const KEY_ATTR = 'data-sift-key'
+const PENDING_ATTR = 'data-cleanscroll-pending'
+/** Set on every post CleanScroll is hiding, whatever the site's presenter draws. */
+const HIDDEN_ATTR = 'data-cleanscroll-hidden'
+const KEY_ATTR = 'data-cleanscroll-key'
 /** Set once a post has its verdict, whichever way it went. */
-const JUDGED_ATTR = 'data-sift-judged'
+const JUDGED_ATTR = 'data-cleanscroll-judged'
 /** Set on a post hidden only by the filter the reader is still writing. */
-const PREVIEW_ATTR = 'data-sift-preview'
+const PREVIEW_ATTR = 'data-cleanscroll-preview'
 
 /** How long a post may stay invisible while the engine judges it. Past this
  *  it is shown unjudged, and a late verdict collapses it where it stands: a
@@ -51,12 +51,12 @@ const posts = new Map<string, Post>()
  *  rather than after a rescore. */
 const cleared = new Map<string, Set<string>>()
 
-/** What Sift filtered on this page, and under which category: what its own
+/** What CleanScroll filtered on this page, and under which category: what its own
  *  control counts and lists. Kept after a virtual feed drops the node, so a
  *  removed post can still be found and brought back. */
 const hits = new Map<string, Category>()
 
-/** The filter the reader is typing into Sift's control, and the posts on the
+/** The filter the reader is typing into CleanScroll's control, and the posts on the
  *  page it would hide. Drawn like any other filter until it is added or
  *  dropped, and never counted. */
 let draft: Category | null = null
@@ -120,7 +120,7 @@ function refresh(): void {
   }
 }
 
-/** Whether Sift runs on this site at all. */
+/** Whether CleanScroll runs on this site at all. */
 function on(): boolean {
   return !!site && !!settings && settings.platforms[site.id] !== false
 }
@@ -380,7 +380,7 @@ function sweep(): void {
   if (waiting || due.length) sweeping = setTimeout(sweep, BUDGET_MS / 3)
 }
 
-/** Drops everything Sift drew. Used when the page has nothing left to filter. */
+/** Drops everything CleanScroll drew. Used when the page has nothing left to filter. */
 function reset(): void {
   generation++
   verdicts.clear()
@@ -400,7 +400,7 @@ function reset(): void {
   changed()
 }
 
-/** Tells Sift's control the page changed, at most once a frame. */
+/** Tells CleanScroll's control the page changed, at most once a frame. */
 let changing = false
 function changed(): void {
   if (changing || !ui) return
@@ -421,7 +421,7 @@ function begin(): void {
   site.start?.()
 }
 
-/** Sift's control on the page: shown wherever Sift runs, filters or not, as
+/** CleanScroll's control on the page: shown wherever CleanScroll runs, filters or not, as
  *  it is where the first filter can be written. */
 function syncUi(): void {
   if (on() && site && !ui) ui = mountUi(page(site))
@@ -429,9 +429,9 @@ function syncUi(): void {
   else ui?.update()
 }
 
-/** The site this page is. A host Sift ships for is known from the address,
+/** The site this page is. A host CleanScroll ships for is known from the address,
  *  before the page exists. Anywhere else the script runs only because the
- *  reader turned Sift on there, and the page has to be read to tell. */
+ *  reader turned CleanScroll on there, and the page has to be read to tell. */
 async function recognise(): Promise<Site | null> {
   const url = new URL(location.href)
   const listed = siteFor(url)
@@ -656,7 +656,7 @@ function entries(): Entry[] {
   })
 }
 
-/** What Sift's control can see and do on this page. */
+/** What CleanScroll's control can see and do on this page. */
 function page(s: Site): Page {
   return {
     site: s,
@@ -727,16 +727,16 @@ function listen(): void {
 
 declare global {
   /** Set by the copy of this script already running in the page. */
-  var siftAgain: (() => void) | undefined
+  var cleanscrollAgain: (() => void) | undefined
 }
 
 // The script can arrive twice: from its registration, and from the reader
-// turning Sift back on in a tab that already has it. The second copy only
+// turning CleanScroll back on in a tab that already has it. The second copy only
 // wakes the first.
-if (globalThis.siftAgain) {
-  globalThis.siftAgain()
+if (globalThis.cleanscrollAgain) {
+  globalThis.cleanscrollAgain()
 } else {
-  globalThis.siftAgain = () => { if (!site) void start() }
+  globalThis.cleanscrollAgain = () => { if (!site) void start() }
   listen()
   void start()
 }

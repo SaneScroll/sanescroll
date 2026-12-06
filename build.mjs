@@ -20,7 +20,7 @@ const common = {
   sourcemap: dev ? 'inline' : false,
   minify: !dev,
   logLevel: 'info',
-  // Sift's control styles its shadow root from a stylesheet imported as text.
+  // CleanScroll's control styles its shadow root from a stylesheet imported as text.
   loader: { '.css': 'text' }
 }
 
@@ -70,7 +70,7 @@ const exists = (p) => access(p).then(() => true, () => false)
  *  site; each site's own style.css gets an entry matching only its hosts, so
  *  no site's rules can reach another site's page.
  *
- *  A host the reader turns Sift on for gets the script from the background
+ *  A host the reader turns CleanScroll on for gets the script from the background
  *  worker instead, with `css/granted.css`: the sheets of every site that can
  *  recognise itself there (`detect`). Which one applies is not known until the
  *  page is read, and each sheet only styles its own site's markup. */
@@ -79,10 +79,10 @@ async function writeManifest(sites) {
   const hosts = [...new Set(sites.flatMap((s) => s.hosts))]
   manifest.host_permissions = hosts
   manifest.content_scripts = [
-    { matches: hosts, js: ['content.js'], css: ['css/sift.css'], run_at: 'document_start', all_frames: false }
+    { matches: hosts, js: ['content.js'], css: ['css/cleanscroll.css'], run_at: 'document_start', all_frames: false }
   ]
   await mkdir('dist/css', { recursive: true })
-  await writeFile('dist/css/sift.css',
+  await writeFile('dist/css/cleanscroll.css',
     (await Promise.all(['src/content/content.css', 'src/sites/kit/strip.css'].map((f) => readFile(f, 'utf8')))).join('\n'))
   const granted = []
   for (const s of sites) {

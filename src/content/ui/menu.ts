@@ -7,7 +7,7 @@ import type { At, Page } from './page.js'
  * The control on each post: a site's own text link where its posts carry a
  * row of them (`more`), and otherwise a small button beside the post while
  * the pointer is over it. Either opens the same short menu: show or correct
- * what Sift hid, teach one of the reader's filters, or write a rule for who
+ * what CleanScroll hid, teach one of the reader's filters, or write a rule for who
  * or what the post is from.
  */
 export interface PostMenu {
@@ -159,9 +159,9 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
       } catch {
         continue
       }
-      if (!spot || spot.parent.querySelector(':scope > .sift-more')) continue
+      if (!spot || spot.parent.querySelector(':scope > .cleanscroll-more')) continue
       const link = h('a', {
-        href: '#', class: 'sift-more', role: 'button', title: 'Filter posts like this with Sift', 'aria-haspopup': 'menu'
+        href: '#', class: 'cleanscroll-more', role: 'button', title: 'Filter posts like this with CleanScroll', 'aria-haspopup': 'menu'
       }, 'filter')
       link.addEventListener('click', (e) => {
         e.preventDefault()
@@ -261,7 +261,7 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
       document.removeEventListener('pointerover', over)
       document.documentElement.removeEventListener('pointerleave', left)
       removeEventListener('scroll', scrolled, { capture: true })
-      for (const link of document.querySelectorAll('.sift-more')) link.remove()
+      for (const link of document.querySelectorAll('.cleanscroll-more')) link.remove()
     }
   }
 }

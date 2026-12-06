@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Sift</title>
+    <title>CleanScroll</title>
+    <link rel="icon" href="icons/icon32.png">
     <style>
       :root {
         color-scheme: light dark;
@@ -23,6 +24,7 @@
       }
       main { max-width: 42rem; margin: 0 auto; }
       h1 { font-size: 1.35rem; margin: 0 0 0.25rem; letter-spacing: -0.01em; }
+      .brand { display: flex; align-items: center; gap: 0.6rem; } .brand img { width: 28px; height: 28px; border-radius: 7px; }
       p.lede { margin: 0 0 2rem; color: var(--muted); }
       fieldset { border: 1px solid var(--line); border-radius: 0.6rem; padding: 1rem 1.1rem; margin: 0 0 1.5rem; background: var(--card); }
       legend { padding: 0 0.4rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
@@ -86,7 +88,7 @@
   </head>
   <body>
     <main>
-      <h1>Sift</h1>
+      <h1 class="brand"><img src="icons/icon32.png" width="20" height="20" alt="">CleanScroll</h1>
       <p class="lede" id="lede">Type what you don't want to see. Nothing you type, and nothing you read, leaves this machine.</p>
 
       <fieldset>
@@ -98,7 +100,7 @@
           <span id="saved" class="note" role="status" aria-live="polite"></span>
           <button id="reset" type="button">Reset counts</button>
         </div>
-        <p class="note">The counts show how often each category hid a post and how often you showed it anyway. More shown than hidden means the slider is too far right. When a hidden post turns out not to be about the topic, open it and click “Not about …”: Sift stops hiding it and posts like it. When a post gets through that should not have, right-click it and choose &ldquo;Hide posts like this&rdquo;.</p>
+        <p class="note">The counts show how often each category hid a post and how often you showed it anyway. More shown than hidden means the slider is too far right. When a hidden post turns out not to be about the topic, open it and click “Not about …”: CleanScroll stops hiding it and posts like it. When a post gets through that should not have, right-click it and choose &ldquo;Hide posts like this&rdquo;.</p>
         <p class="note" data-engine="local">Concrete topics work best &mdash; &ldquo;crypto hype&rdquo;, &ldquo;football&rdquo;, &ldquo;diet talk&rdquo;. Adding a few related words after a comma catches more: &ldquo;rage bait, outrage, clickbait, drama&rdquo; beats &ldquo;rage bait&rdquo; alone. Hidden posts are labelled with the first item. Diffuse ones like &ldquo;random stuff&rdquo; or &ldquo;daily life&rdquo; are measurably worse, and negations and comparisons do not work at all.</p>
         <p class="note" data-engine="llm" hidden>Write rules the way you would say them: &ldquo;AI news, except research papers&rdquo;, &ldquo;posts that just dunk on someone&rdquo;, &ldquo;low-effort engagement bait&rdquo;. Hidden posts are labelled with the first few words.</p>
         <p class="note">Some rules need no model at all and are exact: <code>@handle</code>, <code>r/subreddit</code>, <code>site:example.com</code>, <code>flair:meme</code>, <code>&quot;exact phrase&quot;</code>, <code>#hashtag</code>, <code>ads</code>, <code>reposts</code>.</p>
@@ -108,7 +110,7 @@
         <legend>Engine</legend>
         <div class="choices">
           <label class="choice"><input type="radio" name="backend" value="local" />
-            <span><strong>On this device</strong><span class="note">A small model built into Sift. Nothing leaves this machine. Works best on concrete topics.</span></span></label>
+            <span><strong>On this device</strong><span class="note">A small model built into CleanScroll. Nothing leaves this machine. Works best on concrete topics.</span></span></label>
           <label class="choice"><input type="radio" name="backend" value="llm" />
             <span><strong>A language model you choose</strong><span class="note">Reads rules as written, including tone and exceptions. Runs on OpenRouter with your own key, or on Ollama or LM Studio on this machine.</span></span></label>
         </div>
@@ -134,7 +136,7 @@
         <div class="platforms" id="platforms"></div>
         <h3 class="sub">Sites you added</h3>
         <ul class="added" id="added"></ul>
-        <p class="note">To filter another site, open it and click Sift&rsquo;s toolbar button. A Mastodon server is read as Mastodon; any other site is read as its list of posts.</p>
+        <p class="note">To filter another site, open it and click CleanScroll&rsquo;s toolbar button. A Mastodon server is read as Mastodon; any other site is read as its list of posts.</p>
       </fieldset>
 
       <fieldset>

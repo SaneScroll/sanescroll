@@ -27,7 +27,7 @@ async function read(html, id) {
   await page.setContent(html, { waitUntil: 'domcontentloaded' })
   await page.addScriptTag({ path: BUNDLE })
   const out = await page.evaluate((id) => {
-    const { SITES, textOf } = window.__sift
+    const { SITES, textOf } = window.__cleanscroll
     const site = SITES.find((s) => s.id === id)
     const nodes = site.posts(document)
     const fields = nodes.map((n) => {
@@ -119,25 +119,25 @@ test('every host, feed and listed route goes to its own site, and nothing else d
   for (const s of SITES) {
     for (const u of [...s.hosts.map(sampleUrl), ...s.feeds.map((f) => f.url), ...s.routes]) want[u] = s.id
   }
-  // A host the reader turned Sift on for is not one the address alone can claim.
+  // A host the reader turned CleanScroll on for is not one the address alone can claim.
   for (const s of SITES) for (const f of s.feeds) if (f.granted) want[f.url] = null
   want['https://example.com/'] = null
   const page = await browser.newPage()
   await page.setContent('<html></html>')
   await page.addScriptTag({ path: BUNDLE })
   const got = await page.evaluate((urls) =>
-    Object.fromEntries(urls.map((u) => [u, window.__sift.siteFor(new URL(u))?.id ?? null])), Object.keys(want))
+    Object.fromEntries(urls.map((u) => [u, window.__cleanscroll.siteFor(new URL(u))?.id ?? null])), Object.keys(want))
   await page.close()
   assert.deepEqual(got, want, 'a feed on a host outside `hosts` needs `granted: true`')
 })
 
-test('on a host the reader turned Sift on for, each granted feed is recognised from its page', async () => {
+test('on a host the reader turned CleanScroll on for, each granted feed is recognised from its page', async () => {
   for (const s of SITES) {
     for (const feed of s.feeds.filter((f) => f.granted)) {
       const page = await browser.newPage()
       await page.setContent(render(feed), { waitUntil: 'domcontentloaded' })
       await page.addScriptTag({ path: BUNDLE })
-      const got = await page.evaluate((u) => window.__sift.siteFor(new URL(u), document)?.id ?? null, feed.url)
+      const got = await page.evaluate((u) => window.__cleanscroll.siteFor(new URL(u), document)?.id ?? null, feed.url)
       await page.close()
       assert.equal(got, s.id, `${feed.url} was read as ${got}: an earlier site's detect claimed it, or ${s.id}'s missed it`)
     }

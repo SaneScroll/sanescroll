@@ -1,17 +1,17 @@
 /* Bluesky ContentHider row. Values from social-app's ContentHider.tsx and the
    alf palette (@bsky.app/alf 0.1.15); the theme is the class on <html>. */
-html.theme--light { --sift-bs-25: #f9fafb; --sift-bs-50: #eff2f6; --sift-bs-700: #405168; --sift-bs-900: #232e3e; }
-html.theme--dark  { --sift-bs-25: #111822; --sift-bs-50: #19222e; --sift-bs-700: #a5b2c5; --sift-bs-900: #dce2ea; }
-html.theme--dim   { --sift-bs-25: #1c2736; --sift-bs-50: #222e3f; --sift-bs-700: #abb8c9; --sift-bs-900: #e2e7ee; }
+html.theme--light { --cleanscroll-bs-25: #f9fafb; --cleanscroll-bs-50: #eff2f6; --cleanscroll-bs-700: #405168; --cleanscroll-bs-900: #232e3e; }
+html.theme--dark  { --cleanscroll-bs-25: #111822; --cleanscroll-bs-50: #19222e; --cleanscroll-bs-700: #a5b2c5; --cleanscroll-bs-900: #dce2ea; }
+html.theme--dim   { --cleanscroll-bs-25: #1c2736; --cleanscroll-bs-50: #222e3f; --cleanscroll-bs-700: #abb8c9; --cleanscroll-bs-900: #e2e7ee; }
 
-.sift-bsky-hid > :not(.sift-bsky) { display: none !important; }
-.sift-bsky-blur > :not(.sift-bsky) {
+.cleanscroll-bsky-hid > :not(.cleanscroll-bsky) { display: none !important; }
+.cleanscroll-bsky-blur > :not(.cleanscroll-bsky) {
   filter: blur(14px) !important;
   pointer-events: none !important;
   user-select: none !important;
 }
 
-.sift-bsky {
+.cleanscroll-bsky {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -20,40 +20,40 @@ html.theme--dim   { --sift-bs-25: #1c2736; --sift-bs-50: #222e3f; --sift-bs-700:
   margin: 6px 0 0;
   padding: 12px 16px;
   border-radius: 8px;
-  background: var(--sift-bs-25, #f9fafb);
+  background: var(--cleanscroll-bs-25, #f9fafb);
   font: 600 13.125px/1.3 InterVariable, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   cursor: pointer;
   user-select: none;
   outline: none;
 }
-.sift-bsky:hover, .sift-bsky:focus-visible { background: var(--sift-bs-50, #eff2f6); }
-.sift-bsky:focus-visible { box-shadow: 0 0 0 2px var(--sift-bs-700, #405168); }
+.cleanscroll-bsky:hover, .cleanscroll-bsky:focus-visible { background: var(--cleanscroll-bs-50, #eff2f6); }
+.cleanscroll-bsky:focus-visible { box-shadow: 0 0 0 2px var(--cleanscroll-bs-700, #405168); }
 /* The row stays after reveal, as Bluesky's does, with the post under it. */
-.sift-bsky[aria-expanded='true'] { margin-bottom: 8px; }
-.sift-bsky__icon { flex: none; margin-left: -2px; fill: var(--sift-bs-700, #405168); }
-.sift-bsky__label {
+.cleanscroll-bsky[aria-expanded='true'] { margin-bottom: 8px; }
+.cleanscroll-bsky__icon { flex: none; margin-left: -2px; fill: var(--cleanscroll-bs-700, #405168); }
+.cleanscroll-bsky__label {
   flex: 1;
   min-width: 0;
-  color: var(--sift-bs-700, #405168);
+  color: var(--cleanscroll-bs-700, #405168);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.sift-bsky__toggle { flex: none; color: var(--sift-bs-900, #232e3e); }
+.cleanscroll-bsky__toggle { flex: none; color: var(--cleanscroll-bs-900, #232e3e); }
 
 @media (min-width: 800px) {
-  .sift-bsky { gap: 8px; padding: 16px 20px; margin-top: 10px; }
+  .cleanscroll-bsky { gap: 8px; padding: 16px 20px; margin-top: 10px; }
 }
-.sift-bsky__wrong {
+.cleanscroll-bsky__wrong {
   display: block;
   margin: -4px 0 8px auto;
   padding: 2px 4px;
   border: 0;
   background: transparent;
-  color: var(--sift-bs-700, #405168);
+  color: var(--cleanscroll-bs-700, #405168);
   font: 500 13px/1.3 InterVariable, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   cursor: pointer;
 }
-.sift-bsky__wrong:hover { text-decoration: underline; }
-.sift-bsky__wrong:focus-visible { outline: 2px solid var(--sift-bs-700, #405168); border-radius: 4px; }
+.cleanscroll-bsky__wrong:hover { text-decoration: underline; }
+.cleanscroll-bsky__wrong:focus-visible { outline: 2px solid var(--cleanscroll-bs-700, #405168); border-radius: 4px; }

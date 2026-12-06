@@ -146,7 +146,7 @@ export const samples = [{
   want: [{ key: '/brightbank/status/402', handle: 'brightbank', isPromoted: true, isRepost: undefined }]
 }]
 
-// X themes through body's inline style, which the Sift CSS keys on.
+// X themes through body's inline style, which the CleanScroll CSS keys on.
 export const replica = {
   w: 700, h: 1000,
   altBody: 'background-color: rgb(255, 255, 255);',

@@ -7,7 +7,7 @@ export function start(): void {
   window.addEventListener(
     'click',
     (e) => {
-      const row = (e.target as Element | null)?.closest?.('a.togg')?.closest('tr.sift-coll')
+      const row = (e.target as Element | null)?.closest?.('a.togg')?.closest('tr.cleanscroll-coll')
       if (!row) return
       e.stopImmediatePropagation()
       e.preventDefault()
@@ -32,14 +32,14 @@ function link(text: string, onClick: () => void, mark?: string): HTMLAnchorEleme
  *  numbering still reads. Shown: a "re-hide" link in the story's subline. */
 function story(row: Element, h: Hidden, on: Handlers, rows: Element[]): void {
   const hidden = !h.revealed
-  let cell = row.querySelector(':scope > .sift-hn-cell')
+  let cell = row.querySelector(':scope > .cleanscroll-hn-cell')
   if (!cell) {
     cell = document.createElement('td')
-    cell.className = 'sift-hn-cell'
+    cell.className = 'cleanscroll-hn-cell'
     const line = document.createElement('span')
-    line.className = 'sift-hn-line'
+    line.className = 'cleanscroll-hn-line'
     const cat = document.createElement('span')
-    cat.className = 'sift-hn-cat'
+    cat.className = 'cleanscroll-hn-cat'
     const c = cell
     line.append('hidden · ', cat, ' · ', link('show', () => toggles.get(c)?.()))
     cell.append(line)
@@ -47,19 +47,19 @@ function story(row: Element, h: Hidden, on: Handlers, rows: Element[]): void {
   }
   toggles.set(cell, on.toggle)
   wrongs.set(cell, on.wrong)
-  setText(cell.querySelector('.sift-hn-cat'), h.label)
-  row.classList.toggle('sift-hn-story', hidden)
-  for (const r of rows) if (!r.classList.contains('spacer')) r.classList.toggle('sift-gone', hidden)
+  setText(cell.querySelector('.cleanscroll-hn-cat'), h.label)
+  row.classList.toggle('cleanscroll-hn-story', hidden)
+  for (const r of rows) if (!r.classList.contains('spacer')) r.classList.toggle('cleanscroll-gone', hidden)
   const sub = rows.map((r) => r.querySelector('.subline, .subtext')).find(Boolean)
-  let again = sub?.querySelector(':scope > .sift-hn-again')
+  let again = sub?.querySelector(':scope > .cleanscroll-hn-again')
   if (sub && !hidden && !again) {
     again = document.createElement('span')
-    again.className = 'sift-hn-again'
+    again.className = 'cleanscroll-hn-again'
     const c = cell
     again.append(' | ', link('re-hide', () => toggles.get(c)?.()), ' | ', link('', () => wrongs.get(c)?.(), WRONG_ATTR))
     sub.append(again)
   }
-  again?.setAttribute('title', `Sift: ${h.label}`)
+  again?.setAttribute('title', `CleanScroll: ${h.label}`)
   setText(again?.querySelector(`[${WRONG_ATTR}]`) ?? null, `not about ${h.label}`)
   if (hidden) again?.remove()
 }
@@ -79,11 +79,11 @@ function kids(row: Element): Element[] {
 /** A kid can sit under several hidden ancestors; it shows only once all of
  *  them have let go. */
 function own(kid: Element, id: string, on: boolean): void {
-  const set = new Set((kid.getAttribute('data-sift-kid') ?? '').split(' ').filter(Boolean))
+  const set = new Set((kid.getAttribute('data-cleanscroll-kid') ?? '').split(' ').filter(Boolean))
   if (on) set.add(id)
   else set.delete(id)
-  if (set.size) kid.setAttribute('data-sift-kid', [...set].join(' '))
-  else kid.removeAttribute('data-sift-kid')
+  if (set.size) kid.setAttribute('data-cleanscroll-kid', [...set].join(' '))
+  else kid.removeAttribute('data-cleanscroll-kid')
 }
 
 /** HN's own flagged-comment look: its collapse classes, `[N more]`, and the
@@ -93,27 +93,27 @@ function comment(row: HTMLElement, h: Hidden, on: Handlers): void {
   const head = row.querySelector('.comhead')
   if (!togg || !head) return
   toggles.set(row, on.toggle)
-  let reason = head.querySelector('.sift-reason')
+  let reason = head.querySelector('.cleanscroll-reason')
   if (!reason) {
     reason = document.createElement('span')
-    reason.className = 'sift-reason'
+    reason.className = 'cleanscroll-reason'
     const unv = head.querySelector('span[id^="unv_"]')
     if (unv) unv.after(reason)
     else head.querySelector('.navs')?.before(reason) ?? togg.before(reason)
   }
   setText(reason, h.revealed ? '' : ` [${h.label}]`)
   // Already collapsed by the reader or by HN: the label is all we add.
-  if (row.dataset.siftState === undefined && row.classList.contains('coll')) row.dataset.siftState = 'native'
-  if (row.dataset.siftState === 'native') return
+  if (row.dataset.cleanscrollState === undefined && row.classList.contains('coll')) row.dataset.cleanscrollState = 'native'
+  if (row.dataset.cleanscrollState === 'native') return
   // Host state is only written on a change, so a reader who re-collapses a
   // shown comment by hand keeps it collapsed through our next repaint.
   const want = h.revealed ? 'shown' : 'hid'
-  if (row.dataset.siftState === want) return
-  row.dataset.siftState = want
+  if (row.dataset.cleanscrollState === want) return
+  row.dataset.cleanscrollState = want
   const hidden = want === 'hid'
-  if (hidden) togg.setAttribute('data-sift-text', togg.textContent ?? '')
+  if (hidden) togg.setAttribute('data-cleanscroll-text', togg.textContent ?? '')
   row.classList.toggle('coll', hidden)
-  row.classList.toggle('sift-coll', hidden)
+  row.classList.toggle('cleanscroll-coll', hidden)
   row.querySelector('td.votelinks')?.classList.toggle('nosee', hidden)
   row.querySelector('div.comment')?.classList.toggle('noshow', hidden)
   const below = kids(row)
@@ -131,15 +131,15 @@ export function present(site: Site): Presenter {
     },
     clear(node) {
       const row = node as HTMLElement
-      row.querySelector(':scope > .sift-hn-cell')?.remove()
-      row.classList.remove('sift-hn-story')
+      row.querySelector(':scope > .cleanscroll-hn-cell')?.remove()
+      row.classList.remove('cleanscroll-hn-story')
       for (const r of companions(row)) {
-        r.classList.remove('sift-gone')
-        r.querySelector('.sift-hn-again')?.remove()
+        r.classList.remove('cleanscroll-gone')
+        r.querySelector('.cleanscroll-hn-again')?.remove()
       }
-      row.querySelector('.sift-reason')?.remove()
-      if (row.dataset.siftState === 'hid') {
-        row.classList.remove('coll', 'sift-coll')
+      row.querySelector('.cleanscroll-reason')?.remove()
+      if (row.dataset.cleanscrollState === 'hid') {
+        row.classList.remove('coll', 'cleanscroll-coll')
         row.querySelector('td.votelinks')?.classList.remove('nosee')
         row.querySelector('div.comment')?.classList.remove('noshow')
         for (const k of kids(row)) own(k, row.id, false)
@@ -147,7 +147,7 @@ export function present(site: Site): Presenter {
         togg?.removeAttribute(TOGGLE_ATTR)
         if (togg) togg.textContent = '[–]'
       }
-      delete row.dataset.siftState
+      delete row.dataset.cleanscrollState
     }
   }
 }

@@ -78,7 +78,7 @@ async function init(): Promise<void> {
 }
 
 /**
- * A page on a host Sift does not ship for. Sift can be turned on for the host
+ * A page on a host CleanScroll does not ship for. CleanScroll can be turned on for the host
  * from here: Chrome asks the reader to let it read the site, and the page is
  * then read as whatever site it turns out to be (a Mastodon instance) or as a
  * feed of its own. Turning it off hands the permission back.
@@ -88,7 +88,7 @@ async function elsewhere(url: URL | null, tabId: number | undefined): Promise<vo
   note.hidden = false
   // Without this the popup on an unsupported site is a blank panel that looks
   // broken rather than out of scope.
-  note.textContent = `Sift does not filter this site. It works on ${listed().map((s) => s.label).join(', ')}.`
+  note.textContent = `CleanScroll does not filter this site. It works on ${listed().map((s) => s.label).join(', ')}.`
   if (!url || !/^https?:$/.test(url.protocol) || tabId === undefined) return
   const host = url.hostname.replace(/^www\./, '')
   const origins = [`*://${url.hostname}/*`]
@@ -97,7 +97,7 @@ async function elsewhere(url: URL | null, tabId: number | undefined): Promise<vo
     add.hidden = false
     add.textContent = `Filter ${host} too`
     add.addEventListener('click', async () => {
-      // The background worker starts Sift in the tab once Chrome has asked.
+      // The background worker starts CleanScroll in the tab once Chrome has asked.
       if (await chrome.permissions.request({ origins }).catch(() => false)) close()
     })
     return
@@ -105,7 +105,7 @@ async function elsewhere(url: URL | null, tabId: number | undefined): Promise<vo
   const here: PageSite = (await chrome.tabs.sendMessage(tabId, { kind: 'which' }).catch(() => null)) ?? { kind: 'none' }
   note.textContent = here.kind === 'site' && here.id !== 'generic'
     ? `Read as ${here.label}.`
-    : here.kind === 'site' ? 'Sift reads the repeating posts on this page.' : 'Reload the page to start filtering it.'
+    : here.kind === 'site' ? 'CleanScroll reads the repeating posts on this page.' : 'Reload the page to start filtering it.'
   $('site').hidden = false
   $('hereLabel').textContent = `Filtering on ${host}`
   const box = $<HTMLInputElement>('here')

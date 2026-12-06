@@ -2,7 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Sift</title>
+    <title>CleanScroll</title>
+    <link rel="icon" href="icons/icon32.png">
     <style>
       :root {
         color-scheme: light dark;
@@ -22,6 +23,7 @@
       }
       header { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.7rem; }
       h1 { font-size: 1rem; margin: 0; letter-spacing: -0.01em; }
+      .brand { display: flex; align-items: center; gap: 0.5rem; } .brand img { border-radius: 5px; }
       #state { margin-left: auto; font-size: 0.78rem; color: var(--muted); }
       #state[data-state='error'] { color: var(--warn); }
       .site { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -45,7 +47,7 @@
   </head>
   <body>
     <header>
-      <h1>Sift</h1>
+      <h1 class="brand"><img src="icons/icon32.png" width="20" height="20" alt="">CleanScroll</h1>
       <span id="state" role="status" aria-live="polite"></span>
     </header>
     <p class="problem" id="problem" role="alert" hidden></p>
