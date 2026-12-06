@@ -1,0 +1,54 @@
+/* Hide-first. Injected at document_start so a post is never painted before it
+   has been judged. Opacity rather than visibility: visibility inherits, and the
+   extension's own text extraction reads computed style to skip hidden nodes. */
+[data-sift-pending='1'] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* A post can span more than one element -- Hacker News splits a story across a
+   title row and a subtext row -- and every part has to go. */
+.sift-gone {
+  display: none !important;
+}
+
+/* "Not about <topic>" is offered only once a hidden post is open; every
+   presenter hides it with the attribute, and a site's own button styles must
+   not bring it back. */
+[data-sift-wrong][hidden] { display: none !important; }
+
+/* Dim: the post stays where it is, faded, and comes back while the pointer
+   is on it or focus is inside it. Every part of a post that spans rows dims
+   with it, so Hacker News' subtext fades with its title. */
+.sift-dimmed {
+  opacity: 0.3 !important;
+  filter: saturate(0.4);
+  transition: opacity 160ms ease, filter 160ms ease;
+}
+
+.sift-dimmed:hover,
+.sift-dimmed:focus-within {
+  opacity: 1 !important;
+  filter: none;
+}
+
+/* Remove: gone, counted only in Sift's own control. */
+.sift-vanished {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sift-dimmed { transition: none; }
+}
+
+/* A post the reader went to from Sift's list: marked for a moment. */
+.sift-flash { animation: sift-flash 1.6s ease-out; }
+@keyframes sift-flash {
+  0%, 35% { outline: 2px solid color-mix(in srgb, currentColor 55%, transparent); outline-offset: 3px; }
+  100% { outline: 2px solid transparent; outline-offset: 3px; }
+}
+
+/* Sift's link in a site's chrome and on its posts: the site's style.css
+   makes them look like its own; these only keep an empty count out. */
+.sift-dock-count:empty { display: none; }
+.sift-more, .sift-dock { cursor: pointer; }
