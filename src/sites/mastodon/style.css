@@ -1,0 +1,60 @@
+/* Mastodon. Both banners take their look from the instance's own rules;
+   these only restate the box, for forks whose stylesheet lacks the class. */
+
+/* 5.0: the content-warning callout. */
+.sift-masto5 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  box-sizing: border-box;
+  padding: var(--space-3, 12px);
+  border-radius: var(--radius-3, 8px);
+  color: var(--color-text-primary, inherit);
+  background-color: var(--color-bg-highlight, rgba(127, 127, 127, 0.12));
+  cursor: auto;
+}
+.sift-masto5 ._comp_callout_redesign__content { display: flex; flex-grow: 1; align-items: center; }
+.sift-masto5 ._comp_callout_redesign__actions { display: flex; gap: var(--space-1, 4px); align-items: center; }
+.sift-masto5 [hidden] { display: none !important; }
+
+/* Hidden: the body goes, as the client's own filter hides it. */
+.sift-masto5-hid ._comp_status__mainWrapper > :not(.sift-masto5, footer) { display: none !important; }
+
+/* Veiled: the client's content-warning veil, kept up until the reader opens it. */
+.sift-masto5-blur ._comp_status__mainWrapper > ._comp_status__spoiler { display: none !important; }
+.sift-masto5-blur ._comp_status__contentWrapper { position: relative; pointer-events: none; user-select: none; }
+.sift-masto5-blur ._comp_status__contentWrapper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  visibility: visible !important;
+  opacity: 1 !important;
+  backdrop-filter: blur(20px);
+  background-color: transparent;
+  background-image: radial-gradient(var(--color-bg-highlight, rgba(127, 127, 127, 0.3)) 1px, transparent 0);
+  background-size: var(--space-2, 8px) var(--space-2, 8px);
+  background-repeat: repeat;
+}
+
+/* 4.x: the "Filtered" banner. */
+.sift-masto {
+  box-sizing: border-box;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  padding: 8px 13px;
+  font-size: 15px;
+  line-height: 22px;
+  cursor: pointer;
+}
+.sift-masto p { margin: 0 0 8px; }
+.sift-masto .link-button { display: inline-block; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.sift-masto .sift-masto__wrong { margin-left: 16px; }
+
+.sift-masto-hid > :not(.status__info, .sift-masto, .status__action-bar, .status__prepend) { display: none !important; }
+.sift-masto-blur > :not(.status__info, .sift-masto, .status__action-bar, .status__prepend) {
+  filter: blur(14px) !important;
+  pointer-events: none !important;
+  user-select: none !important;
+}

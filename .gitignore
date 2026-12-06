@@ -4,3 +4,4 @@ dist/
 models/
 test/bench/corpus/
 .scratch/
+test/.build/

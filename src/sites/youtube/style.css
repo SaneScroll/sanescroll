@@ -1,0 +1,138 @@
+/* YouTube: --yt-sys-color-baseline-* is the stable token set; the hashed
+   component variables change every build. 1rem is 10px here. */
+.sift-yt-row {
+  --sift-yt-fg2: var(--yt-sys-color-baseline--text-secondary, var(--yt-spec-text-secondary, #606060));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  margin: 0 0 16px 56px;
+  font-family: Roboto, Arial, sans-serif;
+}
+html[dark] .sift-yt-row { --sift-yt-fg2: var(--yt-sys-color-baseline--text-secondary, var(--yt-spec-text-secondary, #aaa)); }
+.sift-yt-row__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.2rem;
+  line-height: 1.8rem;
+  color: var(--sift-yt-fg2);
+}
+.sift-yt-row__btn {
+  all: unset;
+  flex: none;
+  cursor: pointer;
+  font-size: 1.4rem;
+  line-height: 2rem;
+  font-weight: 500;
+  color: var(--sift-yt-fg2);
+}
+.sift-yt-row__btn:hover { text-decoration: underline; }
+.sift-yt-row__btn:focus-visible { outline: 2px solid var(--sift-yt-fg2); outline-offset: 2px; border-radius: 2px; }
+.sift-yt-row--open { margin-bottom: 4px; }
+.sift-yt-row__wrong { margin-left: 8px; }
+.sift-yt-row--open .sift-yt-row__btn { font-size: 1.2rem; line-height: 1.8rem; }
+
+.sift-yt-hid > :not(.sift-yt-row):not(.sift-yt-card) { display: none !important; }
+/* Author and time stay legible, as YouTube keeps them on held comments;
+   the reply count goes too, since it gives the thread away. */
+.sift-yt-blur #content-text,
+.sift-yt-blur #replies {
+  filter: blur(6px) !important;
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+/* A hidden video: the box YouTube leaves after "Not interested", in the
+   card's own slot. In a grid it keeps the thumbnail's shape, so the row it
+   stands in does not jump. */
+.sift-yt-card {
+  --sift-yt-fg: var(--yt-sys-color-baseline--text-primary, #0f0f0f);
+  --sift-yt-fg2: var(--yt-sys-color-baseline--text-secondary, #606060);
+  --sift-yt-box: var(--yt-sys-color-baseline--additive-background, rgba(0, 0, 0, 0.05));
+  --sift-yt-pill: var(--yt-sys-color-baseline--tonal-background, rgba(0, 0, 0, 0.05));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--sift-yt-box);
+  font-family: Roboto, Arial, sans-serif;
+}
+html[dark] .sift-yt-card {
+  --sift-yt-fg: var(--yt-sys-color-baseline--text-primary, #f1f1f1);
+  --sift-yt-fg2: var(--yt-sys-color-baseline--text-secondary, #aaa);
+  --sift-yt-box: var(--yt-sys-color-baseline--additive-background, rgba(255, 255, 255, 0.1));
+  --sift-yt-pill: var(--yt-sys-color-baseline--tonal-background, rgba(255, 255, 255, 0.1));
+}
+.sift-yt-upright > .sift-yt-card { aspect-ratio: 16 / 9; align-items: center; text-align: center; }
+.sift-yt-upright.sift-yt-tall > .sift-yt-card { aspect-ratio: 2 / 3; }
+.sift-yt-card__text {
+  max-width: 100%;
+  font-size: 1.4rem;
+  line-height: 2rem;
+  font-weight: 500;
+  color: var(--sift-yt-fg);
+}
+.sift-yt-card__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: inherit; }
+.sift-yt-card__btn {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  cursor: pointer;
+  height: 3.6rem;
+  padding: 0 1.6rem;
+  border-radius: 1.8rem;
+  font-size: 1.4rem;
+  line-height: 3.6rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--sift-yt-fg);
+  background: var(--sift-yt-pill);
+}
+.sift-yt-card__btn:hover { background: color-mix(in srgb, var(--sift-yt-pill), var(--sift-yt-fg) 10%); }
+.sift-yt-card__btn:focus-visible { outline: 2px solid var(--sift-yt-fg); outline-offset: 2px; }
+
+/* Shown again: a line above the video, in its metadata type. */
+.sift-yt-card--open {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  aspect-ratio: auto !important;
+  text-align: start;
+}
+.sift-yt-card--open .sift-yt-card__text { font-size: 1.2rem; line-height: 1.8rem; font-weight: 400; color: var(--sift-yt-fg2); }
+.sift-yt-card--open .sift-yt-card__btn { height: auto; padding: 0; background: none; font-size: 1.2rem; line-height: 1.8rem; color: var(--sift-yt-fg2); }
+.sift-yt-card--open .sift-yt-card__btn:hover { text-decoration: underline; }
+
+/* Blurred: the card stays, under a veil drawn like a thumbnail badge. */
+.sift-yt-blur:has(> .sift-yt-card) { position: relative !important; }
+.sift-yt-blur:has(> .sift-yt-card) > :not(.sift-yt-card) {
+  filter: blur(16px) !important;
+  pointer-events: none !important;
+  user-select: none !important;
+}
+.sift-yt-card--veil {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  margin: 0;
+  background: none;
+  align-items: center;
+  text-align: center;
+  aspect-ratio: auto !important;
+}
+.sift-yt-card--veil .sift-yt-card__text,
+.sift-yt-card--veil .sift-yt-card__btn {
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+}
+.sift-yt-card--veil .sift-yt-card__text { padding: 2px 8px; border-radius: 4px; font-size: 1.2rem; line-height: 1.8rem; }

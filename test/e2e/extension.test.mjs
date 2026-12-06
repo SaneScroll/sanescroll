@@ -1,7 +1,13 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { launch, setSettings, openFeed, waitForVerdicts, classifyViaBackground, showControl } from './harness.mjs'
-import { POSTS } from './feed.mjs'
+import { launch, setSettings, openFeed, waitForVerdicts, classifyViaBackground, showControl, appendPost } from './harness.mjs'
+import { POSTS } from './posts.mjs'
+import { sites } from '../sites.mjs'
+
+const SITES = await sites()
+/** The feed the behaviour tests (settings, counts, corrections) run on. Any
+ *  site would do; these only need one. */
+const HOME = SITES.find((s) => s.id === 'bluesky').feeds[0]
 
 let browser, id
 
@@ -24,8 +30,8 @@ test('extension loads and its service worker starts', () => {
 })
 
 test('offscreen document is created and the model loads locally', async () => {
-  const page = await openFeed(browser, 'https://bsky.app/')
-  await waitForVerdicts(page, '[data-testid^="feedItem-"]')
+  const page = await openFeed(browser, HOME)
+  await waitForVerdicts(page, HOME.posts)
   const offscreen = browser.targets().find((t) => t.url().endsWith('/offscreen.html'))
   assert.ok(offscreen, 'offscreen document was never created')
   await page.close()
@@ -56,17 +62,11 @@ test('the engine returns real scores, not empty verdicts', async () => {
   )
 })
 
-for (const [url, sel, label] of [
-  ['https://bsky.app/', '[data-testid^="feedItem-"]', 'bluesky'],
-  ['https://mastodon.social/', 'article[data-id]', 'mastodon'],
-  ['https://news.ycombinator.com/', 'tr.athing', 'hackernews'],
-  ['https://www.reddit.com/', 'shreddit-post', 'reddit'],
-  ['https://old.reddit.com/', '.thing[data-fullname]', 'old reddit'],
-  ['https://www.youtube.com/', 'ytd-comment-thread-renderer', 'youtube'],
-  ['https://x.com/', 'article[data-testid="tweet"]', 'twitter']
-]) {
+for (const site of SITES) for (const feed of site.feeds) {
+  const label = site.feeds.length > 1 ? `${site.id} (${feed.name ?? new URL(feed.url).host})` : site.id
+  const sel = feed.posts
   test(`${label}: every post is released from pending`, async () => {
-    const page = await openFeed(browser, url)
+    const page = await openFeed(browser, feed)
     await waitForVerdicts(page, sel)
     const pending = await page.$$eval(sel, (ns) => ns.filter((n) => n.hasAttribute('data-sift-pending')).length)
     assert.equal(pending, 0, 'a post left hidden forever is worse than an unfiltered feed')
@@ -74,7 +74,7 @@ for (const [url, sel, label] of [
   })
 
   test(`${label}: classification actually ran and separated the feed`, async () => {
-    const page = await openFeed(browser, url)
+    const page = await openFeed(browser, feed)
     await waitForVerdicts(page, sel)
     const state = await page.$$eval(sel, (ns) =>
       ns.map((n) => ({
@@ -106,7 +106,7 @@ for (const [url, sel, label] of [
   })
 
   test(`${label}: a hidden post offers a way back`, async () => {
-    const page = await openFeed(browser, url)
+    const page = await openFeed(browser, feed)
     await waitForVerdicts(page, sel)
     const hidden = await page.$(`${sel}[data-sift-hidden]`)
     if (!hidden) return // nothing matched at this threshold; covered above
@@ -121,9 +121,9 @@ for (const [url, sel, label] of [
 
 test('no categories configured means nothing is touched', async () => {
   await setSettings(browser, id, { categories: [], platforms: {}, hideFirst: true })
-  const page = await openFeed(browser, 'https://bsky.app/')
+  const page = await openFeed(browser, HOME)
   await new Promise((r) => setTimeout(r, 2500))
-  const touched = await page.$$eval('[data-testid^="feedItem-"]', (ns) =>
+  const touched = await page.$$eval(HOME.posts, (ns) =>
     ns.filter((n) => n.hasAttribute('data-sift-pending') || n.hasAttribute('data-sift-hidden')).length
   )
   assert.equal(touched, 0, 'an empty filter list must be a no-op')
@@ -131,11 +131,33 @@ test('no categories configured means nothing is touched', async () => {
   await setSettings(browser, id, SETTINGS)
 })
 
+test('the first category added filters a tab that is already open', async () => {
+  await setSettings(browser, id, { categories: [], platforms: {}, hideFirst: true })
+  const page = await openFeed(browser, HOME)
+  await new Promise((r) => setTimeout(r, 1000))
+
+  const opts = await browser.newPage()
+  await opts.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'domcontentloaded' })
+  await opts.evaluate((s) => chrome.runtime.sendMessage({ kind: 'setSettings', settings: s }), SETTINGS)
+  await opts.close()
+
+  await waitForVerdicts(page, HOME.posts)
+  const hidden = await page.$$eval(HOME.posts, (ns) => ns.filter((n) => n.hasAttribute('data-sift-hidden')).length)
+  assert.ok(hidden > 0, 'the open tab ignored the new category until a reload')
+
+  // The page's observers have to be live too, not just the one repaint.
+  const crypto = POSTS.find((p) => p.crypto)
+  await appendPost(page, HOME, { id: 'late0', n: 90, text: crypto.text })
+  await page.waitForFunction((sel, n) => document.querySelectorAll(sel).length === n &&
+    [...document.querySelectorAll(sel)].at(-1).hasAttribute('data-sift-judged'), { timeout: 20000 }, HOME.posts, POSTS.length + 1)
+  await page.close()
+})
+
 test('a disabled platform is left alone', async () => {
   await setSettings(browser, id, { ...SETTINGS, platforms: { bluesky: false } })
-  const page = await openFeed(browser, 'https://bsky.app/')
+  const page = await openFeed(browser, HOME)
   await new Promise((r) => setTimeout(r, 2500))
-  const touched = await page.$$eval('[data-testid^="feedItem-"]', (ns) =>
+  const touched = await page.$$eval(HOME.posts, (ns) =>
     ns.filter((n) => n.hasAttribute('data-sift-pending') || n.hasAttribute('data-sift-hidden')).length
   )
   assert.equal(touched, 0, 'per-platform kill switch did not hold')
@@ -160,9 +182,9 @@ test('the options page is how a category actually gets created', async () => {
   assert.equal(cats[0].enabled, true, 'a newly added category must be on')
   await opts.close()
 
-  const page = await openFeed(browser, 'https://bsky.app/')
-  await waitForVerdicts(page, '[data-testid^="feedItem-"]')
-  const hidden = await page.$$eval('[data-testid^="feedItem-"]', (ns) =>
+  const page = await openFeed(browser, HOME)
+  await waitForVerdicts(page, HOME.posts)
+  const hidden = await page.$$eval(HOME.posts, (ns) =>
     ns.filter((n) => n.hasAttribute('data-sift-hidden')).length
   )
   assert.ok(hidden > 0, 'a category created through the UI had no effect on the feed')
@@ -192,9 +214,9 @@ test('a quick-add chip fills the empty row, saves, and leaves the row list', asy
 })
 
 test('editing settings updates an open feed without a reload', async () => {
-  const page = await openFeed(browser, 'https://bsky.app/')
-  await waitForVerdicts(page, '[data-testid^="feedItem-"]')
-  const before = await page.$$eval('[data-testid^="feedItem-"]', (ns) =>
+  const page = await openFeed(browser, HOME)
+  await waitForVerdicts(page, HOME.posts)
+  const before = await page.$$eval(HOME.posts, (ns) =>
     ns.filter((n) => n.hasAttribute('data-sift-hidden')).length
   )
   assert.ok(before > 0, 'nothing was hidden to begin with')
@@ -209,9 +231,9 @@ test('editing settings updates an open feed without a reload', async () => {
   await opts.close()
 
   await page.waitForFunction(
-    () => [...document.querySelectorAll('[data-testid^="feedItem-"]')]
-      .every((n) => !n.hasAttribute('data-sift-hidden')),
-    { timeout: 20000, polling: 300 }
+    (sel) => [...document.querySelectorAll(sel)].every((n) => !n.hasAttribute('data-sift-hidden')),
+    { timeout: 20000, polling: 300 },
+    HOME.posts
   )
   await setSettings(browser, id, SETTINGS)
   await page.close()
@@ -222,9 +244,9 @@ test('the counts record what was hidden and what the reader overrode', async () 
   await opts.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'domcontentloaded' })
   await opts.evaluate(() => chrome.runtime.sendMessage({ kind: 'resetStats' }))
 
-  const page = await openFeed(browser, 'https://bsky.app/')
-  await waitForVerdicts(page, '[data-testid^="feedItem-"]')
-  const hidden = await page.$('[data-testid^="feedItem-"][data-sift-hidden]')
+  const page = await openFeed(browser, HOME)
+  await waitForVerdicts(page, HOME.posts)
+  const hidden = await page.$(`${HOME.posts}[data-sift-hidden]`)
   assert.ok(hidden, 'nothing was hidden, so there is nothing to count')
   await (await showControl(hidden)).click()
 
@@ -259,8 +281,8 @@ test('"Not about" reopens the post, teaches the engine, and survives a reload', 
   await opts.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'domcontentloaded' })
   await opts.evaluate(() => chrome.runtime.sendMessage({ kind: 'forget', categoryId: 'cat-crypto' }))
 
-  const sel = '[data-testid^="feedItem-"]'
-  let page = await openFeed(browser, 'https://bsky.app/')
+  const sel = HOME.posts
+  let page = await openFeed(browser, HOME)
   await waitForVerdicts(page, sel)
   const hidden = await page.$(`${sel}[data-sift-hidden]`)
   assert.ok(hidden, 'nothing was hidden, so there is nothing to correct')
@@ -293,7 +315,7 @@ test('"Not about" reopens the post, teaches the engine, and survives a reload', 
 
   // A fresh page has no memory of the click: only the engine can keep it open.
   await page.close()
-  page = await openFeed(browser, 'https://bsky.app/')
+  page = await openFeed(browser, HOME)
   await waitForVerdicts(page, sel)
   const again = await page.$eval(`${sel}[data-sift-key="${key}"]`, (el) => el.hasAttribute('data-sift-hidden'))
   assert.equal(again, false, 'the corrected post was hidden again on reload')
@@ -312,17 +334,17 @@ test('"Hide posts like this" from the right-click menu hides that post and teach
     chrome.contextMenus.update('sift-like:cat-crypto', {}, () => resolve(chrome.runtime.lastError?.message ?? 'ok'))))
   assert.equal(title, 'ok', 'the menu item for the one category was not created')
 
-  const sel = '[data-testid^="feedItem-"]'
-  const page = await openFeed(browser, 'https://bsky.app/')
+  const sel = HOME.posts
+  const page = await openFeed(browser, HOME)
   await waitForVerdicts(page, sel)
   const shown = await page.$(`${sel}[data-sift-key]:not([data-sift-hidden])`)
   assert.ok(shown, 'every post was hidden, so there is nothing to teach')
   const key = await page.evaluate((el) => el.getAttribute('data-sift-key'), shown)
   await page.evaluate((el) => el.querySelector('*')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true })), shown)
-  await opts.evaluate(async (cat) => {
-    const [tab] = await chrome.tabs.query({ url: 'https://bsky.app/*' })
+  await opts.evaluate(async (cat, origin) => {
+    const [tab] = await chrome.tabs.query({ url: `${origin}/*` })
     await chrome.tabs.sendMessage(tab.id, { kind: 'hideLike', categoryId: cat })
-  }, 'cat-crypto')
+  }, 'cat-crypto', new URL(HOME.url).origin)
 
   await page.waitForFunction((k) => document.querySelector(`[data-sift-key="${k}"]`)?.hasAttribute('data-sift-hidden'),
     { timeout: 30000 }, key)

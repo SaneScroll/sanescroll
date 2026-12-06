@@ -2,22 +2,16 @@
   "manifest_version": 3,
   "name": "Sift",
   "version": "0.1.0",
-  "description": "Filter your feeds by typing what you don't want to see. Every judgement happens on your machine.",
+  "description": "Filter your feeds by typing what you don't want to see. Posts are judged on your machine unless you choose otherwise.",
   "minimum_chrome_version": "116",
   "permissions": [
     "storage",
     "offscreen",
-    "contextMenus"
+    "contextMenus",
+    "scripting"
   ],
-  "host_permissions": [
-    "https://bsky.app/*",
-    "https://mastodon.social/*",
-    "https://news.ycombinator.com/*",
-    "https://x.com/*",
-    "https://twitter.com/*",
-    "https://www.reddit.com/*",
-        "https://old.reddit.com/*",
-    "https://www.youtube.com/*"
+  "optional_host_permissions": [
+    "*://*/*"
   ],
   "background": {
     "service_worker": "background.js",
@@ -31,28 +25,6 @@
     "page": "options.html",
     "open_in_tab": true
   },
-  "content_scripts": [
-    {
-      "matches": [
-        "https://bsky.app/*",
-        "https://mastodon.social/*",
-        "https://news.ycombinator.com/*",
-        "https://x.com/*",
-        "https://twitter.com/*",
-        "https://www.reddit.com/*",
-        "https://old.reddit.com/*",
-        "https://www.youtube.com/*"
-      ],
-      "js": [
-        "content.js"
-      ],
-      "css": [
-        "hide.css"
-      ],
-      "run_at": "document_start",
-      "all_frames": false
-    }
-  ],
   "web_accessible_resources": [
     {
       "resources": [

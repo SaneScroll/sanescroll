@@ -14,7 +14,7 @@ import { TOPICS } from './topics.mjs'
 
 const DIR = new URL('./corpus/', import.meta.url)
 const DIST = new URL('../../dist', import.meta.url).pathname
-// Matches the cap in src/adapters/util.ts: the engine never sees more of a
+// Matches the cap in src/sites/kit/text.ts: the engine never sees more of a
 // post than the content script sends it.
 const MAX_TEXT = 1000
 const BATCH = 16

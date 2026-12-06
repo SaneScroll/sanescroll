@@ -1,5 +1,5 @@
 import * as esbuild from 'esbuild'
-import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { access, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { argv } from 'node:process'
 import { pathToFileURL } from 'node:url'
 
@@ -19,7 +19,9 @@ const common = {
   target: 'chrome120',
   sourcemap: dev ? 'inline' : false,
   minify: !dev,
-  logLevel: 'info'
+  logLevel: 'info',
+  // Sift's control styles its shadow root from a stylesheet imported as text.
+  loader: { '.css': 'text' }
 }
 
 export const ORT_FILES = [
@@ -39,9 +41,10 @@ const builds = [
   { entryPoints: ['src/offscreen/offscreen.ts'],   outfile: 'dist/offscreen.js' },
   { entryPoints: ['src/options/options.ts'],       outfile: 'dist/options.js' },
   { entryPoints: ['src/popup/popup.ts'],           outfile: 'dist/popup.js' },
-  // Bundled separately so tests can exercise adapters in a page without the
-  // rest of the extension present.
-  { entryPoints: ['src/adapters/testbundle.ts'],   outfile: 'dist/adapters.js', format: 'iife' }
+  // The site registry on `window`, so tests can run real site code against
+  // captured markup without the rest of the extension. Outside dist: it is
+  // not part of the package.
+  { entryPoints: ['test/sites.bundle.ts'],         outfile: 'test/.build/sites.js', format: 'iife' }
 ]
 
 // Calibration page. Built on demand, never shipped.
@@ -50,8 +53,52 @@ if (bench) builds.push({ entryPoints: ['test/bench/bench.ts'], outfile: 'dist/be
 // cannot silently leave the benchmark measuring the old thresholds.
 if (bench) builds.push({ entryPoints: ['src/engine/calibrate.ts'], outfile: 'dist/calibrate.mjs', minify: false })
 
+/** id, label and hosts of every site, read from the registry itself so the
+ *  manifest cannot drift from it. Site modules must not touch the DOM when
+ *  they load (src/sites/types.ts), which is what makes this import safe. */
+export async function loadSites() {
+  const out = await esbuild.build({
+    entryPoints: ['src/sites/index.ts'], bundle: true, write: false, format: 'esm', platform: 'neutral', logLevel: 'silent'
+  })
+  const mod = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`)
+  return mod.SITES.map(({ id, label, hosts, detect }) => ({ id, label, hosts, detect: typeof detect === 'function' }))
+}
+
+const exists = (p) => access(p).then(() => true, () => false)
+
+/** One content-script entry carries the script and the shared CSS to every
+ *  site; each site's own style.css gets an entry matching only its hosts, so
+ *  no site's rules can reach another site's page.
+ *
+ *  A host the reader turns Sift on for gets the script from the background
+ *  worker instead, with `css/granted.css`: the sheets of every site that can
+ *  recognise itself there (`detect`). Which one applies is not known until the
+ *  page is read, and each sheet only styles its own site's markup. */
+async function writeManifest(sites) {
+  const manifest = JSON.parse(await readFile('src/manifest.json', 'utf8'))
+  const hosts = [...new Set(sites.flatMap((s) => s.hosts))]
+  manifest.host_permissions = hosts
+  manifest.content_scripts = [
+    { matches: hosts, js: ['content.js'], css: ['css/sift.css'], run_at: 'document_start', all_frames: false }
+  ]
+  await mkdir('dist/css', { recursive: true })
+  await writeFile('dist/css/sift.css',
+    (await Promise.all(['src/content/content.css', 'src/sites/kit/strip.css'].map((f) => readFile(f, 'utf8')))).join('\n'))
+  const granted = []
+  for (const s of sites) {
+    const sheet = `src/sites/${s.id}/style.css`
+    if (!(await exists(sheet))) continue
+    if (s.detect) granted.push(await readFile(sheet, 'utf8'))
+    if (!s.hosts.length) continue
+    await cp(sheet, `dist/css/${s.id}.css`)
+    manifest.content_scripts.push({ matches: s.hosts, css: [`css/${s.id}.css`], run_at: 'document_start', all_frames: false })
+  }
+  await writeFile('dist/css/granted.css', granted.join('\n'))
+  await writeFile('dist/manifest.json', JSON.stringify(manifest, null, 2) + '\n')
+}
+
 async function copyStatic() {
-  await cp('src/manifest.json', 'dist/manifest.json')
+  await writeManifest(await loadSites())
   // Weights and the ORT runtime ship inside the package: the extension must
   // work with no network at all, and a CDN fetch would leak which categories
   // a user is filtering on.
@@ -70,12 +117,6 @@ async function copyStatic() {
   await cp('src/offscreen/offscreen.html', 'dist/offscreen.html')
   await cp('src/options/options.html', 'dist/options.html')
   await cp('src/popup/popup.html', 'dist/popup.html')
-  const cssDir = 'src/content/css'
-  const sheets = (await readdir(cssDir)).filter((f) => f.endsWith('.css')).sort()
-  // base.css first: per-site sheets override its generic strip.
-  sheets.sort((a, b) => (a === 'base.css' ? -1 : b === 'base.css' ? 1 : 0))
-  const css = await Promise.all(sheets.map((f) => readFile(`${cssDir}/${f}`, 'utf8')))
-  await writeFile('dist/hide.css', css.join('\n'))
   if (bench) await cp('test/bench/bench.html', 'dist/bench.html')
   await cp('src/icons', 'dist/icons', { recursive: true }).catch(() => {})
 }

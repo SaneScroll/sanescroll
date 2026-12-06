@@ -1,44 +1,21 @@
-// Renders each platform fixture with one post hidden, so the presentation
-// layer can be reviewed against the feed it is meant to disappear into.
+// Renders each site's replica (src/sites/<id>/test/replica.html) with one
+// post hidden, so the presentation layer can be reviewed against the feed it
+// is meant to disappear into. Needs a build first.
 import puppeteer from 'puppeteer'
 import { CHROME } from '../chrome.mjs'
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { sites } from '../sites.mjs'
 
-const CSS = readFileSync('dist/hide.css', 'utf8')
-const JS = readFileSync('test/visual/entry.js', 'utf8')
+const JS = readFileSync('test/.build/sites.js', 'utf8')
+/** The CSS the manifest gives a page of this site: shared, then its own. */
+const css = (id) => ['dist/css/sift.css', `dist/css/${id}.css`]
+  .filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('\n')
 
-const FEEDS = [
-  // X themes through body's inline style, which the Sift CSS keys on.
-  { id: 'twitter',    host: 'x.com',                w: 700, h: 1000, altBody: 'background-color: rgb(255, 255, 255);',
-    alt: `body{background:#fff!important;color:#0f1419!important}
-          [data-testid="cellInnerDiv"]>div{border-color:#eff3f4!important}
-          #feed{border-color:#eff3f4!important}.av{background:#cfd9de!important}
-          .name{color:#0f1419!important}.handle,.dot,.time,.acts{color:#536471!important}
-          .media{background:#f7f9f9!important;border-color:#eff3f4!important}` },
-  { id: 'bluesky',    host: 'bsky.app',             w: 700, h: 950,
-    alt: `body{background:#161e27!important;color:#f1f3f5!important}
-          #feed,[data-testid^="feedItem-"]{border-color:#2e3f4f!important}
-          .av{background:#2e3f4f!important}.handle,.time,.acts{color:#8a9aab!important}
-          .card{background:#1e2936!important;border-color:#2e3f4f!important}` },
-  { id: 'mastodon',   host: 'mastodon.social',      w: 700, h: 950,
-    alt: `body{background:#f2f5f7!important;color:#17063b!important}
-          #feed{background:#fff!important}article[data-id]{border-color:#c0cdd9!important}
-          .av{background:#d9e1e8!important}.handle{color:#606984!important}
-          .time,.acts{color:#8c8dab!important}.media{background:#e6ebf0!important}` },
-  { id: 'reddit',     host: 'www.reddit.com',       w: 860, h: 1050,
-    alt: `body{background:#0e1113!important;color:#f2f4f5!important}
-          article+article{border-color:#1f2c33!important}.sub{background:#1f2c33!important}
-          .subname{color:#f2f4f5!important}.meta{color:#8ba2ad!important}
-          .txt{color:#c8d1d6!important}.thumb{background:#16202a!important;border-color:#1f2c33!important}
-          .pill{background:#1a282d!important;color:#f2f4f5!important}` },
-  { id: 'youtube',    host: 'www.youtube.com',      w: 780, h: 620,
-    alt: `body{background:#fff!important;color:#0f0f0f!important}
-          .av{background:#e5e5e5!important}.when,.acts{color:#606060!important}
-          .reply{color:#0f0f0f!important}` },
-  // Hacker News ships no dark theme, so there is no alternate to test.
-  { id: 'hackernews', host: 'news.ycombinator.com', w: 940, h: 300, alt: null }
-]
+const only = process.argv.slice(2)
+const FEEDS = (await sites())
+  .filter((s) => s.replica?.file && (!only.length || only.includes(s.id)))
+  .map((s) => ({ id: s.id, file: s.replica.file, ...s.replica }))
 
 const SHORT = 'football'
 const LONG = 'football, rugby league and cricket highlights'
@@ -53,7 +30,7 @@ function cases(f) {
     { name: 'long', action: 'collapse', label: LONG },
     { name: 'narrow', action: 'collapse', label: SHORT, w: 380 }
   ]
-  if (f.alt) out.push({ name: 'alt', action: 'collapse', label: SHORT, css: f.alt, body: f.altBody })
+  if (f.alt) out.push({ name: 'alt', action: 'collapse', label: SHORT, css: f.alt, body: f.altBody, root: f.altClass })
   return out
 }
 
@@ -68,12 +45,13 @@ for (const f of FEEDS) {
     const action = c.name
     const page = await browser.newPage()
     await page.setViewport({ width: c.w ?? f.w, height: f.h, deviceScaleFactor: 2 })
-    await page.goto('file://' + resolve(`test/visual/feeds/${f.id}.html`), { waitUntil: 'load' })
+    await page.goto('file://' + resolve(f.file), { waitUntil: 'load' })
     if (c.css) await page.addStyleTag({ content: c.css })
     if (c.body) await page.evaluate((b) => document.body.setAttribute('style', b), c.body)
-    await page.addStyleTag({ content: CSS })
+    if (c.root) await page.evaluate((k) => { document.documentElement.className = k }, c.root)
+    await page.addStyleTag({ content: css(f.id) })
     await page.addScriptTag({ content: JS })
-    await page.evaluate((h, l, a) => window.siftDemo(h, l, a), f.host, c.label, c.action)
+    await page.evaluate((id, l, a) => window.siftDemo(id, l, a), f.id, c.label, c.action)
     await new Promise(r => setTimeout(r, 400))
     await page.screenshot({ path: `test/visual/shots/${f.id}.${action}.png` })
     const box = await page.evaluate(() => {
