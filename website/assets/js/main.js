@@ -1,14 +1,4 @@
-// SaneScroll site: the theme switch and the demo feed.
-
-const root = document.documentElement
-
-// Theme: follows the system until the reader picks one, then remembered.
-const dark = () => root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
-document.getElementById('theme')?.addEventListener('click', () => {
-  const next = dark() ? 'light' : 'dark'
-  root.dataset.theme = next
-  try { localStorage.setItem('theme', next) } catch {}
-})
+// SaneScroll site: the demo feed.
 
 const box = document.getElementById('sandbox')
 if (box) sandbox(box)

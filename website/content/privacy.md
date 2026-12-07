@@ -34,7 +34,7 @@ Your filters, settings and corrections are kept in the extension’s local stora
 
 ## This website
 
-sanescroll.com is a static site. It loads no scripts, fonts or trackers from other domains and sets no cookies. If you switch between light and dark, that choice is kept in your browser’s local storage.
+sanescroll.com is a static site. It loads no scripts, fonts or trackers from other domains and sets no cookies.
 
 ## Contact
 
