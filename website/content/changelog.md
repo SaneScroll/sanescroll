@@ -1,19 +1,16 @@
 ---
 title: "Changelog"
-kicker: "Changelog"
-description: "What's new in SaneScroll."
+description: "What changed in each version of SaneScroll."
 ---
 
 ## 0.1.0, December 2026
 
 The first public release.
 
-- **Filters in plain words.** Describe a topic and a local model judges each post for what it means. Rules cover the exact cases: `@handle`, `site:domain`, `r/community` and `is:ad`.
-- **On-device model.** gte-small runs in an offscreen document, and nothing leaves your browser by default. You can also choose Ollama, LM Studio or your own OpenRouter key.
-- **Native on six sites.** X, Reddit, YouTube, Hacker News, Bluesky and Mastodon draw filtered posts in their own tombstone style, and the author stays visible. Lobsters and any site you turn on get a neutral strip.
-- **No layout shift.** A filtered post keeps the same box whether it's shown or hidden, and blur stays in flow.
-- **In the site's own menu.** On X, Bluesky and Mastodon, choose "Filter posts like this" from a post's "…" menu.
-- **Four actions.** Collapse, blur, dim or remove, set per filter, with feed modes in the popup.
-- **Corrections.** "Not about this" teaches a filter from your examples.
-- **Live preview** in settings, showing what a new filter would catch on the page you're on.
-- **Redesigned** popup and options page, plus a new name, SaneScroll, and a new logo.
+You describe a topic in plain words, and a model running in your browser judges each post by what it means. For exact cases a filter can be a rule instead: `@handle`, `site:domain`, `r/community` or `is:ad`. The model is gte-small, run in an offscreen document, and by default nothing leaves the browser. Ollama, LM Studio or your own OpenRouter key can be used instead.
+
+On X, Reddit, YouTube, Hacker News, Bluesky and Mastodon, filtered posts are drawn in the site’s own style for hidden posts, with the author still in view. Lobsters and any site you turn on get a neutral strip. A filtered post keeps the same size whether it is shown or hidden, so nothing moves when you open one.
+
+Each filter can collapse, blur, dim or remove what it matches. “Not about this” corrects a filter from your own examples. On X, Bluesky and Mastodon, “Filter posts like this” is in each post’s “…” menu. The settings page previews what a new filter would catch on the page you have open.
+
+This release also renames the extension to SaneScroll, with a new logo and a redesigned popup and settings page.

@@ -1,42 +1,41 @@
 ---
 title: "Privacy"
-kicker: "Privacy policy"
-description: "SaneScroll is built so that what you scroll never has to leave your device. Here is exactly what it touches, and where it goes."
+description: "What SaneScroll reads, where it goes, and what it keeps. Last updated December 6, 2026."
 ---
 
-**Last updated:** December 6, 2026
-
-## The short version
-
-SaneScroll has no account, no servers of its own, no analytics and no ads. By default, every decision about a post is made by a model running inside your browser.
+SaneScroll has no account, no server of its own, no analytics and no ads. Unless you set up something else, every post is judged by a model running inside your browser.
 
 ## What the extension reads
 
-On the sites it supports (X, Reddit, YouTube, Hacker News, Bluesky, Mastodon and Lobsters), and on any other site you turn it on for, SaneScroll reads the text of posts on the page: what a post says, who posted it, and the domain it links to. It doesn't read forms, messages or passwords, and it doesn't run on other sites.
+SaneScroll runs on X, Reddit, YouTube, Hacker News, Bluesky, Mastodon and Lobsters, and on any other site you turn it on for. There it reads the posts on the page: what each post says, who posted it, and the domain it links to. It doesn’t read forms, messages or passwords.
 
 ## Where that goes
 
-- **By default, nowhere.** Posts are scored on your device by gte-small, an open embedding model. The model is downloaded once, then runs offline.
-- **A local server, if you choose.** You can point SaneScroll at Ollama or LM Studio on your own machine. Posts then go to that server and nowhere else.
-- **A cloud model, if you choose.** You can add your own OpenRouter API key to use a larger model. Post text is then sent to OpenRouter under your key and its privacy policy. This is off until you turn it on, and the toolbar popup shows when it's active. Your key is stored in your browser and never shown on any page.
+By default, nowhere. Posts are scored on your computer by gte-small, an open embedding model that is downloaded once and then runs offline.
 
-## What is stored
+You can point SaneScroll at Ollama or LM Studio running on your own computer. Posts are then sent to that program and nowhere else.
 
-Your filters, settings and corrections are kept in your browser's local extension storage, on this device only. They are not synced. SaneScroll keeps short-lived caches of post scores in memory, so it doesn't score the same post twice.
+You can also add your own OpenRouter key to use a larger hosted model. Post text is then sent to OpenRouter under your key, and its privacy policy applies. This stays off until you add a key, and the toolbar popup shows when it is in use. The key is kept in your browser and is never shown on a page.
+
+## What is kept
+
+Your filters, settings and corrections are kept in the extension’s local storage on this computer and are not synced. Scores for posts you have already seen are held in memory for a short time, so the same post isn’t scored twice.
 
 ## Permissions
 
-- **Site access** for the supported feed sites, to read and fold posts.
-- **Storage**, for your filters and settings.
-- **Offscreen document**, to run the model away from the page.
-- **Context menus**, for the right-click "Hide posts like this" entry.
-- **Scripting**, to start SaneScroll on a site you've turned it on for.
-- **Optional site access**, requested only when you turn SaneScroll on for another site.
+| Permission | Why |
+|---|---|
+| Access to the feed sites | To read posts and fold the ones your filters match. |
+| Storage | For your filters and settings. |
+| Offscreen document | To run the model outside the page you are reading. |
+| Context menus | For “Hide posts like this” in the right-click menu. |
+| Scripting | To start SaneScroll on a site you have turned it on for. |
+| Optional site access | Asked for only when you turn SaneScroll on for another site. |
 
 ## This website
 
-sanescroll.com is a static site. It loads no third-party scripts, fonts or trackers, and sets no cookies. Your theme choice is kept in your browser's local storage.
+sanescroll.com is a static site. It loads no scripts, fonts or trackers from other domains and sets no cookies. If you switch between light and dark, that choice is kept in your browser’s local storage.
 
 ## Contact
 
-Questions or concerns: open an issue on [GitHub]({{< param github >}}/issues).
+For questions, [open an issue on GitHub]({{< param github >}}/issues).

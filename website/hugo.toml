@@ -5,8 +5,8 @@ enableRobotsTXT = true
 disableKinds = ["taxonomy", "term", "rss"]
 
 [params]
-  description = "A local AI feed filter for every site you scroll. Hide the topic, keep the people. Nothing leaves your machine."
-  tagline = "Local AI feed filter for every site you scroll"
+  description = "A browser extension that hides posts by what they're about. Describe a topic in plain words, and a small model running in your browser does the reading."
+  tagline = "Hide posts by describing them"
   github = "https://github.com/sanescroll/sanescroll"
   # Swap for the Chrome Web Store listing once it is live.
   install = "https://github.com/sanescroll/sanescroll#install"
@@ -16,7 +16,6 @@ disableKinds = ["taxonomy", "term", "rss"]
   unsafe = true
 [markup.highlight]
   noClasses = false
-  style = "github"
 
 [minify.tdewolff.html]
   keepWhitespace = false
