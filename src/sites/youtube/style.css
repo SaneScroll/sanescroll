@@ -162,3 +162,9 @@ html[dark] .sanescroll-yt-card {
   background: rgba(0, 0, 0, 0.6);
 }
 .sanescroll-yt-card--veil .sanescroll-yt-card__text { padding: 2px 8px; border-radius: 4px; font-size: 1.2rem; line-height: 1.8rem; }
+
+/* "Filter posts like this" in a video's ⋮ menu. The item is a still copy of
+   one of YouTube's own; its hover is the menu's own wash. */
+.sanescroll-native { cursor: pointer; }
+.sanescroll-native:hover, .sanescroll-native:focus-visible { background-color: var(--yt-spec-10-percent-layer, color-mix(in srgb, currentColor 10%, transparent)) !important; }
+.sanescroll-native svg.sanescroll-native__glyph { fill: none; }

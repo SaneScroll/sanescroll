@@ -1,6 +1,7 @@
 import { strip, ownClicks, setText, TOGGLE_ATTR, wrongButton, syncWrong, WRONG_ATTR, BY, filtered } from '../kit/index.js'
 import type { Credit } from '../kit/index.js'
 import type { Site, Presenter, Hidden, Handlers } from '../kit/index.js'
+import type { NativeMenu } from '../types.js'
 
 /** Old reddit's [+] runs an inline onclick; a capture listener on window runs
  *  before it, so the reveal goes through our state instead of around it. */
@@ -40,46 +41,133 @@ function whence(from: Credit | undefined): string {
   return out.join(' · ')
 }
 
-/** Reddit's own "Post hidden" card with the topic added. Its colour tokens sit
- *  on <html>, so the card follows every theme without sampling. */
+/** The post's header row in Reddit's markup: "r/rust • 3 hr. ago" (or the
+ *  author, on a community's own feed), then the overflow "…" on the right. */
+const CREDIT = ':scope > [slot="credit-bar"]'
+
+const handlers = new WeakMap<Element, Handlers>()
+
+/** "• Show  Filtered · football", in the type of the header row it sits in.
+ *  The same mark goes in the post's own header and in the row that stands in
+ *  for a folded post. The button comes first, so it sits at the same spot in
+ *  both however much of the label fits. */
+function mark(): HTMLElement {
+  const m = document.createElement('span')
+  m.className = 'sanescroll-rd__mark'
+  m.setAttribute('role', 'group')
+  m.title = BY
+  const sep = document.createElement('span')
+  sep.className = 'sanescroll-rd__sep'
+  sep.setAttribute('aria-hidden', 'true')
+  sep.textContent = '•'
+  const label = document.createElement('span')
+  label.className = 'sanescroll-rd__label'
+  const lead = document.createElement('span')
+  lead.className = 'sanescroll-rd__lead'
+  lead.textContent = 'Filtered · '
+  const topic = document.createElement('span')
+  topic.className = 'sanescroll-rd__topic'
+  label.append(lead, topic)
+  m.append(sep, button('sanescroll-rd__btn', () => handlers.get(m)?.toggle()), label, wrongButton('sanescroll-rd__btn sanescroll-rd__wrong', () => handlers.get(m)?.wrong()))
+  return m
+}
+
+function syncMark(m: HTMLElement, h: Hidden, on: Handlers): void {
+  handlers.set(m, on)
+  setText(m.querySelector('.sanescroll-rd__topic'), h.label)
+  const btn = m.querySelector('button:not(.sanescroll-rd__wrong)')!
+  setText(btn, h.revealed ? 'Hide' : 'Show')
+  btn.setAttribute('aria-expanded', String(h.revealed))
+  syncWrong(m.querySelector<HTMLElement>('.sanescroll-rd__wrong'), h.label, h.revealed)
+  m.setAttribute('aria-label', `${filtered(h.label)}, by SaneScroll`)
+}
+
+/** A still copy of the header's left side (avatar, name, separator, time), in
+ *  Reddit's own classes. Plain elements only: its hovercard and timer are
+ *  custom elements that would start up again if cloned. */
+function copyHead(left: Element | null | undefined, from: Credit | undefined): HTMLElement {
+  const meta = document.createElement('span')
+  meta.className = `${left?.className ?? ''} sanescroll-rd__meta`
+  const a = left?.querySelector('a[href]')
+  if (a) {
+    const who = document.createElement('span')
+    who.className = a.className
+    who.classList.remove('cursor-pointer')
+    for (const c of a.childNodes) who.append(c.cloneNode(true))
+    for (const el of who.querySelectorAll('[id]')) el.removeAttribute('id')
+    meta.append(who)
+    // The time, or on an ad its "Ad" label.
+    const sep = left?.querySelector('.created-separator')
+    const when = left?.querySelector('faceplate-timeago, .promoted-label')
+    const text = when?.textContent?.trim()
+    if (sep && when && text) {
+      const t = document.createElement('span')
+      t.className = when.className
+      t.textContent = text
+      meta.append(sep.cloneNode(true), t)
+    }
+  } else {
+    const where = whence(from)
+    if (where) {
+      const who = document.createElement('span')
+      who.className = 'sanescroll-rd__who'
+      who.textContent = where
+      meta.append(who)
+    }
+  }
+  return meta
+}
+
+/**
+ * Keeps the post's header and nothing under it. Folded, the post gives way to
+ * a row drawn like its header (avatar, community or author, time) with the
+ * filter and Show after the time. Shown or blurred, the post is Reddit's own,
+ * with the same mark at the end of its header: nothing is added above it, so
+ * it keeps the height it has unfiltered, and Hide sits where Show was. Blurred
+ * posts hide what they say the way Reddit's spoilers do, under a blur, with
+ * the vote bar left as it is. Posts without that header (some ads, embeds)
+ * keep a row above them in every state.
+ */
 function shreddit(post: Element, h: Hidden, on: Handlers): void {
   const box = post.closest('article')
   const host = box ?? post
+  const credit = post.querySelector(CREDIT)
+  const left = credit?.firstElementChild
   const prev = post.previousElementSibling
-  let card = box ? box.querySelector<HTMLElement>(':scope > .sanescroll-rd') : prev?.classList.contains('sanescroll-rd') ? (prev as HTMLElement) : null
-  if (!card) {
-    card = document.createElement('div')
-    card.className = 'sanescroll-rd'
-    card.setAttribute('role', 'group')
-    card.title = BY
-    const text = document.createElement('p')
-    text.className = 'sanescroll-rd__text'
-    const lead = document.createElement('span')
-    lead.className = 'sanescroll-rd__lead'
-    const cat = document.createElement('span')
-    cat.className = 'sanescroll-rd__cat'
-    text.append(lead, cat)
-    const c = card
-    card.append(text, wrongButton('sanescroll-rd__btn sanescroll-rd__wrong', () => wrongs.get(c)?.()), button('sanescroll-rd__btn', () => toggles.get(c)?.()))
-    if (box) box.prepend(card)
-    else post.before(card)
+  let row = box ? box.querySelector<HTMLElement>(':scope > .sanescroll-rd') : prev?.classList.contains('sanescroll-rd') ? (prev as HTMLElement) : null
+  if (row && left && !row.querySelector('.sanescroll-rd__meta > span:not(.sanescroll-rd__mark)')) {
+    row.remove()
+    row = null
   }
-  toggles.set(card, on.toggle)
-  wrongs.set(card, on.wrong)
-  // Without the article there is nothing to blur around the card.
-  const veil = !h.revealed && h.action === 'blur' && !!box
-  const where = whence(h.from)
-  setText(card.querySelector('.sanescroll-rd__lead'), where ? `${where} · ` : '')
-  setText(card.querySelector('.sanescroll-rd__cat'), filtered(h.label))
-  const btn = card.querySelector('button:not(.sanescroll-rd__wrong)')!
-  setText(btn, h.revealed ? 'Hide' : 'Show')
-  btn.setAttribute('aria-expanded', String(h.revealed))
-  syncWrong(card.querySelector<HTMLElement>('.sanescroll-rd__wrong'), h.label, h.revealed)
-  card.setAttribute('aria-label', `${filtered(h.label)}, by SaneScroll`)
-  card.classList.toggle('sanescroll-rd--open', h.revealed)
-  card.classList.toggle('sanescroll-rd--veil', veil)
-  host.classList.toggle('sanescroll-rd-hid', !h.revealed && !veil)
-  host.classList.toggle('sanescroll-rd-blur', veil)
+  if (!row) {
+    row = document.createElement('div')
+    row.className = 'sanescroll-rd'
+    const meta = copyHead(left, h.from)
+    meta.append(mark())
+    row.append(meta)
+    if (box) box.prepend(row)
+    else post.before(row)
+  }
+  syncMark(row.querySelector<HTMLElement>('.sanescroll-rd__mark')!, h, on)
+
+  let inline = left?.querySelector<HTMLElement>(':scope > .sanescroll-rd__mark') ?? null
+  if (left && !inline) {
+    inline = mark()
+    // An ad's header ends in a link to the advertiser that fills the row.
+    const filler = left.querySelector(':scope > delegated-link')
+    if (filler) filler.before(inline)
+    else left.append(inline)
+  }
+  if (inline) syncMark(inline, h, on)
+
+  const shut = !h.revealed
+  const blur = shut && h.action === 'blur'
+  // Without the header there is nothing to keep in view but the row.
+  row.classList.toggle('sanescroll-rd--gone', !!inline && !(shut && !blur))
+  row.classList.toggle('sanescroll-rd--open', !inline && h.revealed)
+  host.classList.toggle('sanescroll-rd-hid', shut && !blur)
+  host.classList.toggle('sanescroll-rd-blur', blur && !inline)
+  post.classList.toggle('sanescroll-rd-soft', blur && !!inline)
 }
 
 /** Old reddit's placeholder classes, which its stylesheet (and many subreddit
@@ -176,7 +264,9 @@ export function present(site: Site): Presenter {
         const host = node.closest('article') ?? node
         const prev = node.previousElementSibling
         ;(host === node ? (prev?.classList.contains('sanescroll-rd') ? prev : null) : host.querySelector(':scope > .sanescroll-rd'))?.remove()
+        node.querySelector(`${CREDIT} > * > .sanescroll-rd__mark`)?.remove()
         host.classList.remove('sanescroll-rd-hid', 'sanescroll-rd-blur')
+        node.classList.remove('sanescroll-rd-soft')
         return
       }
       if (!node.classList.contains('thing')) return fallback.clear(node)
@@ -199,11 +289,27 @@ export function present(site: Site): Presenter {
     intact(node) {
       if (SHREDDIT.has(node.tagName)) {
         const box = node.closest('article')
-        return !!(box ? box.querySelector(':scope > .sanescroll-rd') : node.previousElementSibling?.classList.contains('sanescroll-rd'))
+        const row = box ? box.querySelector(':scope > .sanescroll-rd') : node.previousElementSibling?.classList.contains('sanescroll-rd')
+        const left = node.querySelector(CREDIT)?.firstElementChild
+        return !!row && (!left || !!left.querySelector(':scope > .sanescroll-rd__mark'))
       }
       if (!node.classList.contains('thing')) return fallback.intact?.(node) ?? false
       if (node.classList.contains('comment')) return (node as HTMLElement).dataset.sanescrollState !== undefined
       return !!node.previousElementSibling?.classList.contains('sanescroll-placeholder')
     }
   }
+}
+
+/** The "…" in each post's header: Reddit's menu, drawn inside the button's
+ *  shadow root, with its items in trackers. */
+export const menu: NativeMenu = {
+  trigger: 'shreddit-post-overflow-menu',
+  find: (_doc, trigger) => trigger.closest('shreddit-post-overflow-menu')?.shadowRoot?.querySelector('faceplate-menu') ?? null,
+  model: last,
+  after: last
+}
+
+function last(m: Element): Element | null {
+  const items = m.querySelectorAll('li')
+  return items[items.length - 1] ?? null
 }

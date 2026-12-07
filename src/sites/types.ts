@@ -74,8 +74,8 @@ export interface Site {
   more?(post: Element): { parent: Element; before: Node | null } | null
 }
 
-/** Where a site's own per-post menu is (X's "…", Bluesky's, Mastodon's), and
- *  which of its items to copy. SaneScroll adds one item to it, "Filter posts
+/** Where a site's own per-post menu is (X's "…", Reddit's, YouTube's ⋮,
+ *  Bluesky's, Mastodon's), and which of its items to copy. SaneScroll adds one item to it, "Filter posts
  *  like this", cloned from one of the menu's own so the site's stylesheet
  *  draws it; picking it closes the site's menu and opens SaneScroll's at the
  *  same button. A site with one needs no hover button. Registered by site id
@@ -84,15 +84,23 @@ export interface NativeMenu {
   /** The post's own button that opens the menu, as a selector within it. */
   trigger: string
   /** The menu that button opened, once it is in the page (often a portal
-   *  outside the post); null until it is. Asked each frame for a moment
-   *  after the trigger is clicked, so keep it to one selector. */
-  find(doc: Document): Element | null
+   *  outside the post, sometimes in the shadow root of the button's own
+   *  element); null until it is. Asked each frame for a moment after the
+   *  trigger is clicked, so keep it to one selector. */
+  find(doc: Document, trigger: Element): Element | null
   /** One of the menu's own items, not the first: the copy takes its look,
    *  and the first may be drawn hovered or focused when the menu opens. */
   model(menu: Element): Element | null
   /** The item SaneScroll's goes after. Default: the menu's first item, which
    *  on most sites is its own "Not interested". */
   after?(menu: Element): Element | null
+  /** Closes the site's menu, for a site whose menu does not close on the
+   *  Escape key sent from SaneScroll's item. */
+  close?(menu: Element, trigger: Element): void
+  /** The menu's items are custom elements that would start up again, empty,
+   *  if cloned (YouTube's): the copy is made of plain elements instead, each
+   *  carrying the computed look of the one it stands for. */
+  still?: boolean
 }
 
 /** Where the dock goes, and the classes of the site's own links beside it. */

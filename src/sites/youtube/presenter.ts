@@ -1,5 +1,6 @@
 import { ownClicks, setText, wrongButton, syncWrong, BY, filtered, credit } from '../kit/index.js'
 import type { Presenter, Handlers, Hidden } from '../kit/index.js'
+import type { NativeMenu } from '../types.js'
 
 const ROW = 'sanescroll-yt-row'
 const CARD = 'sanescroll-yt-card'
@@ -92,4 +93,32 @@ export function present(): Presenter {
       return !!post.querySelector(`.${ROW}, :scope > .${CARD}`)
     }
   }
+}
+
+/** The ⋮ on each video: the newer lockups' list of view-models, or the older
+ *  renderers' Polymer listbox. Both open in one popup that YouTube reuses, so
+ *  only the open one counts. */
+export const menu: NativeMenu = {
+  trigger: '.ytLockupMetadataViewModelMenuButton button, ytd-menu-renderer yt-icon-button#button, ytd-menu-renderer button',
+  find: (doc) => {
+    for (const d of doc.querySelectorAll<HTMLElement>('ytd-popup-container tp-yt-iron-dropdown')) {
+      if (d.style.display === 'none' || d.getAttribute('aria-hidden') === 'true') continue
+      const m = d.querySelector('yt-list-view-model[role="menu"], tp-yt-paper-listbox#items')
+      if (m?.childElementCount) return m
+    }
+    return null
+  },
+  // An item with an icon and one line of text: "Share" in either menu.
+  model: (m) => {
+    const lockup = [...m.querySelectorAll(':scope > yt-list-item-view-model')].filter((i) => i.querySelector('[role="img"]'))
+    const item = lockup[lockup.length - 1]
+    if (item) return item.firstElementChild
+    const items = m.querySelectorAll(':scope > ytd-menu-service-item-renderer')
+    return items[items.length - 1] ?? null
+  },
+  after: (m) => {
+    const items = [...m.children].filter((c) => c.localName !== 'template' && c.localName !== 'dom-repeat')
+    return items[items.length - 1] ?? null
+  },
+  still: true
 }

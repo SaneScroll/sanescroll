@@ -21,10 +21,10 @@ export interface PostMenu {
 
 const SIZE = 26
 const GAP = 6
-/** Room left for the site's own controls in a post's top-right corner. */
-const INSET = 44
 
-type Side = 'right' | 'left' | 'inside'
+/** Where the hover button goes: beside the post, in space the page leaves
+ *  empty. Never inside it, where it would sit on the site's own controls. */
+type Side = 'right' | 'left' | 'none'
 
 export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilter: () => void, themeFrom: (el: Element) => void): PostMenu {
   const site = page.site
@@ -52,8 +52,9 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
     const have = new Set(page.settings()?.categories.map((c) => c.text.trim().toLowerCase()))
     const out: [string, string][] = []
     if (post?.handle) {
-      const who = `@${post.handle.replace(/^@/, '')}`
-      out.push([`Hide posts from ${who}`, who])
+      const name = post.handle.replace(/^@/, '')
+      // The rule is @name everywhere; the label names them as the site does.
+      out.push([`Hide posts from ${site.id === 'reddit' ? `u/${name.replace(/^u\//, '')}` : `@${name}`}`, `@${name}`])
     }
     if (post?.linkDomain) {
       const d = post.linkDomain.replace(/^www\./, '')
@@ -185,26 +186,95 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
    *  put SaneScroll's item in it. */
   function opened(e: Event): void {
     if (!native || !(e.target instanceof Element)) return
+    // A site that reuses one popup for every menu (YouTube) would otherwise
+    // keep the item in menus that are not a post's.
+    const path = e.composedPath()
+    if (!path.some((n) => n instanceof Element && copies.has(n))) drop()
     const trigger = e.target.closest(native.trigger)
     const at = trigger && page.at(trigger)
     if (!trigger || !at) return
+    // A menu drawn in the button's shadow root (Reddit) is part of the button
+    // to the page: a click on one of its items is not the menu opening.
+    const shown = native.find(document, trigger)
+    if (shown && path.includes(shown)) return
     cancelAnimationFrame(polling)
     const until = performance.now() + WAIT
     const look = () => {
-      const m = native.find(document)
+      const m = native.find(document, trigger)
       if (m && inject(native, m, trigger, at.key)) return
       if (performance.now() < until) polling = requestAnimationFrame(look)
     }
     polling = requestAnimationFrame(look)
   }
 
+  /** A copy of a menu item in plain elements, each styled inline as the one
+   *  it copies is drawn now. A transparent background is left to the class,
+   *  so the site's own hover still shows. */
+  function still(el: Element): Element | null {
+    if (!(el instanceof HTMLElement)) return el.cloneNode(true) as Element
+    if (el instanceof HTMLTemplateElement) return null
+    const cs = getComputedStyle(el)
+    if (cs.display === 'none') return null
+    const out = document.createElement(cs.display.startsWith('inline') ? 'span' : 'div')
+    const cls = el.getAttribute('class')
+    if (cls) out.setAttribute('class', cls)
+    // Elements holding the label size to our text, not to the model's.
+    const text = !!el.textContent?.trim()
+    for (const k of cs) {
+      const v = cs.getPropertyValue(k)
+      if (k === 'background-color' && v === 'rgba(0, 0, 0, 0)') continue
+      if (text && /^(width|inline-size|max-width|max-inline-size)$/.test(k)) continue
+      out.style.setProperty(k, v)
+    }
+    for (const c of el.childNodes) {
+      if (c.nodeType === Node.TEXT_NODE) out.append(c.cloneNode())
+      else if (c instanceof Element) {
+        const s = still(c)
+        if (s) out.append(s)
+      }
+    }
+    return out
+  }
+
+  /** The items put in the site's menus, which may sit in shadow roots that a
+   *  document query cannot see. */
+  const copies = new Set<Element>()
+  const widened = new Map<HTMLElement, string>()
+  function drop(): void {
+    for (const c of copies) c.remove()
+    copies.clear()
+    for (const [e, w] of widened) e.style.maxWidth = w
+    widened.clear()
+  }
+
+  /** A menu sized to its items when it opened would cut a longer label off:
+   *  widen whatever pinned that width, by as much as the label needs. */
+  function widen(copy: HTMLElement): void {
+    const now = copy.getBoundingClientRect().width
+    copy.style.width = 'max-content'
+    const extra = Math.ceil(copy.getBoundingClientRect().width - now)
+    copy.style.width = ''
+    if (extra <= 0) return
+    for (let e = copy.parentElement; e && e !== document.body; e = e.parentElement) {
+      const px = /^([\d.]+)px$/.exec(e.style.maxWidth)
+      if (!px) continue
+      widened.set(e, e.style.maxWidth)
+      e.style.maxWidth = `${Number(px[1]) + extra}px`
+    }
+  }
+
   /** One of the menu's own items, cloned and retitled. The clone carries none
    *  of the site's handlers, so picking it runs only SaneScroll's. */
   function inject(spec: NativeMenu, m: Element, trigger: Element, key: string): boolean {
-    for (const old of document.querySelectorAll('.sanescroll-native')) old.remove()
+    drop()
     const model = spec.model(m)
     if (!model) return false
-    const copy = model.cloneNode(true) as HTMLElement
+    const copy = (spec.still ? still(model) : model.cloneNode(true)) as HTMLElement | null
+    if (!copy) return false
+    if (spec.still) {
+      copy.setAttribute('role', 'menuitem')
+      copy.tabIndex = -1
+    }
     for (const el of [copy, ...copy.querySelectorAll('*')]) {
       for (const a of ['id', 'data-testid', 'href', 'aria-checked', 'aria-selected', 'data-highlighted']) el.removeAttribute(a)
     }
@@ -218,6 +288,9 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
         const v = art.getAttribute(a)
         if (v) g.setAttribute(a, v)
       }
+      // Inline, for menus in a shadow root, where the site sheet's rule for
+      // the glyph does not reach.
+      g.setAttribute('fill', 'none')
       art.replaceWith(g)
     }
     const walk = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT)
@@ -233,9 +306,10 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
       e.stopPropagation()
       // Close the site's menu the way its own keyboard users do, then open ours
       // at the button that opened it.
-      const esc = { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }
-      ;(document.activeElement ?? m).dispatchEvent(new KeyboardEvent('keydown', esc))
-      copy.remove()
+      const esc = { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true, composed: true }
+      copy.dispatchEvent(new KeyboardEvent('keydown', esc))
+      spec.close?.(m, trigger)
+      drop()
       if (trigger.isConnected) toggle(trigger, key)
     }
     copy.addEventListener('click', run)
@@ -243,19 +317,20 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
     const after = spec.after?.(m) ?? m.firstElementChild
     if (after) after.after(copy)
     else m.prepend(copy)
+    copies.add(copy)
+    if (spec.still) widen(copy)
     return true
   }
 
   // ---------------------------------------------------------------- hover button
 
   let current: At | null = null
-  let side: Side = 'inside'
+  let side: Side = 'none'
   let hiding: ReturnType<typeof setTimeout> | undefined
   let frame = 0
 
   const box = (node: Element) => (site.target?.(node) ?? node).getBoundingClientRect()
-  const xFor = (r: DOMRect, s: Side) =>
-    s === 'right' ? r.right + GAP : s === 'left' ? r.left - GAP - SIZE : r.right - SIZE - INSET
+  const xFor = (r: DOMRect, s: 'right' | 'left') => (s === 'right' ? r.right + GAP : r.left - GAP - SIZE)
   const yFor = (r: DOMRect) => Math.min(Math.max(r.top + 8, 8), r.bottom - SIZE - 4)
 
   /** Which side suits each column of posts, by its left and right edges.
@@ -265,38 +340,44 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
   const idle = (run: () => void) =>
     typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 500 }) : setTimeout(run, 50)
 
-  /** Beside the post where the page has nothing there, else inside it (until
-   *  the column has been probed). A spot is empty when what the page draws
-   *  there is something the post sits in. */
+  /** Beside the post where the page has nothing there, or nowhere: the
+   *  right-click menu's "Hide posts like this" still works on that page. A
+   *  spot is empty when what the page draws there, at the top of the post and
+   *  across the button's height, is something the post sits in. Nothing shows
+   *  until the column has been probed. */
   function pick(node: Element, r: DOMRect): Side {
     const column = `${Math.round(r.left)}:${Math.round(r.right)}:${innerWidth}`
     const known = sides.get(column)
     if (known) return known
-    sides.set(column, 'inside')
+    sides.set(column, 'none')
     idle(() => {
       if (!node.isConnected) return sides.delete(column)
       const now = box(node)
       const was = button.hidden
       button.hidden = true
-      let found: Side = 'inside'
+      let found: Side = 'none'
       for (const s of ['right', 'left'] as const) {
         const x = xFor(now, s)
         if (x < 4 || x + SIZE > innerWidth - 4) continue
-        const hit = document.elementFromPoint(x + SIZE / 2, yFor(now) + SIZE / 2)
-        if (!hit || hit.contains(node)) { found = s; break }
+        const y = yFor(now)
+        const clear = [[x + SIZE / 2, y + 2], [x + 2, y + SIZE / 2], [x + SIZE - 2, y + SIZE / 2], [x + SIZE / 2, y + SIZE - 2]]
+          .every(([px, py]) => { const hit = document.elementFromPoint(px!, py!); return !hit || hit.contains(node) })
+        if (clear) { found = s; break }
       }
       button.hidden = was
       sides.set(column, found)
       if (current?.node === node && side !== found) { side = found; placeButton() }
     })
-    return 'inside'
+    return 'none'
   }
 
   function placeButton(): void {
     if (!current?.node.isConnected) return hide(true)
+    const s = side
+    if (s === 'none') return hide(true)
     const r = box(current.node)
     if (r.bottom < 0 || r.top > innerHeight) return hide(true)
-    button.style.transform = `translate(${Math.round(xFor(r, side))}px, ${Math.round(yFor(r))}px)`
+    button.style.transform = `translate(${Math.round(xFor(r, s))}px, ${Math.round(yFor(r))}px)`
     button.hidden = false
   }
 
@@ -355,7 +436,7 @@ export function makeMenu(page: Page, shell: HTMLElement, host: Element, newFilte
       close()
       cancelAnimationFrame(polling)
       document.removeEventListener('click', opened, true)
-      for (const item of document.querySelectorAll('.sanescroll-native')) item.remove()
+      drop()
       document.removeEventListener('pointerover', over)
       document.documentElement.removeEventListener('pointerleave', left)
       removeEventListener('scroll', scrolled, { capture: true })

@@ -1,61 +1,101 @@
 /* Reddit (www): Reddit's design tokens live on <html> and follow its theme;
    the fallbacks are its light values. */
+
+/* The row that stands in for a folded post: the post's header with nothing
+   under it, on the same padding, so its avatar, name and time sit where the
+   post's own do once it is shown. */
 .sanescroll-rd {
   contain: layout style;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
   box-sizing: border-box;
-  min-height: 3.5rem;
+  min-height: 2.25rem;
   margin: 0.25rem 0;
-  padding: 0 1rem;
+  padding: 0.25rem 1rem;
   border-radius: 1rem;
-  background: var(--color-neutral-background, #fff);
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-neutral-content-weak, #576f76);
 }
-.sanescroll-rd__text {
-  margin: 0;
+/* In a feed's article the post's header starts at its top edge. */
+article > .sanescroll-rd { padding-top: 0; }
+.sanescroll-rd--gone { display: none !important; }
+/* At no weight, so the classes copied from Reddit's own header win. */
+:where(.sanescroll-rd__meta) {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2rem;
+}
+.sanescroll-rd__meta > :not(.sanescroll-rd__mark) { flex: none; }
+.sanescroll-rd__who { font-weight: 600; color: var(--color-neutral-content, #2a3c42); white-space: nowrap; }
+
+/* The mark, after the time, in the row and in the post's own header. It is
+   sized by the room the header leaves, never by its own text, so the header
+   keeps one line and its height: the label gives way first, then "Not
+   about", and Show or Hide always stays. */
+[slot="credit-bar"] > :first-child:has(> .sanescroll-rd__mark) { flex-grow: 1; }
+.sanescroll-rd__mark {
+  container: sanescroll-rd / inline-size;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  position: relative;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 400;
   white-space: nowrap;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 600;
-  color: var(--color-neutral-content-strong, #0f1a1c);
+  color: var(--color-neutral-content-weak, #576f76);
 }
-.sanescroll-rd__cat { font-weight: 400; color: var(--color-neutral-content-weak, #576f76); }
+/* An ad's header ends in a link that would share the room. */
+.promoted-name-container > .sanescroll-rd__mark { flex-grow: 1000; }
+@container sanescroll-rd (max-width: 17rem) { .sanescroll-rd__wrong { display: none; } }
+@container sanescroll-rd (max-width: 12rem) { .sanescroll-rd__lead { display: none; } }
+.sanescroll-rd__meta > .sanescroll-rd__mark:first-child > .sanescroll-rd__sep { display: none; }
+.sanescroll-rd__sep { flex: none; }
+.sanescroll-rd__label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sanescroll-rd__btn {
   flex: none;
-  height: 2.5rem;
-  padding: 0 1rem;
+  box-sizing: border-box;
+  height: 1.5rem;
+  margin: 0;
+  padding: 0 0.5rem;
   border: 0;
   border-radius: 9999px;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
   font-weight: 600;
-  color: var(--color-neutral-content-strong, #0f1a1c);
-  background: var(--color-secondary-background, #eaedef);
+  color: var(--color-secondary-onBackground, var(--color-neutral-content-strong, #0f1a1c));
+  background: var(--color-secondary-background, #e5ebee);
   cursor: pointer;
 }
-.sanescroll-rd__btn:hover { background: var(--color-secondary-background-hover, #e2e7e9); }
-.sanescroll-rd__wrong { margin-left: auto; }
-.sanescroll-rd__wrong + .sanescroll-rd__btn { margin-left: -0.5rem; }
-.sanescroll-rd__btn:focus-visible { outline: 2px solid var(--color-neutral-content-strong, #0f1a1c); outline-offset: 2px; }
+.sanescroll-rd__btn:hover { background: var(--color-secondary-background-hover, #dbe4e9); }
+.sanescroll-rd__btn:focus-visible { outline: 2px solid var(--color-neutral-content-strong, #0f1a1c); outline-offset: 1px; }
+.sanescroll-rd__btn[hidden] { display: none; }
+.sanescroll-rd__wrong { margin-left: -0.125rem; background: transparent; color: var(--color-neutral-content-weak, #576f76); }
+.sanescroll-rd__wrong:hover { background: var(--color-neutral-background-hover, #f2f4f5); }
 
-/* Shown: the same card, quieter. Same height, same button box, so the post
-   below does not move and Hide sits where Show was. */
-.sanescroll-rd--open { background: transparent; }
-.sanescroll-rd--open .sanescroll-rd__text { color: var(--color-neutral-content-weak, #576f76); }
-.sanescroll-rd--open .sanescroll-rd__btn { background: transparent; color: var(--color-neutral-content-weak, #576f76); }
-.sanescroll-rd--open .sanescroll-rd__btn:hover { background: var(--color-neutral-background-hover, #f2f4f5); }
-
-/* Blurred: the card stays at the top of the post, in the flow, as it does
-   collapsed and shown; the rest of the post is blurred where it lies. */
+/* Folded: only the row. */
 .sanescroll-rd-hid > :not(.sanescroll-rd) { display: none !important; }
-.sanescroll-rd-blur > :not(.sanescroll-rd) { filter: blur(16px) !important; pointer-events: none !important; user-select: none !important; }
 shreddit-post.sanescroll-rd-hid, shreddit-ad-post.sanescroll-rd-hid { display: none !important; }
+
+/* Blurred: the post keeps its header, and what it says goes under a blur, as
+   Reddit's spoilers do. Nothing under it can be clicked until it is shown. */
+.sanescroll-rd-soft { overflow: clip !important; }
+.sanescroll-rd-soft > :not([slot="credit-bar"]) { filter: blur(16px) !important; pointer-events: none !important; user-select: none !important; }
+/* A post with no header: its row stays on top, and the rest is blurred. */
+.sanescroll-rd-blur > :not(.sanescroll-rd) { filter: blur(16px) !important; pointer-events: none !important; user-select: none !important; }
+
+/* Shown, on a post with no header: the row stays above it, quieter. */
+.sanescroll-rd--open .sanescroll-rd__btn:not(.sanescroll-rd__wrong) { background: transparent; color: var(--color-neutral-content-weak, #576f76); }
+.sanescroll-rd--open .sanescroll-rd__btn:not(.sanescroll-rd__wrong):hover { background: var(--color-neutral-background-hover, #f2f4f5); }
 
 /* Old reddit: its own .hidden-post-placeholder rules apply; these restate
    them for users on whom the flag that ships that CSS is off. */

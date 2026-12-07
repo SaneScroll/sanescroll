@@ -71,7 +71,8 @@ export function present(site: Site): Presenter {
     const wrong = button('ghost')
     wrong.classList.add(`${CALLOUT}__wrong`)
     ownClicks(wrong, () => handlers.get(box)?.wrong(), WRONG_ATTR)
-    actions.append(show, wrong)
+    // The toggle stays last, so it is where it was after a click.
+    actions.append(wrong, show)
     box.append(content, actions)
     return box
   }
@@ -87,7 +88,8 @@ export function present(site: Site): Presenter {
     handlers.set(box, on)
     const veil = !h.revealed && h.action === 'blur'
     setText(box.querySelector('._comp_callout_redesign__textWrapper > div'), filtered(h.label))
-    const [show, wrong] = box.querySelectorAll<HTMLElement>('._comp_callout_redesign__actions > button')
+    const wrong = box.querySelector<HTMLElement>(`.${CALLOUT}__wrong`)
+    const show = box.querySelector<HTMLElement>(`._comp_callout_redesign__actions > button:not(.${CALLOUT}__wrong)`)
     setText(show!.firstElementChild, h.revealed ? 'Hide post' : 'Show post')
     show!.setAttribute('aria-expanded', String(h.revealed))
     setText(wrong!.firstElementChild, `Not about ${h.label}`)
