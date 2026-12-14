@@ -12,23 +12,19 @@
 -->
 <style>
 :root {
-  --teal-1: #2DD4BF; --teal-2: #0F766E; --ink: #0B1215; --paper: #F7F8F7;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, system-ui, sans-serif;
+  --green: #00A862; --green-text: #00804A; --ink: #0B0B10; --paper: #FFFFFF; --cut: 100%;
+  --sans: "Schibsted Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 }
+@font-face { font-family: "Schibsted Grotesk"; src: url("../website/static/fonts/schibsted-grotesk.woff2") format("woff2"); font-weight: 400 900; }
 * { box-sizing: border-box; margin: 0; }
 body { background: #222; font-family: var(--sans); padding: 40px; display: grid; gap: 40px; justify-content: center; }
 body.one { padding: 0; background: transparent; display: block; }
 body.one section:not(.on) { display: none; }
 
-section { position: relative; overflow: hidden; color: var(--ink); background: var(--paper); }
-section::after { /* soft brand light behind everything */
-  content: ''; position: absolute; inset: -30% -10% auto auto; width: 70%; height: 120%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--teal-1) 22%, transparent), transparent);
-  pointer-events: none; z-index: 0;
-}
-section > * { position: relative; z-index: 1; }
-section.dark { background: #0A0F11; color: #EAF2F1; }
-section.dark::after { background: radial-gradient(closest-side, color-mix(in srgb, var(--teal-1) 18%, transparent), transparent); }
+/* White, with the site's green from --cut to the right edge, so a window can
+   sit half on each, as the demo does on sanescroll.com. */
+section { position: relative; overflow: hidden; color: var(--ink); background: linear-gradient(90deg, var(--paper) var(--cut), var(--green) var(--cut)); }
+section.dark { background: var(--ink); color: #EEF3F0; }
 
 /* ------------------------------------------------------------ brand */
 .mark { width: 1em; height: 1em; display: inline-block; vertical-align: -0.14em; }
@@ -37,18 +33,17 @@ section.dark::after { background: radial-gradient(closest-side, color-mix(in srg
 
 /* ------------------------------------------------------------ store layout */
 .shot { display: grid; grid-template-columns: 430px 1fr; gap: 56px; align-items: center; padding: 0 72px; height: 100%; }
-.copy .eyebrow { font-size: 15px; font-weight: 600; letter-spacing: .02em; color: var(--teal-2); display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
-.dark .copy .eyebrow { color: var(--teal-1); }
-.copy h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.035em; font-weight: 750; }
-.copy p { margin-top: 18px; font-size: 19px; line-height: 1.5; color: #4A5560; }
-.dark .copy p { color: #9FB0B4; }
-.copy ul { list-style: none; padding: 0; margin-top: 22px; display: grid; gap: 10px; font-size: 16px; color: #33404A; }
-.dark .copy ul { color: #B7C5C8; }
-.copy li::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--teal-1); margin-right: 12px; vertical-align: 2px; }
+.copy > .lockup { font-size: 20px; margin-bottom: 40px; }
+.copy h1 { font-size: 52px; line-height: 1; letter-spacing: -0.045em; font-weight: 700; }
+.copy p { margin-top: 24px; font-size: 19px; line-height: 1.5; color: #3D4441; }
+.dark .copy p { color: #B6C2BB; }
+.copy ul { list-style: none; padding: 0; margin-top: 22px; display: grid; gap: 10px; font-size: 16px; color: #3D4441; }
+.dark .copy ul { color: #B6C2BB; }
+.copy li::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 2px; background: var(--green); margin-right: 12px; vertical-align: 2px; }
 
 .stage { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; }
-.window { border-radius: 16px; box-shadow: 0 30px 80px rgba(8, 20, 24, .18), 0 2px 8px rgba(8, 20, 24, .08); overflow: hidden; }
-.dark .window { box-shadow: 0 30px 90px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255,255,255,.06); }
+.window { border-radius: 14px; box-shadow: 0 0 0 1px rgba(11, 11, 16, .14); overflow: hidden; }
+.dark .window { box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); }
 
 /* ------------------------------------------------------------ X */
 .x { width: 600px; background: #fff; color: #0F1419; font: 15px/20px -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -108,7 +103,7 @@ section.dark::after { background: radial-gradient(closest-side, color-mix(in srg
 .bs .card span { display: flex; gap: 8px; align-items: center; }
 
 /* ------------------------------------------------------------ popover */
-.pop { width: 352px; border-radius: 16px; background: #fff; color: #0F1419; font: 14px/20px -apple-system, "Segoe UI", sans-serif; box-shadow: 0 0 0 1px rgba(15, 20, 25, .08), 0 24px 60px rgba(15, 20, 25, .2); overflow: hidden; }
+.pop { width: 352px; border-radius: 16px; background: #fff; color: #0F1419; font: 14px/20px -apple-system, "Segoe UI", sans-serif; box-shadow: 0 0 0 1px rgba(11, 11, 16, .16); overflow: hidden; }
 .pop header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; font-weight: 700; }
 .pop header small { color: #536471; font-weight: 500; margin-left: 8px; }
 .pop .sec { padding: 10px 16px; border-top: 1px solid #EFF3F4; }
@@ -119,51 +114,50 @@ section.dark::after { background: radial-gradient(closest-side, color-mix(in srg
 .pop .q { display: flex; gap: 8px; }
 .pop .q span { flex: 1; border: 1.5px solid #1D9BF0; border-radius: 8px; padding: 7px 10px; }
 .pop .q b { background: #0F1419; color: #fff; border-radius: 999px; padding: 7px 16px; }
-.pop .hit { margin-top: 8px; color: var(--teal-2); font-size: 13px; font-weight: 600; }
+.pop .hit { margin-top: 8px; color: var(--green-text); font-size: 13px; font-weight: 600; }
 .pop li { list-style: none; display: flex; justify-content: space-between; padding: 5px 0; }
 .pop ul { padding: 0; }
 .pop li span { color: #536471; font-size: 13px; }
 .pop footer { padding: 10px 16px 14px; border-top: 1px solid #EFF3F4; display: flex; justify-content: space-between; font-size: 13px; color: #536471; }
-.pop footer .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #22C55E; margin-right: 6px; vertical-align: 1px; }
+.pop footer .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 6px; vertical-align: 1px; }
 
 /* ------------------------------------------------------------ hero / tiles */
-.center { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.tag { font-size: 20px; color: #4A5560; margin-top: 10px; }
-.dark .tag { color: #9FB0B4; }
-.chipset { display: flex; gap: 10px; margin-top: 26px; flex-wrap: wrap; justify-content: center; }
-.chipset span { padding: 7px 14px; border-radius: 999px; background: #fff; box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 0 0 1px rgba(11, 18, 21, .08); font-size: 15px; font-weight: 600; color: #33404A; }
-.dark .chipset span { background: rgba(255,255,255,.06); box-shadow: 0 0 0 1px rgba(255,255,255,.1); color: #CFE0E2; }
+.left { height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 0 96px; }
+.tag { font-size: 20px; color: #3D4441; margin-top: 10px; }
+.dark .tag { color: #B6C2BB; }
+.chipset { display: flex; gap: 10px; margin-top: 32px; flex-wrap: wrap; }
+.chipset span { padding: 8px 14px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(11, 11, 16, .16); font-size: 15px; font-weight: 600; color: #3D4441; }
+.dark .chipset span { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); color: #DCE5E0; }
+.dark .chipset span:first-child { background: var(--green); box-shadow: none; color: var(--ink); }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-content: center; align-items: start; }
 .grid > .window { width: auto; }
-.x .tw.hl { background: color-mix(in srgb, var(--teal-1) 12%, #fff); box-shadow: inset 3px 0 0 var(--teal-1); }
-.tilt { transform: perspective(1600px) rotateY(-9deg) rotateX(3deg); }
+.x .tw.hl { background: #E3F7EC; box-shadow: inset 3px 0 0 var(--green); }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0F766E"/></linearGradient>
     <symbol id="logo" viewBox="0 0 128 128">
-      <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#g)"/>
-      <rect x="28" y="30" width="72" height="16" rx="8" fill="#fff"/>
-      <rect x="28" y="56" width="40" height="16" rx="8" fill="#fff" fill-opacity=".45"/>
-      <rect x="28" y="82" width="72" height="16" rx="8" fill="#fff"/>
+      <rect width="128" height="128" rx="30" fill="#00A862"/>
+      <rect x="26" y="22" width="76" height="32" rx="8" fill="#fff"/>
+      <rect x="26" y="60" width="76" height="8" rx="4" fill="#0B0B10"/>
+      <rect x="26" y="74" width="76" height="32" rx="8" fill="#fff"/>
     </symbol>
     <symbol id="eye" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.5 4.8-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
   </defs>
 </svg>
 
 <!-- ======================================================== 1. Keep the people -->
-<section data-frame="screenshot-1-people" data-size="1280x800">
+<section data-frame="screenshot-1-people" data-size="1280x800" style="--cut:760px">
   <div class="shot">
     <div class="copy">
-      <div class="eyebrow"><svg class="mark"><use href="#logo"/></svg> SaneScroll</div>
+      <div class="lockup"><svg class="mark"><use href="#logo"/></svg>SaneScroll</div>
       <h1>Hide the topic. Keep the people.</h1>
       <p>Tell SaneScroll what you’d rather not see. Posts about it fold away, and you still see who posted each one.</p>
       <ul><li>Show any post with one click</li><li>“Not about football” teaches it</li><li>Works in Light, Dim and Lights Out</li></ul>
     </div>
     <div class="stage">
-      <div class="window x tilt">
+      <div class="window x">
         <div class="bar">Home <span class="on">For you</span><span>Following</span></div>
         <div class="tw"><i class="av" style="background:#A5D8C9"></i><div style="flex:1">
           <div class="who"><b>Nadia Builds</b> <span>@nadia_builds · 2h</span></div>
@@ -186,10 +180,10 @@ section.dark::after { background: radial-gradient(closest-side, color-mix(in srg
 </section>
 
 <!-- ======================================================== 2. Native everywhere -->
-<section data-frame="screenshot-2-native" data-size="1280x800">
+<section data-frame="screenshot-2-native" data-size="1280x800" style="--cut:520px">
   <div class="shot" style="grid-template-columns: 340px 1fr; gap: 40px; padding: 0 56px 0 72px">
     <div class="copy">
-      <div class="eyebrow"><svg class="mark"><use href="#logo"/></svg> Every site you scroll</div>
+      <div class="lockup"><svg class="mark"><use href="#logo"/></svg>SaneScroll</div>
       <h1>Looks like the site built it.</h1>
       <p>Each site gets SaneScroll in its own type, colours and controls. You always see where a post came from: the subreddit, the channel, the domain.</p>
     </div>
@@ -219,16 +213,16 @@ section.dark::after { background: radial-gradient(closest-side, color-mix(in srg
 </section>
 
 <!-- ======================================================== 3. Write a filter -->
-<section data-frame="screenshot-3-filter" data-size="1280x800">
+<section data-frame="screenshot-3-filter" data-size="1280x800" style="--cut:800px">
   <div class="shot">
     <div class="copy">
-      <div class="eyebrow"><svg class="mark"><use href="#logo"/></svg> Live preview</div>
+      <div class="lockup"><svg class="mark"><use href="#logo"/></svg>SaneScroll</div>
       <h1>Write a filter. Watch the page.</h1>
       <p>Type a topic in plain words and see what it would hide before you add it. Exact rules like <b>@handle</b>, <b>r/sub</b> and <b>site:example.com</b> need no AI at all.</p>
       <ul><li>Feed modes: focus, calm, spoilers, pause</li><li>Collapse, blur, dim or remove</li><li>Teach it from any post’s menu</li></ul>
     </div>
     <div class="stage">
-      <div class="window x" style="position:absolute; left:20px; top:110px; width:520px; opacity:.9">
+      <div class="window x" style="position:absolute; left:20px; top:110px; width:520px">
         <div class="tw"><i class="av" style="background:#A5D8C9"></i><div style="flex:1"><div class="who"><b>Nadia Builds</b> <span>@nadia_builds · 2h</span></div><div>Shipped the offline mode today. Nine months, three rewrites.</div></div></div>
         <div class="tw hl"><i class="av" style="background:#E8A0A0"></i><div style="flex:1"><div class="who"><b>Poll Watch</b> <span>@pollwatch · 12m</span></div><div>Hot take: the debate last night settled nothing and here is why, a thread 🧵</div></div></div>
         <div class="tw"><i class="av" style="background:#C8B6F2"></i><div style="flex:1"><div class="who"><b>Ana Ruiz</b> <span>@anaruiz · 1h</span></div><div>The best code review comment I ever got was just “why?”.</div></div></div>
@@ -252,32 +246,32 @@ section.dark::after { background: radial-gradient(closest-side, color-mix(in srg
 
 <!-- ======================================================== 4. Private -->
 <section data-frame="screenshot-4-private" data-size="1280x800" class="dark">
-  <div class="center">
-    <svg style="width:104px;height:104px"><use href="#logo"/></svg>
-    <h1 style="font-size:56px; letter-spacing:-0.04em; margin-top:30px; font-weight:750">Your feed never leaves your computer.</h1>
-    <p class="tag" style="max-width:720px; line-height:1.5">A small open-source model runs inside the extension and judges each post on your machine. There’s no account, no server and no tracking. If you want a bigger model, you can bring your own OpenRouter key.</p>
+  <div class="left">
+    <div class="lockup" style="font-size:22px"><svg class="mark"><use href="#logo"/></svg>SaneScroll</div>
+    <h1 style="font-size:104px; line-height:.95; letter-spacing:-0.05em; margin-top:64px; font-weight:700; max-width:1100px">Your feed never leaves your computer.</h1>
+    <p class="tag" style="max-width:740px; line-height:1.5; margin-top:28px">A small open-source model runs inside the extension and judges each post on your machine. There’s no account, no server and no tracking. If you want a bigger model, you can bring your own OpenRouter key.</p>
     <div class="chipset"><span>Local by default</span><span>Open source</span><span>No account</span><span>Ollama &amp; LM Studio</span><span>Optional OpenRouter</span></div>
   </div>
 </section>
 
 <!-- ======================================================== small promo tile -->
 <section data-frame="promo-small" data-size="440x280">
-  <div class="center">
-    <svg style="width:72px;height:72px"><use href="#logo"/></svg>
-    <div style="font-size:34px; font-weight:750; letter-spacing:-0.035em; margin-top:16px">SaneScroll</div>
-    <div style="font-size:15px; color:#4A5560; margin-top:6px">Local AI feed filter for every site you scroll</div>
+  <div style="padding:30px 32px 0">
+    <div class="lockup" style="font-size:30px"><svg class="mark"><use href="#logo"/></svg>SaneScroll</div>
+    <div style="font-size:24px; line-height:1.1; font-weight:700; letter-spacing:-0.03em; margin-top:22px">Hide the topic.<br>Keep the people.</div>
   </div>
+  <div style="position:absolute; left:0; right:0; bottom:0; height:64px; background:var(--green); display:flex; align-items:center; padding:0 32px; font-size:15px; font-weight:500">Local AI feed filter for every site you scroll</div>
 </section>
 
 <!-- ======================================================== marquee promo tile -->
-<section data-frame="promo-marquee" data-size="1400x560">
+<section data-frame="promo-marquee" data-size="1400x560" style="--cut:900px">
   <div class="shot" style="grid-template-columns: 560px 1fr; padding: 0 80px">
     <div class="copy">
-      <div class="lockup" style="font-size:44px"><svg class="mark"><use href="#logo"/></svg>SaneScroll</div>
+      <div class="lockup" style="font-size:44px; margin-bottom:0"><svg class="mark"><use href="#logo"/></svg>SaneScroll</div>
       <p style="font-size:22px">Local AI feed filter for every site you scroll. Hide topics, keep the people.</p>
     </div>
     <div class="stage">
-      <div class="window x tilt" style="width:560px">
+      <div class="window x" style="width:560px">
         <div class="tw"><i class="av" style="background:#F2C27B"></i><div style="flex:1"><div class="who"><b>Matchday Live</b> <span>@matchdaylive · 34m</span></div><div class="pill"><span>Filtered · <b>football</b></span><b>Show</b></div></div></div>
         <div class="tw"><i class="av" style="background:#A5D8C9"></i><div style="flex:1"><div class="who"><b>Nadia Builds</b> <span>@nadia_builds · 2h</span></div><div>Shipped the offline mode today. Nine months, three rewrites, one very patient beta group.</div></div></div>
         <div class="tw" style="border:0"><i class="av" style="background:#9CC3F0"></i><div style="flex:1"><div class="who"><b>Crypto Signals</b> <span>@moon_signals · 5m</span></div><div class="pill"><span>Filtered · <b>crypto hype</b></span><b>Show</b></div></div></div>
@@ -287,15 +281,15 @@ section.dark::after { background: radial-gradient(closest-side, color-mix(in srg
 </section>
 
 <!-- ======================================================== README hero -->
-<section data-frame="hero" data-size="1600x720" class="dark">
+<section data-frame="hero" data-size="1600x720" style="--cut:1080px">
   <div class="shot" style="grid-template-columns: 600px 1fr; padding: 0 90px">
     <div class="copy">
-      <div class="lockup" style="font-size:52px"><svg class="mark"><use href="#logo"/></svg>SaneScroll</div>
+      <div class="lockup" style="font-size:52px; margin-bottom:0"><svg class="mark"><use href="#logo"/></svg>SaneScroll</div>
       <p style="font-size:23px">Local AI feed filter for every site you scroll. Hide what you don’t want to read, and still see who posted it.</p>
       <div class="chipset" style="justify-content:flex-start"><span>X</span><span>Reddit</span><span>YouTube</span><span>Bluesky</span><span>Mastodon</span><span>Hacker News</span></div>
     </div>
     <div class="stage">
-      <div class="window x dim tilt" style="width:600px">
+      <div class="window x dim" style="width:600px">
         <div class="bar">Home <span class="on">For you</span><span>Following</span></div>
         <div class="tw"><i class="av" style="background:#A5D8C9"></i><div style="flex:1"><div class="who"><b>Nadia Builds</b> <span>@nadia_builds · 2h</span></div><div>Shipped the offline mode today. Nine months, three rewrites, one very patient beta group. Thank you all.</div><div class="acts"><span>48</span><span>212</span><span>3.1K</span><span>92K</span></div></div></div>
         <div class="tw"><i class="av" style="background:#F2C27B"></i><div style="flex:1"><div class="who"><b>Matchday Live</b> <span>@matchdaylive · 34m</span></div><div class="pill"><span>Filtered · <b>football</b></span><b>Show</b></div></div></div>

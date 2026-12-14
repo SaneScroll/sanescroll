@@ -24,14 +24,16 @@ export function glyph(): SVGSVGElement {
   svg.setAttribute('viewBox', '0 0 16 16')
   svg.setAttribute('class', 'glyph')
   svg.setAttribute('aria-hidden', 'true')
-  // A feed of three lines, the middle one filtered out.
-  for (const [d, opacity] of [['M3 4.5h10M3 11.5h10', '1'], ['M3 8h5.5', '0.45']] as const) {
+  // Two posts, and the seam where the one between them folded away.
+  svg.setAttribute('fill', 'none')
+  for (const d of ['M4 2.25h8c.7 0 1.25.55 1.25 1.25V5c0 .7-.55 1.25-1.25 1.25H4c-.7 0-1.25-.55-1.25-1.25V3.5c0-.7.55-1.25 1.25-1.25Z', 'M4.5 8h7', 'M4 9.75h8c.7 0 1.25.55 1.25 1.25v1.5c0 .7-.55 1.25-1.25 1.25H4c-.7 0-1.25-.55-1.25-1.25V11c0-.7.55-1.25 1.25-1.25Z']) {
     const path = document.createElementNS(SVG, 'path')
     path.setAttribute('d', d)
     path.setAttribute('stroke', 'currentColor')
-    path.setAttribute('stroke-width', '2')
+    path.setAttribute('stroke-width', '1.5')
     path.setAttribute('stroke-linecap', 'round')
-    path.setAttribute('opacity', opacity)
+    path.setAttribute('stroke-linejoin', 'round')
+    path.setAttribute('fill', 'none')
     svg.append(path)
   }
   return svg
