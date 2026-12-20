@@ -119,6 +119,7 @@ async function copyStatic() {
   await cp('src/popup/popup.html', 'dist/popup.html')
   if (bench) await cp('test/bench/bench.html', 'dist/bench.html')
   await cp('src/icons', 'dist/icons', { recursive: true }).catch(() => {})
+  await cp('src/fonts', 'dist/fonts', { recursive: true })
 }
 
 if (MAIN) {

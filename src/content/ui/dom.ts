@@ -24,16 +24,14 @@ export function glyph(): SVGSVGElement {
   svg.setAttribute('viewBox', '0 0 16 16')
   svg.setAttribute('class', 'glyph')
   svg.setAttribute('aria-hidden', 'true')
-  // Two posts, and the seam where the one between them folded away.
+  // One strip folded into an S; the faint middle run is the part folded under.
   svg.setAttribute('fill', 'none')
-  for (const d of ['M4 2.25h8c.7 0 1.25.55 1.25 1.25V5c0 .7-.55 1.25-1.25 1.25H4c-.7 0-1.25-.55-1.25-1.25V3.5c0-.7.55-1.25 1.25-1.25Z', 'M4.5 8h7', 'M4 9.75h8c.7 0 1.25.55 1.25 1.25v1.5c0 .7-.55 1.25-1.25 1.25H4c-.7 0-1.25-.55-1.25-1.25V11c0-.7.55-1.25 1.25-1.25Z']) {
+  for (const [d, faint] of [['M13.5 3.5H6a2.25 2.25 0 0 0 0 4.5', false], ['M10 8a2.25 2.25 0 0 1 0 4.5H2.5', false], ['M6 8h4', true]] as const) {
     const path = document.createElementNS(SVG, 'path')
     path.setAttribute('d', d)
     path.setAttribute('stroke', 'currentColor')
-    path.setAttribute('stroke-width', '1.5')
-    path.setAttribute('stroke-linecap', 'round')
-    path.setAttribute('stroke-linejoin', 'round')
-    path.setAttribute('fill', 'none')
+    path.setAttribute('stroke-width', '1.6')
+    if (faint) path.setAttribute('stroke-opacity', '.4')
     svg.append(path)
   }
   return svg

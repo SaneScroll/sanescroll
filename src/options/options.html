@@ -8,28 +8,29 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #f6f7f7; --fg: #0b1215; --muted: #5b6770; --line: #e4e8e8; --card: #ffffff; --field: #f6f7f7;
-        --accent: #00804a; --accent-fg: #ffffff; --tint: color-mix(in srgb, #00a862 12%, transparent); --warn: #b4530f;
+        --bg: #EFEDE6; --fg: #18170F; --muted: #6E6A5E; --line: #E2DDD1; --card: #F9F8F4; --field: #EFEDE6;
+        --accent: #18170F; --accent-fg: #F9F8F4; --fold: #FF4F00; --tint: color-mix(in srgb, #18170F 6%, transparent); --warn: #B4400B;
       }
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme='light']) {
-          --bg: #0c1012; --fg: #e8eeee; --muted: #93a2a6; --line: #232c2f; --card: #12181a; --field: #0c1012;
-          --accent: #3fd08f; --accent-fg: #04160d; --tint: color-mix(in srgb, #3fd08f 12%, transparent); --warn: #f0a060;
+          --bg: #13120F; --fg: #EDE9DF; --muted: #9A9588; --line: #2F2D27; --card: #1C1B17; --field: #13120F;
+          --accent: #EDE9DF; --accent-fg: #18170F; --fold: #FF6A1F; --tint: color-mix(in srgb, #EDE9DF 8%, transparent); --warn: #FF8A52;
         }
       }
+      @font-face { font-family: 'Bricolage Grotesque'; src: url('fonts/bricolage-grotesque.woff2') format('woff2'); font-weight: 200 800; font-stretch: 75% 100%; }
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
       body {
         margin: 0; padding: 48px 20px 64px; background: var(--bg); color: var(--fg);
-        font: 14.5px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        font: 14.5px/1.55 "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         -webkit-font-smoothing: antialiased;
       }
       main { max-width: 44rem; margin: 0 auto; }
       .masthead { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-      h1 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+      h1 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 30px; font-weight: 760; font-stretch: 84%; letter-spacing: -0.01em; }
       h1 img { width: 30px; height: 30px; }
       #saved { margin-left: auto; font-size: 13px; color: var(--muted); }
-      #saved[data-dirty] { color: var(--accent); }
+      #saved[data-dirty] { color: var(--fold); }
       p.lede { margin: 0 0 28px; color: var(--muted); }
 
       section.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin: 0 0 18px; }

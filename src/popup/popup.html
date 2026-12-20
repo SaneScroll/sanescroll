@@ -7,24 +7,25 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #ffffff; --fg: #0b1215; --muted: #5b6770; --faint: #f3f5f5;
-        --line: #e6eaea; --accent: #00804a; --accent-fg: #ffffff; --warn: #b4530f; --ok: #16a34a;
+        --bg: #F9F8F4; --fg: #18170F; --muted: #6E6A5E; --faint: #EFEDE6;
+        --line: #E2DDD1; --accent: #18170F; --accent-fg: #F9F8F4; --fold: #FF4F00; --warn: #B4400B; --ok: #3F8A5A;
       }
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme='light']) {
-          --bg: #111618; --fg: #e8eeee; --muted: #93a2a6; --faint: #1a2124;
-          --line: #242d30; --accent: #3fd08f; --accent-fg: #04160d; --warn: #f0a060; --ok: #4ade80;
+          --bg: #1C1B17; --fg: #EDE9DF; --muted: #9A9588; --faint: #13120F;
+          --line: #2F2D27; --accent: #EDE9DF; --accent-fg: #18170F; --fold: #FF6A1F; --warn: #FF8A52; --ok: #6FC08C;
         }
       }
+      @font-face { font-family: 'Bricolage Grotesque'; src: url('fonts/bricolage-grotesque.woff2') format('woff2'); font-weight: 200 800; font-stretch: 75% 100%; }
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
       body {
         width: 320px; margin: 0; background: var(--bg); color: var(--fg);
-        font: 13px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        font: 13.5px/1.45 "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         -webkit-font-smoothing: antialiased;
       }
       header { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; }
-      h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.015em; }
+      h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
       h1 img { display: block; }
       #state {
         margin-left: auto; display: inline-flex; align-items: center; gap: 6px; max-width: 170px;
@@ -32,7 +33,7 @@
       }
       #state::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
       #state[data-state='ready']::before { background: var(--ok); }
-      #state[data-state='loading']::before { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+      #state[data-state='loading']::before { background: var(--fold); animation: pulse 1.2s ease-in-out infinite; }
       #state[data-state='error'] { color: var(--warn); }
       #state[data-state='error']::before { background: var(--warn); }
       #state[data-remote]::before { background: var(--warn); }
@@ -57,7 +58,7 @@
       .elsewhere { margin: 0; color: var(--muted); }
       .add { margin-top: 10px; width: 100%; }
 
-      h2 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+      h2 { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
       ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
       li { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; }
       .cat { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
