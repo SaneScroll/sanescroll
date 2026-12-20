@@ -48,7 +48,9 @@
     background: var(--paper); color: var(--ink);
     font: 400 1.0625rem/1.6 var(--sans); font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    min-height: 100svh; display: flex; flex-direction: column;
   }
+  body > main { flex: 1 0 auto; }
   h1, h2, h3 { font-weight: 720; line-height: 1; letter-spacing: -.025em; text-wrap: balance; font-stretch: 86%; }
   p, li, dd { text-wrap: pretty; }
   a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .22em; }
