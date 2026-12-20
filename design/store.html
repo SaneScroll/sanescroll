@@ -12,19 +12,19 @@
 -->
 <style>
 :root {
-  --green: #00A862; --green-text: #00804A; --ink: #0B0B10; --paper: #FFFFFF; --cut: 100%;
-  --sans: "Schibsted Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --fold: #FF4F00; --fold-text: #C73A00; --ink: #18170F; --paper: #EFEDE6; --night: #18170F; --cut: 100%;
+  --sans: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 }
-@font-face { font-family: "Schibsted Grotesk"; src: url("../website/static/fonts/schibsted-grotesk.woff2") format("woff2"); font-weight: 400 900; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("../website/static/fonts/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; }
 * { box-sizing: border-box; margin: 0; }
 body { background: #222; font-family: var(--sans); padding: 40px; display: grid; gap: 40px; justify-content: center; }
 body.one { padding: 0; background: transparent; display: block; }
 body.one section:not(.on) { display: none; }
 
-/* White, with the site's green from --cut to the right edge, so a window can
-   sit half on each, as the demo does on sanescroll.com. */
-section { position: relative; overflow: hidden; color: var(--ink); background: linear-gradient(90deg, var(--paper) var(--cut), var(--green) var(--cut)); }
-section.dark { background: var(--ink); color: #EEF3F0; }
+/* Paper, then ink from --cut to the right edge with an orange crease on the
+   seam, so a window can sit half on each. */
+section { position: relative; overflow: hidden; color: var(--ink); background: linear-gradient(90deg, var(--paper) var(--cut), var(--fold) var(--cut), var(--fold) calc(var(--cut) + 3px), var(--night) calc(var(--cut) + 3px)); }
+section.dark { background: var(--night); color: #EDE9DF; }
 
 /* ------------------------------------------------------------ brand */
 .mark { width: 1em; height: 1em; display: inline-block; vertical-align: -0.14em; }
@@ -34,16 +34,17 @@ section.dark { background: var(--ink); color: #EEF3F0; }
 /* ------------------------------------------------------------ store layout */
 .shot { display: grid; grid-template-columns: 430px 1fr; gap: 56px; align-items: center; padding: 0 72px; height: 100%; }
 .copy > .lockup { font-size: 20px; margin-bottom: 40px; }
-.copy h1 { font-size: 52px; line-height: 1; letter-spacing: -0.045em; font-weight: 700; }
-.copy p { margin-top: 24px; font-size: 19px; line-height: 1.5; color: #3D4441; }
-.dark .copy p { color: #B6C2BB; }
-.copy ul { list-style: none; padding: 0; margin-top: 22px; display: grid; gap: 10px; font-size: 16px; color: #3D4441; }
-.dark .copy ul { color: #B6C2BB; }
-.copy li::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 2px; background: var(--green); margin-right: 12px; vertical-align: 2px; }
+.copy h1 { font-size: 58px; line-height: .95; letter-spacing: -0.012em; font-weight: 760; font-stretch: 84%; }
+.copy p { margin-top: 24px; font-size: 19px; line-height: 1.5; color: #4A473E; }
+.dark .copy p { color: #B3AE9F; }
+.copy ul { list-style: none; padding: 0; margin-top: 22px; display: grid; gap: 10px; font-size: 16px; color: #4A473E; }
+.dark .copy ul { color: #B3AE9F; }
+.copy li::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--fold); margin-right: 12px; vertical-align: 2px; }
 
 .stage { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; }
 .window { border-radius: 14px; box-shadow: 0 0 0 1px rgba(11, 11, 16, .14); overflow: hidden; }
 .dark .window { box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); }
+section:not(.dark) .window { box-shadow: 0 0 0 1px rgba(24, 23, 15, .14), 0 30px 60px -30px rgba(24, 23, 15, .35); }
 
 /* ------------------------------------------------------------ X */
 .x { width: 600px; background: #fff; color: #0F1419; font: 15px/20px -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -114,34 +115,36 @@ section.dark { background: var(--ink); color: #EEF3F0; }
 .pop .q { display: flex; gap: 8px; }
 .pop .q span { flex: 1; border: 1.5px solid #1D9BF0; border-radius: 8px; padding: 7px 10px; }
 .pop .q b { background: #0F1419; color: #fff; border-radius: 999px; padding: 7px 16px; }
-.pop .hit { margin-top: 8px; color: var(--green-text); font-size: 13px; font-weight: 600; }
+.pop .hit { margin-top: 8px; color: var(--fold-text); font-size: 13px; font-weight: 600; }
 .pop li { list-style: none; display: flex; justify-content: space-between; padding: 5px 0; }
 .pop ul { padding: 0; }
 .pop li span { color: #536471; font-size: 13px; }
 .pop footer { padding: 10px 16px 14px; border-top: 1px solid #EFF3F4; display: flex; justify-content: space-between; font-size: 13px; color: #536471; }
-.pop footer .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 6px; vertical-align: 1px; }
+.pop footer .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3F8A5A; margin-right: 6px; vertical-align: 1px; }
 
 /* ------------------------------------------------------------ hero / tiles */
 .left { height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 0 96px; }
-.tag { font-size: 20px; color: #3D4441; margin-top: 10px; }
-.dark .tag { color: #B6C2BB; }
+.tag { font-size: 20px; color: #4A473E; margin-top: 10px; }
+.dark .tag { color: #B3AE9F; }
 .chipset { display: flex; gap: 10px; margin-top: 32px; flex-wrap: wrap; }
-.chipset span { padding: 8px 14px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(11, 11, 16, .16); font-size: 15px; font-weight: 600; color: #3D4441; }
-.dark .chipset span { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); color: #DCE5E0; }
-.dark .chipset span:first-child { background: var(--green); box-shadow: none; color: var(--ink); }
+.chipset span { padding: 8px 14px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(24, 23, 15, .18); font-size: 15px; font-weight: 600; color: #4A473E; }
+.dark .chipset span { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); color: #DDD8CB; }
+.dark .chipset span:first-child { background: #EDE9DF; box-shadow: none; color: var(--ink); }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-content: center; align-items: start; }
 .grid > .window { width: auto; }
-.x .tw.hl { background: #E3F7EC; box-shadow: inset 3px 0 0 var(--green); }
+.x .tw.hl { background: #FFF1EA; box-shadow: inset 3px 0 0 var(--fold); }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
   <defs>
     <symbol id="logo" viewBox="0 0 128 128">
-      <rect width="128" height="128" rx="30" fill="#00A862"/>
-      <rect x="26" y="22" width="76" height="32" rx="8" fill="#fff"/>
-      <rect x="26" y="60" width="76" height="8" rx="4" fill="#0B0B10"/>
-      <rect x="26" y="74" width="76" height="32" rx="8" fill="#fff"/>
+      <rect width="128" height="128" rx="28" fill="#18170F"/>
+      <g fill="none" stroke-width="16">
+        <path d="M104 36H46a14 14 0 0 0 0 28" stroke="#F4F1EA"/>
+        <path d="M82 64a14 14 0 0 1 0 28H24" stroke="#F4F1EA"/>
+        <path d="M46 64h36" stroke="#FF4F00"/>
+      </g>
     </symbol>
     <symbol id="eye" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.5 4.8-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
   </defs>
@@ -260,7 +263,7 @@ section.dark { background: var(--ink); color: #EEF3F0; }
     <div class="lockup" style="font-size:30px"><svg class="mark"><use href="#logo"/></svg>SaneScroll</div>
     <div style="font-size:24px; line-height:1.1; font-weight:700; letter-spacing:-0.03em; margin-top:22px">Hide the topic.<br>Keep the people.</div>
   </div>
-  <div style="position:absolute; left:0; right:0; bottom:0; height:64px; background:var(--green); display:flex; align-items:center; padding:0 32px; font-size:15px; font-weight:500">Local AI feed filter for every site you scroll</div>
+  <div style="position:absolute; left:0; right:0; bottom:0; height:64px; background:var(--night); color:#EDE9DF; box-shadow: inset 0 3px 0 var(--fold); display:flex; align-items:center; padding:0 32px; font-size:15px; font-weight:500">Local AI feed filter for every site you scroll</div>
 </section>
 
 <!-- ======================================================== marquee promo tile -->
@@ -272,6 +275,24 @@ section.dark { background: var(--ink); color: #EEF3F0; }
     </div>
     <div class="stage">
       <div class="window x" style="width:560px">
+        <div class="tw"><i class="av" style="background:#F2C27B"></i><div style="flex:1"><div class="who"><b>Matchday Live</b> <span>@matchdaylive · 34m</span></div><div class="pill"><span>Filtered · <b>football</b></span><b>Show</b></div></div></div>
+        <div class="tw"><i class="av" style="background:#A5D8C9"></i><div style="flex:1"><div class="who"><b>Nadia Builds</b> <span>@nadia_builds · 2h</span></div><div>Shipped the offline mode today. Nine months, three rewrites, one very patient beta group.</div></div></div>
+        <div class="tw" style="border:0"><i class="av" style="background:#9CC3F0"></i><div style="flex:1"><div class="who"><b>Crypto Signals</b> <span>@moon_signals · 5m</span></div><div class="pill"><span>Filtered · <b>crypto hype</b></span><b>Show</b></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== social card (website og.png) -->
+<section data-frame="og" data-size="1200x630" style="--cut:820px">
+  <div class="shot" style="grid-template-columns: 520px 1fr; padding: 0 64px">
+    <div class="copy">
+      <div class="lockup" style="font-size:26px; margin-bottom:34px"><svg class="mark"><use href="#logo"/></svg>SaneScroll</div>
+      <h1 style="font-size:104px; line-height:.86">Fold the feed<span style="color:var(--fold)">.</span></h1>
+      <p style="font-size:21px">Describe what you’re tired of. A model in your browser folds it away.</p>
+    </div>
+    <div class="stage">
+      <div class="window x" style="width:500px">
         <div class="tw"><i class="av" style="background:#F2C27B"></i><div style="flex:1"><div class="who"><b>Matchday Live</b> <span>@matchdaylive · 34m</span></div><div class="pill"><span>Filtered · <b>football</b></span><b>Show</b></div></div></div>
         <div class="tw"><i class="av" style="background:#A5D8C9"></i><div style="flex:1"><div class="who"><b>Nadia Builds</b> <span>@nadia_builds · 2h</span></div><div>Shipped the offline mode today. Nine months, three rewrites, one very patient beta group.</div></div></div>
         <div class="tw" style="border:0"><i class="av" style="background:#9CC3F0"></i><div style="flex:1"><div class="who"><b>Crypto Signals</b> <span>@moon_signals · 5m</span></div><div class="pill"><span>Filtered · <b>crypto hype</b></span><b>Show</b></div></div></div>
