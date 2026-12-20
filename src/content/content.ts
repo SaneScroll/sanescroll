@@ -29,7 +29,7 @@ const BUDGET_MS = 1200
  *  shows and then folds away reads as broken. */
 const COLD_BUDGET_MS = 3500
 /** Posts this far outside the viewport are judged before they scroll in. */
-const MARGIN_PX = 600
+const MARGIN_PX = 1500
 /** Posts a preview reads, nearest the viewport first. A language model is
  *  billed per post, and three requests are plenty to show what a filter
  *  catches. */
