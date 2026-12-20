@@ -5,6 +5,9 @@ export type ToBackground =
   | { kind: 'getSettings' }
   | { kind: 'setSettings'; settings: Settings }
   | { kind: 'engineStatus' }
+  /** A page with something to filter is loading: load the engine now, so it
+   *  is ready by the time the page's posts are. */
+  | { kind: 'warm' }
   | { kind: 'count'; counts: Stats }
   | { kind: 'getStats' }
   | { kind: 'resetStats' }

@@ -331,6 +331,12 @@ chrome.runtime.onMessage.addListener((msg: ToBackground, sender, respond) => {
         respond({ kind: 'status', ...idle, ...res })
         return
       }
+      case 'warm': {
+        const settings = await getSettings()
+        if (engineCategories(settings).length) await syncCategories(settings)
+        respond(undefined)
+        return
+      }
       case 'setKey': {
         if (msg.key.trim()) await chrome.storage.local.set({ [KEY]: msg.key.trim() })
         else await chrome.storage.local.remove(KEY)

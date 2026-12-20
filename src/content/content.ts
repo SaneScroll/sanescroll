@@ -22,6 +22,12 @@ const PREVIEW_ATTR = 'data-sanescroll-preview'
  *  it is shown unjudged, and a late verdict collapses it where it stands: a
  *  feed that flashes is better than a feed left blank. */
 const BUDGET_MS = 1200
+/** The budget while the engine has not answered yet. The page asks for the
+ *  model as it starts loading (see start), so a cold model loads while the
+ *  site draws its own skeleton, and posts wait for it instead of flashing:
+ *  a feed whose posts arrive a moment late reads as loading, a post that
+ *  shows and then folds away reads as broken. */
+const COLD_BUDGET_MS = 3500
 /** Posts this far outside the viewport are judged before they scroll in. */
 const MARGIN_PX = 600
 /** Posts a preview reads, nearest the viewport first. A language model is
@@ -83,10 +89,18 @@ let watching = new WeakSet<Element>()
  *  they are never hidden while waiting, or an image post would flicker. */
 let blank = new WeakSet<Element>()
 
-/** Whether the engine answers inside the budget. Until it has, posts are not
- *  hidden while they wait: a model loading from cold takes seconds, and a
- *  feed blank for that long reads as a broken site. */
-let warm = false
+/** Whether the engine answers inside the budget. Null until it is known: a
+ *  model loading from cold is waited on for the cold budget. False only for an
+ *  engine that is slow when loaded (a remote language model), whose posts are
+ *  shown at once and folded when their verdict lands. */
+let warm: boolean | null = null
+/** When each post was first held, so a post whose words have not arrived yet
+ *  is held for the budget too, not shown empty and folded when they come. */
+const heldSince = new WeakMap<Element, number>()
+
+function budget(): number {
+  return warm === null ? COLD_BUDGET_MS : BUDGET_MS
+}
 
 /** Feeds repaint constantly, so a post is counted on the repaint that first
  *  hides it and never again. Buffered because a busy feed would otherwise send
@@ -297,10 +311,15 @@ function judge(nodes: Element[]): void {
     if (inFlight.has(key)) continue
     const post = posts.get(key) ?? read(node, key)
     if (!post) {
-      // Text often arrives after the card does: try again on the next repaint.
-      node.removeAttribute(PENDING_ATTR)
+      // Text often arrives after the card does (YouTube draws the thumbnail
+      // first): try again when it changes. A held post stays held until the
+      // budget runs out, so it is never shown, then folded.
       watching.delete(node)
-      blank.add(node)
+      const since = heldSince.get(node)
+      if (since === undefined || performance.now() - since >= budget()) {
+        node.removeAttribute(PENDING_ATTR)
+        blank.add(node)
+      }
       continue
     }
     posts.set(key, post)
@@ -366,7 +385,8 @@ async function classify(batch: Post[], judged = false): Promise<void> {
   const reply = await send({ kind: 'classify', posts: batch, ...(site ? { platform: site.id } : {}) })
   if (asked !== generation) return
   const results: ClassifyResult[] = reply?.kind === 'classified' ? reply.results : []
-  warm = results.length > 0 && performance.now() - sent < BUDGET_MS
+  if (results.length && performance.now() - sent < BUDGET_MS) warm = true
+  else if (results.length) { if (warm !== null) warm = false; void checkWarm() }
   for (const r of results) verdicts.set(r.key, r.verdicts)
   // Anything the engine did not answer must still be released, or the post
   // stays invisible for the life of the page.
@@ -439,7 +459,7 @@ function paint(only?: Element[]): void {
   if (uiDirty) changed()
   if (!fresh.length) return
   // With only a filter being written, there is nothing to hold posts back for.
-  const hold = !!settings?.hideFirst && warm && here.size > 0
+  const hold = !!settings?.hideFirst && warm !== false && here.size > 0
   // A tab that is not drawn gets no observer callbacks, so what is near the
   // viewport is measured there, before anything below writes. A drawn tab
   // never measures: the observer reports these posts after the next layout,
@@ -457,6 +477,7 @@ let sweeping: ReturnType<typeof setTimeout> | null = null
 
 function pend(node: Element): void {
   node.setAttribute(PENDING_ATTR, '1')
+  if (!heldSince.has(node)) heldSince.set(node, performance.now())
   sweeping ??= setTimeout(sweep, BUDGET_MS / 3)
 }
 
@@ -476,13 +497,14 @@ function sweep(): void {
     const sent = key ? inFlight.get(key) : undefined
     if (sent === undefined) {
       if (near(node)) due.push(node)
-    } else if (now - sent >= BUDGET_MS) {
+    } else if (now - sent >= budget()) {
       late.push(node)
     } else {
       waiting = true
     }
   }
-  if (late.length) warm = false
+  // Slow while loaded, or still loading: the engine document says which.
+  if (late.length && warm !== null) { warm = false; void checkWarm() }
   for (const node of late) node.removeAttribute(PENDING_ATTR)
   judge(due)
   if (waiting || due.length) sweeping = setTimeout(sweep, BUDGET_MS / 3)
@@ -564,6 +586,8 @@ async function start(): Promise<void> {
   const [reply] = await Promise.all([send({ kind: 'getSettings' }), checkWarm()])
   if (reply?.kind === 'settings') settings = reply.settings
   refresh()
+  // The model loads while the site loads, not when its first post arrives.
+  if (enabled() && !warm) void send({ kind: 'warm' }).then(checkWarm)
   begin()
   whenBody(syncUi)
   if (attached) return paint()
@@ -716,7 +740,9 @@ function whenBody(fn: () => void): void {
  *  browser start is not held blank while it boots. */
 async function checkWarm(): Promise<void> {
   const status = await send({ kind: 'engineStatus' })
-  warm = status?.kind === 'status' && status.state === 'ready'
+  if (status?.kind !== 'status') return
+  if (status.remote) warm = false
+  else if (status.state === 'ready') warm = true
 }
 
 /** Re-judges what is on screen after a correction. Old verdicts stay up until
@@ -752,7 +778,7 @@ function applySettings(next: Settings): void {
   inFlight.clear()
   paint()
   rescore()
-  if (!warm) void checkWarm()
+  if (!warm) void send({ kind: 'warm' })
 }
 
 /** Every post on the page, nearest the viewport first. */
