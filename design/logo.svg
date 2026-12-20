@@ -1,7 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <!-- Two posts, and the dark seam where the one between them folded away. -->
-  <rect width="128" height="128" rx="30" fill="#00A862"/>
-  <rect x="26" y="22" width="76" height="32" rx="8" fill="#fff"/>
-  <rect x="26" y="60" width="76" height="8" rx="4" fill="#0B0B10"/>
-  <rect x="26" y="74" width="76" height="32" rx="8" fill="#fff"/>
+  <!-- One strip of paper folded twice into an S: three posts, the middle one
+       turned over to show its orange underside. -->
+  <rect width="128" height="128" rx="28" fill="#18170F"/>
+  <g fill="none" stroke-width="16">
+    <path d="M104 36H46a14 14 0 0 0 0 28" stroke="#F4F1EA"/>
+    <path d="M82 64a14 14 0 0 1 0 28H24" stroke="#F4F1EA"/>
+    <path d="M46 64h36" stroke="#FF4F00"/>
+  </g>
 </svg>

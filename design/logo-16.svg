@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges">
-  <rect width="16" height="16" rx="4" fill="#00A862" shape-rendering="geometricPrecision"/>
-  <rect x="3" y="2" width="10" height="4" fill="#fff"/>
-  <rect x="3" y="7" width="10" height="2" fill="#0B0B10"/>
-  <rect x="3" y="10" width="10" height="4" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+  <!-- The mark redrawn on the pixel grid, so its strokes land on whole pixels. -->
+  <rect width="16" height="16" rx="3.5" fill="#18170F"/>
+  <g shape-rendering="crispEdges">
+    <path d="M4 3h9v2H5v4H4V8H3V4h1z" fill="#F4F1EA"/>
+    <path d="M11 7h1v1h1v4h-1v1H3v-2h8z" fill="#F4F1EA"/>
+    <rect x="5" y="7" width="6" height="2" fill="#FF4F00"/>
+  </g>
 </svg>

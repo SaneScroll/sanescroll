@@ -1,34 +1,35 @@
 {{ define "main" }}
 
-<section class="hero wrap">
-  <h1>Describe the posts you’re tired of, and they fold away.</h1>
-  <div class="hero-foot">
-    <p class="lede">SaneScroll is a browser extension for X, Reddit, YouTube, Hacker News, Bluesky and Mastodon. You write a filter in plain words. A small model in your browser reads each post as it loads and hides the ones that match. No account, no server.</p>
-    <div class="get">
-      <a class="btn" href="{{ site.Params.install }}">Add to Chrome</a>
-      <span>Free and open source. Also works in Brave, Edge and Arc.</span>
+<section class="hero">
+  <div class="wrap hero-in">
+    <h1>Fold the feed<span class="pt">.</span></h1>
+    <div class="hero-side">
+      <p class="lede">Describe the posts you’re tired of in plain words. SaneScroll folds them away on X, Reddit, YouTube, Hacker News, Bluesky and Mastodon. A small model in your browser does the reading, so there’s no account and no server.</p>
+      <div class="get">
+        <a class="btn" href="{{ site.Params.install }}">Add to Chrome, free</a>
+        <span>Also in Brave, Edge and Arc.</span>
+      </div>
     </div>
   </div>
-</section>
-
-<figure class="band demo">
-  <div class="wrap">
+  <figure class="wrap demo">
     <div class="sbx" id="sandbox">
       <div class="sbx-ctl">
         <span class="sbx-lbl" id="sbx-chips-l">Filters</span>
         <div class="chips" id="sbx-chips" role="group" aria-labelledby="sbx-chips-l"></div>
         <span class="sbx-lbl" id="sbx-act-l">Filtered posts</span>
         <div class="seg" id="sbx-act" role="radiogroup" aria-labelledby="sbx-act-l"></div>
-        <p class="sbx-count"><b id="sbx-n">0</b> of <b id="sbx-of">0</b> posts filtered</p>
+        <p class="sbx-count"><b id="sbx-n">0</b><span>of <span id="sbx-of">0</span> posts folded</span></p>
       </div>
       <div class="sbx-view">
         <div class="sbx-bar" role="tablist" aria-label="Site"></div>
         <div class="sbx-feed" id="sbx-feed" tabindex="0" aria-live="polite"></div>
       </div>
     </div>
-    <figcaption>Switch sites, turn filters on and off, or type a new one and press Enter. This demo only matches words. The extension’s model also catches posts that never use them.</figcaption>
-  </div>
-</figure>
+    <figcaption>A working demo. Switch sites, turn filters on and off, or type a new one and press Enter. It only matches words; the extension’s model also catches posts that never use them.</figcaption>
+  </figure>
+</section>
+
+<div class="crease" aria-hidden="true"></div>
 
 <section class="wrap sec split" id="how">
   <div class="txt">
@@ -131,6 +132,8 @@
   </div>
 </section>
 
+<div class="crease" aria-hidden="true"></div>
+
 <section class="wrap sec" id="questions">
   <h2>Questions</h2>
   <dl class="qa">
@@ -141,13 +144,16 @@
   </dl>
 </section>
 
-<section class="band end">
-  <div class="wrap">
-    <h2>Try it on your own feed.</h2>
-    <div class="get">
-      <a class="btn" href="{{ site.Params.install }}">Add to Chrome</a>
-      <a href="{{ site.Params.github }}">Read the source on GitHub</a>
+<section class="end">
+  <div class="wrap end-in">
+    <div>
+      <h2>Try it on your own feed.</h2>
+      <div class="get">
+        <a class="btn" href="{{ site.Params.install }}">Add to Chrome, free</a>
+        <a href="{{ site.Params.github }}">Read the source</a>
+      </div>
     </div>
+    <svg class="end-mark" viewBox="0 0 128 128" aria-hidden="true"><g fill="none" stroke-width="16"><path d="M104 36H46a14 14 0 0 0 0 28" stroke="currentColor"/><path d="M82 64a14 14 0 0 1 0 28H24" stroke="currentColor"/><path d="M46 64h36" stroke="#FF4F00"/></g></svg>
   </div>
 </section>
 

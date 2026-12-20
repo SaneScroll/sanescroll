@@ -55,7 +55,8 @@ function sandbox(box) {
       title: 'Fourteen transfer rumours in one morning, ranked', th: 'DONE DEAL?', len: '11:48' }
   ]
 
-  const state = { pf: 'x', act: 'collapse', on: new Set(['football', 'crypto hype']), typed: [], shown: new Set(), notAbout: new Set() }
+  const START = ['football', 'crypto hype']
+  const state = { pf: 'x', act: 'collapse', on: new Set(), typed: [], shown: new Set(), notAbout: new Set() }
 
   const feed = box.querySelector('#sbx-feed')
   const bar = box.querySelector('.sbx-bar')
@@ -225,5 +226,16 @@ function sandbox(box) {
     setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 400) }, 1800)
   }
 
+  // The page's one piece of motion: the feed arrives whole, then the starting
+  // filters switch on one at a time and their posts fold away. Skipped for
+  // reduced motion, and cut short the moment the reader touches the demo.
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (still) for (const k of START) state.on.add(k)
   draw()
+  if (!still) {
+    let left = [...START]
+    const step = () => { if (!left.length) return; state.on.add(left.shift()); draw(); timer = setTimeout(step, 520) }
+    let timer = setTimeout(step, 900)
+    box.addEventListener('pointerdown', () => { clearTimeout(timer); for (const k of left) state.on.add(k); left = [] }, { once: true, capture: true })
+  }
 }
