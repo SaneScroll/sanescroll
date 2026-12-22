@@ -32,7 +32,5 @@
   {{ partial "nav.html" . }}
   <main id="main">{{ block "main" . }}{{ end }}</main>
   {{ partial "footer.html" . }}
-  {{- $js := resources.Get "js/main.js" | js.Build (dict "minify" true "target" "es2020") | fingerprint }}
-  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
 </body>
 </html>

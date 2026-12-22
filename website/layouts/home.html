@@ -27,6 +27,12 @@
     </div>
     <figcaption>A working demo. Switch sites, turn filters on and off, or type a new one and press Enter. It only matches words; the extension’s model also catches posts that never use them.</figcaption>
   </figure>
+  {{- /* Inline, not deferred: the demo is the hero, and a script it waits on
+       lets the page paint an empty frame first. Running here, during parsing,
+       it fills the feed before the first paint and costs no extra request. */}}
+  {{- with resources.Get "js/main.js" | js.Build (dict "minify" true "target" "es2020") }}
+  <script>{{ .Content | safeJS }}</script>
+  {{- end }}
 </section>
 
 <div class="crease" aria-hidden="true"></div>

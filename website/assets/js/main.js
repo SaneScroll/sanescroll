@@ -1,4 +1,6 @@
-// SaneScroll site: the demo feed.
+// SaneScroll site: the demo feed. Inlined right after the demo's markup on
+// the home page, so the feed is built while the page parses and is there in
+// the first paint, not filled in when a separate script arrives.
 
 const box = document.getElementById('sandbox')
 if (box) sandbox(box)
@@ -196,7 +198,8 @@ function sandbox(box) {
       })
     } else {
       feed.innerHTML = next
-      feed.scrollTop = 0
+      // A scroll write forces layout; at parse time there is nothing to reset.
+      if (!firstDraw) feed.scrollTop = 0
     }
     firstDraw = false
     const hidden = list.filter((p) => match(p, POSTS.indexOf(p))).length
